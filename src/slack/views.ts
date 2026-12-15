@@ -4,73 +4,20 @@
  */
 
 import type { Day, GameRecords, Player, VoteRecord } from "../db/repository";
-import { deriveStock, type ActionDelta, type Stock } from "../game/state";
-import { tallyVotes, type Vote } from "../game/vote";
+import {
+  currentStock,
+  eligibleVoters,
+  isSickOn,
+  morningStock,
+  stockAfterConsumption,
+  stockBeforeConsumption,
+  survivorsOnDay,
+  validVotes,
+} from "../game/records";
+import { tallyVotes } from "../game/vote";
 import type { EveningResult, EveningView } from "./blocks/evening";
 import type { MorningView } from "./blocks/morning";
 import type { GameResultView, VoteResultView } from "./blocks/result";
-
-export function toDelta(a: { foodDelta: number; waterDelta: number; woodDelta: number }): ActionDelta {
-  return { food: a.foodDelta, water: a.waterDelta, wood: a.woodDelta };
-}
-
-/** throughDay 日目までの登録とアクション、consumedThroughDay 日目までの消費から求めた在庫。 */
-function stockAt(records: GameRecords, throughDay: number, consumedThroughDay: number): Stock {
-  return deriveStock(
-    records.players.filter((p) => p.joinedDay <= throughDay).length,
-    records.actions.filter((a) => a.day <= throughDay).map(toDelta),
-    records.consumptions.filter((c) => c.day <= consumedThroughDay).map((c) => c.survivors),
-  );
-}
-
-/** day 日目の朝の在庫（前の日までの記録）。 */
-export function morningStock(records: GameRecords, day: number): Stock {
-  return stockAt(records, day - 1, day - 1);
-}
-
-/** day 日目の夕方、消費前の在庫（代行を含む、その日までのアクション）。 */
-export function stockBeforeConsumption(records: GameRecords, day: number): Stock {
-  return stockAt(records, day, day - 1);
-}
-
-/** day 日目の消費後の在庫。 */
-export function stockAfterConsumption(records: GameRecords, day: number): Stock {
-  return stockAt(records, day, day);
-}
-
-/** すべての記録から求めた、今の在庫。 */
-export function currentStock(records: GameRecords): Stock {
-  return stockAt(records, Infinity, Infinity);
-}
-
-/** day 日目の夕方の時点で生存していた住人（その日の投票で脱落した人と、脱出した人を含む）。 */
-export function survivorsOnDay(players: readonly Player[], day: number): Player[] {
-  return players.filter(
-    (p) => p.joinedDay <= day && !(p.status === "eliminated" && p.eliminatedDay !== null && p.eliminatedDay < day),
-  );
-}
-
-/** day 日目に行動できない病気の住人か。前の日に咬まれた人は、その日は行動できない。 */
-export function isSickOn(player: Player, day: number): boolean {
-  return player.sickDay === day - 1;
-}
-
-/** day 日目に投票できる人: その日の夕方の生存者のうち、その日に咬まれていない人。 */
-export function eligibleVoters(players: readonly Player[], day: number): Player[] {
-  return survivorsOnDay(players, day).filter((p) => p.sickDay !== day);
-}
-
-/**
- * day 日目の投票のうち、数える票: 投票できる人から、その日の生存者のうち自分以外への票。
- * 集計の前でも後でも、同じ票を返す。
- */
-export function validVotes(players: readonly Player[], day: number, votes: readonly VoteRecord[]): Vote[] {
-  const voterIds = new Set(eligibleVoters(players, day).map((p) => p.userId));
-  const targetIds = new Set(survivorsOnDay(players, day).map((p) => p.userId));
-  return votes
-    .filter((v) => voterIds.has(v.voterId) && targetIds.has(v.targetId) && v.voterId !== v.targetId)
-    .map((v) => ({ voter: v.voterId, target: v.targetId }));
-}
 
 /** before 日目より前に脱落した人の一覧。脱落した日の順。before を省くと全員。 */
 function eliminatedList(players: readonly Player[], before = Infinity): { name: string; day: number }[] {

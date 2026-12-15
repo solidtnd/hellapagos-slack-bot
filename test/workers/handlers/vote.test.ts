@@ -106,6 +106,33 @@ describe("投票", () => {
     expect(updates).toHaveLength(2);
   });
 
+  it("アクションの受付中の投票ボタン: 「投票の受付中ではない」と伝え、モーダルは開かない", async () => {
+    const repo = newRepo();
+    const slack = new RecordingSlack();
+    const gameId = await seedGame(repo, "2026-12-14");
+    await runMorning(makeDeps("2026-12-14", 9, undefined, slack));
+    await act(repo, gameId, 1, "U1", idle);
+
+    const deps = makeDeps("2026-12-14", 10, undefined, slack);
+    await handleVoteButton(deps, { userId: "U1", value: encodeDayRef({ gameId, day: 1 }), triggerId: "trig" });
+    expect(lastEphemeral(slack, "U1")).toBe(EPHEMERAL.notVoting);
+    expect(slack.modals).toEqual([]);
+  });
+
+  it("翌朝の集計の後に、前の日の投票ボタンを押す: 「この投稿は終了しています」と伝え、票は保存しない", async () => {
+    const { repo, slack, gameId, ref } = await voteDay();
+    await handleVoteSubmit(makeDeps("2026-12-14", 18, undefined, slack), { userId: "U1", privateMetadata: ref, targetId: "U2" });
+    await runMorning(makeDeps("2026-12-15", 9, undefined, slack));
+    expect((await repo.getDay(gameId, 1))?.phase).toBe("closed");
+
+    const deps = makeDeps("2026-12-15", 10, undefined, slack);
+    await handleVoteButton(deps, { userId: "U2", value: ref, triggerId: "trig" });
+    await handleVoteSubmit(deps, { userId: "U2", privateMetadata: ref, targetId: "U1" });
+    expect(slack.ephemerals.filter((e) => e.user === "U2").map((e) => e.text)).toEqual([EPHEMERAL.stale, EPHEMERAL.stale]);
+    expect(slack.modals).toEqual([]);
+    expect(await repo.getVotes(gameId, 1)).toEqual([{ voterId: "U1", targetId: "U2" }]);
+  });
+
   it("phase が tallying になった後の送信: 保存されず、「締め切られました」と伝える", async () => {
     const { repo, slack, gameId, deps, ref } = await voteDay();
     await repo.changePhase(gameId, 1, "vote", "tallying");

@@ -12,7 +12,7 @@ import { consume, deriveStock } from "../game/state";
 import { canEscape, evaluateEvening } from "../game/survival";
 import { postPending } from "./post";
 import { runOnce, type JobReport } from "./run";
-import { isSickOn, toDelta } from "../slack/views";
+import { isSickOn, toDelta } from "../game/records";
 
 export async function runEvening(deps: Deps): Promise<JobReport> {
   const today = jstDate(deps.clock.now());

@@ -1,0 +1,97 @@
+/**
+ * ゲームの記録（住人、アクション、消費、票）から、ある日の時点の状態を求めるルール。
+ * 記録を数値で上書きしないので、在庫や生存者は、いつ求めても同じ記録からは同じ結果になる。
+ * DB の型には依存せず、判定に使う項目だけを受け取る。
+ */
+
+import { deriveStock, type ActionDelta, type Stock } from "./state";
+import type { Vote } from "./vote";
+
+export type PlayerStatus = "alive" | "eliminated" | "escaped";
+
+/** 判定に使う住人の項目。 */
+export type PlayerFacts = {
+  userId: string;
+  /** 参加した日。 */
+  joinedDay: number;
+  status: PlayerStatus;
+  /** 脱落した日。脱落していなければ null。 */
+  eliminatedDay: number | null;
+  /** 最後に咬まれた日。咬まれていなければ null。 */
+  sickDay: number | null;
+};
+
+/** 在庫を求めるのに使う記録。 */
+export type StockRecords = {
+  /** 一度でも登録した住人（脱落者を含む）。持ち込み物資の人数に数える。 */
+  players: readonly { joinedDay: number }[];
+  actions: readonly { day: number; foodDelta: number; waterDelta: number; woodDelta: number }[];
+  /** 各日の消費で数えた生存者数。 */
+  consumptions: readonly { day: number; survivors: number }[];
+};
+
+export function toDelta(a: { foodDelta: number; waterDelta: number; woodDelta: number }): ActionDelta {
+  return { food: a.foodDelta, water: a.waterDelta, wood: a.woodDelta };
+}
+
+/** throughDay 日目までの登録とアクション、consumedThroughDay 日目までの消費から求めた在庫。 */
+function stockAt(records: StockRecords, throughDay: number, consumedThroughDay: number): Stock {
+  return deriveStock(
+    records.players.filter((p) => p.joinedDay <= throughDay).length,
+    records.actions.filter((a) => a.day <= throughDay).map(toDelta),
+    records.consumptions.filter((c) => c.day <= consumedThroughDay).map((c) => c.survivors),
+  );
+}
+
+/** day 日目の朝の在庫（前の日までの記録）。 */
+export function morningStock(records: StockRecords, day: number): Stock {
+  return stockAt(records, day - 1, day - 1);
+}
+
+/** day 日目の夕方、消費前の在庫（代行を含む、その日までのアクション）。 */
+export function stockBeforeConsumption(records: StockRecords, day: number): Stock {
+  return stockAt(records, day, day - 1);
+}
+
+/** day 日目の消費後の在庫。 */
+export function stockAfterConsumption(records: StockRecords, day: number): Stock {
+  return stockAt(records, day, day);
+}
+
+/** すべての記録から求めた、今の在庫。 */
+export function currentStock(records: StockRecords): Stock {
+  return stockAt(records, Infinity, Infinity);
+}
+
+/** day 日目の夕方の時点で生存していた住人（その日の投票で脱落した人と、脱出した人を含む）。 */
+export function survivorsOnDay<P extends PlayerFacts>(players: readonly P[], day: number): P[] {
+  return players.filter(
+    (p) => p.joinedDay <= day && !(p.status === "eliminated" && p.eliminatedDay !== null && p.eliminatedDay < day),
+  );
+}
+
+/** day 日目に行動できない病気の住人か。前の日に咬まれた人は、その日は行動できない。 */
+export function isSickOn(player: PlayerFacts, day: number): boolean {
+  return player.sickDay === day - 1;
+}
+
+/** day 日目に投票できる人: その日の夕方の生存者のうち、その日に咬まれていない人。 */
+export function eligibleVoters<P extends PlayerFacts>(players: readonly P[], day: number): P[] {
+  return survivorsOnDay(players, day).filter((p) => p.sickDay !== day);
+}
+
+/**
+ * day 日目の投票のうち、数える票: 投票できる人から、その日の生存者のうち自分以外への票。
+ * 集計の前でも後でも、同じ票を返す。
+ */
+export function validVotes(
+  players: readonly PlayerFacts[],
+  day: number,
+  votes: readonly { voterId: string; targetId: string }[],
+): Vote[] {
+  const voterIds = new Set(eligibleVoters(players, day).map((p) => p.userId));
+  const targetIds = new Set(survivorsOnDay(players, day).map((p) => p.userId));
+  return votes
+    .filter((v) => voterIds.has(v.voterId) && targetIds.has(v.targetId) && v.voterId !== v.targetId)
+    .map((v) => ({ voter: v.voterId, target: v.targetId }));
+}

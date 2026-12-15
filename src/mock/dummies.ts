@@ -8,7 +8,7 @@ import { ACTION_KINDS, type ActionKind, type WoodExtra } from "../game/constants
 import { handleActionButton, handleWoodSubmit } from "../slack/handlers/action";
 import { handleVoteSubmit } from "../slack/handlers/vote";
 import { ACTION_IDS, encodeDayRef } from "../slack/ids";
-import { eligibleVoters, isSickOn } from "../slack/views";
+import { eligibleVoters, isSickOn } from "../game/records";
 import type { MockSlack } from "./slack";
 import { mockTriggerId } from "./slack";
 import { dummyId, isDummy } from "./users";

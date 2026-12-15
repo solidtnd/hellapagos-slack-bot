@@ -10,7 +10,7 @@ import { startingSupply } from "../../game/state";
 import { woodModal } from "../blocks/modals";
 import { fishText, joinedText, waterText, woodText } from "../blocks/thread";
 import { ACTION_IDS } from "../ids";
-import { isSickOn } from "../views";
+import { isSickOn } from "../../game/records";
 import { EPHEMERAL } from "../messages";
 import { currentDayOf, tell } from "./common";
 

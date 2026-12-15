@@ -10,7 +10,7 @@ import { consume } from "../game/state";
 import { canEscape } from "../game/survival";
 import { tallyVotes } from "../game/vote";
 import { createWeatherSequence } from "../game/weather";
-import { stockBeforeConsumption, validVotes } from "../slack/views";
+import { stockBeforeConsumption, validVotes } from "../game/records";
 import { postPending } from "./post";
 import { runOnce, type JobReport } from "./run";
 

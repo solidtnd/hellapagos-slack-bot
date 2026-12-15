@@ -86,6 +86,44 @@ describe("アクションボタン", () => {
     expect((await repo.loadRecords(gameId))?.actions.filter((a) => a.day === 2 && a.userId === "U1")).toEqual([]);
   });
 
+  it("前の日に投票で脱落した人のボタン: 本人に「脱落しています」と伝え、アクションは記録されない", async () => {
+    const { repo, slack, gameId } = await startGame();
+    await act(repo, gameId, 1, "U1", { foodDelta: 5, waterDelta: 5 });
+    await act(repo, gameId, 1, "U2", { foodDelta: 5, waterDelta: 5 });
+    await runEvening(makeDeps(DATES[0]!, 17, undefined, slack));
+    await runMorning(makeDeps(DATES[1]!, 9, undefined, slack));
+    // 1日目の投票で U1 が脱落した状態にする
+    await repo.batch(repo.eliminatePlayers(gameId, ["U1"], 1));
+
+    await handleActionButton(makeDeps(DATES[1]!, 10, rngOf([0]), slack), press(gameId, 2, "fish"));
+    expect(lastEphemeral(slack)).toBe(EPHEMERAL.eliminated);
+    expect((await repo.loadRecords(gameId))?.actions.filter((a) => a.day === 2)).toEqual([]);
+  });
+
+  it("status が escaped の人のボタン: 本人に「脱出しています」と伝え、アクションは記録されない", async () => {
+    // 脱出は全員が同時でゲームも終わるので、ふつうは「この投稿は終了しています」になる。
+    // ゲームがアクティブなまま status だけが escaped になっていても、行動させない。
+    const { repo, slack, gameId } = await startGame();
+    await act(repo, gameId, 1, "U1", { foodDelta: 1 });
+    await repo.batch([repo.escapeAllAlive(gameId)]);
+
+    await handleActionButton(makeDeps(DATES[0]!, 10, rngOf([0]), slack), press(gameId, 1, "water"));
+    expect(lastEphemeral(slack)).toBe(EPHEMERAL.escaped);
+    expect((await repo.loadRecords(gameId))?.actions).toHaveLength(1);
+  });
+
+  it.each([6, -1, 1.5])("伐採の追加の本数が範囲外（%s）の送信: 例外にして、住人もアクションも記録しない", async (extra) => {
+    const { repo, slack, gameId } = await startGame();
+    const submit = handleWoodSubmit(makeDeps(DATES[0]!, 10, rngOf([5]), slack), {
+      userId: "U1",
+      privateMetadata: encodeDayRef({ gameId, day: 1 }),
+      extra,
+    });
+    await expect(submit).rejects.toThrow("追加の本数が範囲外");
+    expect(await repo.getPlayer(gameId, "U1")).toBeNull();
+    expect((await repo.loadRecords(gameId))?.actions).toEqual([]);
+  });
+
   it("7日目に初めて押した人: 本人に「途中参加の期限切れ」と伝える", async () => {
     const { repo, slack, gameId } = await startGame();
     // 6日分を生き延びられるだけの在庫を持たせる

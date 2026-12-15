@@ -14,7 +14,7 @@ import type { JobReport } from "../jobs/run";
 import { handleActionButton, handleWoodSubmit } from "../slack/handlers/action";
 import { handleVoteButton, handleVoteSubmit } from "../slack/handlers/vote";
 import { ACTION_IDS, MODAL_IDS } from "../slack/ids";
-import { currentStock } from "../slack/views";
+import { currentStock } from "../game/records";
 import { readMockNow, writeMockNow } from "./clock";
 import { actDummies, addDummies, voteDummies, type DummyChoice } from "./dummies";
 import { PAGE_HTML } from "./page";
