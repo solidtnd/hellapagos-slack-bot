@@ -1,0 +1,128 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { runEvening } from "../../../src/jobs/evening";
+import { runMorning } from "../../../src/jobs/morning";
+import { handleActionButton, handleWoodSubmit } from "../../../src/slack/handlers/action";
+import { ACTION_IDS, encodeDayRef } from "../../../src/slack/ids";
+import { EPHEMERAL } from "../../../src/slack/messages";
+import { RecordingSlack, makeDeps, rngOf } from "../helpers/slack";
+import { newRepo, resetDb, seedGame } from "../helpers/db";
+import { act } from "../helpers/game";
+
+beforeEach(resetDb);
+
+const DATES = ["2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-21", "2026-12-22"];
+
+/** ゲームを作って1日目の朝の投稿までを済ませる。 */
+async function startGame(slack = new RecordingSlack()) {
+  const repo = newRepo();
+  const gameId = await seedGame(repo, DATES[0]);
+  await runMorning(makeDeps(DATES[0]!, 9, undefined, slack));
+  return { repo, slack, gameId };
+}
+
+function press(gameId: number, day: number, kind: "fish" | "water" | "wood", userId = "U1") {
+  return { userId, actionId: ACTION_IDS[kind], value: encodeDayRef({ gameId, day }), triggerId: `trig-${userId}` };
+}
+
+function lastEphemeral(slack: RecordingSlack, user = "U1") {
+  return slack.ephemerals.filter((e) => e.user === user).at(-1)?.text;
+}
+
+describe("アクションボタン", () => {
+  it("初めての釣り: 住人として登録され、持ち込み物資が加わり、スレッドに「流れ着いた」と釣りの結果が書かれる", async () => {
+    const { repo, slack, gameId } = await startGame();
+    slack.names.set("U1", "Aさん本人");
+    // 釣りの乱数 3 → 食料2
+    await handleActionButton(makeDeps(DATES[0]!, 10, rngOf([3]), slack), press(gameId, 1, "fish"));
+
+    const player = await repo.getPlayer(gameId, "U1");
+    expect(player).toMatchObject({ displayName: "Aさん本人", joinedDay: 1, status: "alive" });
+    const morningTs = (await repo.getDay(gameId, 1))?.morningTs;
+    const thread = slack.posts.filter((p) => p.threadTs === morningTs).map((p) => p.text);
+    expect(thread).toEqual(["🛶 Aさん本人さんが島に流れ着いた！（🍖+2 💧+2）", "🎣 Aさん本人さんは釣りで 🍖+2"]);
+  });
+
+  it("2人目の参加で増える物資は、n=2 と n=1 の差（食料1、水2）", async () => {
+    const { slack, gameId } = await startGame();
+    await handleActionButton(makeDeps(DATES[0]!, 10, rngOf([0]), slack), press(gameId, 1, "fish", "U1"));
+    await handleActionButton(makeDeps(DATES[0]!, 10, rngOf([0]), slack), press(gameId, 1, "water", "U2"));
+    expect(slack.posts.map((p) => p.text)).toContain("🛶 name-U2さんが島に流れ着いた！（🍖+1 💧+2）");
+  });
+
+  it("同じ日の2回目のボタン: 本人に「行動済み」と伝え、在庫は変わらない", async () => {
+    const { repo, slack, gameId } = await startGame();
+    await handleActionButton(makeDeps(DATES[0]!, 10, rngOf([0]), slack), press(gameId, 1, "fish"));
+    await handleActionButton(makeDeps(DATES[0]!, 11, rngOf([5]), slack), press(gameId, 1, "water"));
+    expect(lastEphemeral(slack)).toBe(EPHEMERAL.alreadyActed);
+    const records = await repo.loadRecords(gameId);
+    expect(records?.actions).toHaveLength(1);
+  });
+
+  it("phase が closing のときのボタン: 本人に「受付終了」と伝え、住人は登録されない", async () => {
+    const { repo, slack, gameId } = await startGame();
+    await repo.changePhase(gameId, 1, "action", "closing");
+    await handleActionButton(makeDeps(DATES[0]!, 17, rngOf([0]), slack), press(gameId, 1, "fish"));
+    expect(lastEphemeral(slack)).toBe(EPHEMERAL.closed);
+    expect(await repo.getPlayer(gameId, "U1")).toBeNull();
+  });
+
+  it("前の日に咬まれた人のボタン: 本人に「病気」と伝え、伐採のモーダルも開かない", async () => {
+    const { repo, slack, gameId } = await startGame();
+    // 1日目に伐採で追加3本、乱数0で咬まれる
+    await handleActionButton(makeDeps(DATES[0]!, 10, undefined, slack), press(gameId, 1, "wood"));
+    await handleWoodSubmit(makeDeps(DATES[0]!, 10, rngOf([0]), slack), {
+      userId: "U1",
+      privateMetadata: encodeDayRef({ gameId, day: 1 }),
+      extra: 3,
+    });
+    await runEvening(makeDeps(DATES[0]!, 17, undefined, slack));
+    await runMorning(makeDeps(DATES[1]!, 9, undefined, slack));
+
+    const modals = slack.modals.length;
+    await handleActionButton(makeDeps(DATES[1]!, 10, undefined, slack), press(gameId, 2, "wood"));
+    await handleActionButton(makeDeps(DATES[1]!, 10, undefined, slack), press(gameId, 2, "fish"));
+    expect(slack.modals.length).toBe(modals);
+    expect(slack.ephemerals.filter((e) => e.user === "U1").map((e) => e.text)).toEqual([EPHEMERAL.sick, EPHEMERAL.sick]);
+    expect((await repo.loadRecords(gameId))?.actions.filter((a) => a.day === 2 && a.userId === "U1")).toEqual([]);
+  });
+
+  it("7日目に初めて押した人: 本人に「途中参加の期限切れ」と伝える", async () => {
+    const { repo, slack, gameId } = await startGame();
+    // 6日分を生き延びられるだけの在庫を持たせる
+    await act(repo, gameId, 1, "U9", { foodDelta: 20, waterDelta: 20 });
+    for (let i = 0; i < 6; i++) {
+      await runEvening(makeDeps(DATES[i]!, 17, rngOf([0, 0, 0, 0]), slack));
+      await runMorning(makeDeps(DATES[i + 1]!, 9, undefined, slack));
+    }
+    expect((await repo.getActiveGame())?.currentDay).toBe(7);
+    await handleActionButton(makeDeps(DATES[6]!, 10, undefined, slack), press(gameId, 7, "fish"));
+    expect(lastEphemeral(slack)).toBe(EPHEMERAL.lateJoin);
+    expect(await repo.getPlayer(gameId, "U1")).toBeNull();
+  });
+
+  it("前の日の投稿のボタン: 本人に「この投稿は終了しています」と伝え、今日のアクションは記録されない", async () => {
+    const { repo, slack, gameId } = await startGame();
+    await handleActionButton(makeDeps(DATES[0]!, 10, rngOf([0]), slack), press(gameId, 1, "fish", "U2"));
+    await runEvening(makeDeps(DATES[0]!, 17, rngOf([0]), slack));
+    await runMorning(makeDeps(DATES[1]!, 9, undefined, slack));
+    await handleActionButton(makeDeps(DATES[1]!, 10, rngOf([0]), slack), press(gameId, 1, "fish"));
+    expect(lastEphemeral(slack)).toBe(EPHEMERAL.stale);
+    expect((await repo.loadRecords(gameId))?.actions.filter((a) => a.userId === "U1")).toEqual([]);
+  });
+
+  it("伐採ボタンでモーダルが開き、送信で咬まれた場合: 木材1、sick_day がその日になり、スレッドに咬まれたことが書かれる", async () => {
+    const { repo, slack, gameId } = await startGame();
+    await handleActionButton(makeDeps(DATES[0]!, 10, undefined, slack), press(gameId, 1, "wood"));
+    expect(slack.modals.at(-1)).toMatchObject({ triggerId: "trig-U1", view: { callback_id: "wood_modal" } });
+
+    await handleWoodSubmit(makeDeps(DATES[0]!, 10, rngOf([1]), slack), {
+      userId: "U1",
+      privateMetadata: encodeDayRef({ gameId, day: 1 }),
+      extra: 2,
+    });
+    const records = (await repo.loadRecords(gameId))!;
+    expect(records.actions[0]).toMatchObject({ kind: "wood", woodExtra: 2, bitten: true, woodDelta: 1 });
+    expect((await repo.getPlayer(gameId, "U1"))?.sickDay).toBe(1);
+    expect(slack.posts.at(-1)?.text).toBe("🐍 name-U1さんは伐採で追加2本に挑戦… ヘビに咬まれた！ 🪵+1（明日は行動できない）");
+  });
+});

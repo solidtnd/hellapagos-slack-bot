@@ -1,0 +1,13 @@
+import { isAlreadyDoneError } from "../db/repository";
+import type { Deps } from "../deps";
+
+export type JobReport = { date: string; holiday: boolean };
+
+/** batch を実行し、「済んでいる」を表す制約違反は無視する。 */
+export async function runOnce(deps: Deps, statements: D1PreparedStatement[]): Promise<void> {
+  try {
+    await deps.repo.batch(statements);
+  } catch (e) {
+    if (!isAlreadyDoneError(e)) throw e;
+  }
+}

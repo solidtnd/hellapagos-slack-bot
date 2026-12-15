@@ -1,0 +1,198 @@
+import { describe, expect, it } from "vitest";
+import { eveningMessage } from "../../../src/slack/blocks/evening";
+import { voteModal, woodModal } from "../../../src/slack/blocks/modals";
+import { morningMessage } from "../../../src/slack/blocks/morning";
+import { gameResultMessage, voteResultMessage } from "../../../src/slack/blocks/result";
+import { woodText } from "../../../src/slack/blocks/thread";
+import { decodeDayRef } from "../../../src/slack/ids";
+import type { Block, Message } from "../../../src/slack/port";
+import { eveningView, gameResultView, morningView, voteResultView } from "../../../src/slack/views";
+import { action, dayRow, game, player, records, weather } from "./fixtures";
+
+/** 投稿のテキスト部分をつなげる（表示の確認用）。 */
+function textOf(message: Message): string {
+  return (message.blocks ?? [])
+    .map((b: Block) => {
+      if (b.type === "section" || b.type === "header") return b.text.text;
+      if (b.type === "context") return b.elements.map((e) => e.text).join(" ");
+      if (b.type === "actions") return b.elements.map((e) => `[${e.text.text}]`).join(" ");
+      return "---";
+    })
+    .join("\n");
+}
+
+function buttonsOf(message: Message) {
+  return (message.blocks ?? []).flatMap((b) => (b.type === "actions" ? b.elements : []));
+}
+
+const fiveDayRecords = () =>
+  records({
+    game: game({ currentDay: 5, weather: weather({ 5: { water: 3, hurricane: false } }) }),
+    players: [
+      player("U1", "A"),
+      player("U2", "B", { sickDay: 4 }),
+      player("U3", "C", { sickDay: 3 }),
+      player("U4", "X", { status: "eliminated", eliminatedDay: 3 }),
+      player("U5", "Y", { status: "eliminated", eliminatedDay: 2 }),
+    ],
+    actions: [action("U1", 1, { foodDelta: 3 }), action("U2", 2, { kind: "wood", foodDelta: 0, woodDelta: 13 })],
+    consumptions: [
+      { day: 1, survivors: 5 },
+      { day: 2, survivors: 5 },
+    ],
+  });
+
+describe("朝の投稿", () => {
+  it("5日目、雨、在庫、病気の人、脱落者あり", () => {
+    const message = morningMessage(morningView(fiveDayRecords(), 5, true));
+    expect(textOf(message)).toMatchSnapshot();
+  });
+
+  it("病気の印は、前の日に咬まれた人にだけ付く", () => {
+    const view = morningView(fiveDayRecords(), 5, true);
+    expect(view.alive).toEqual([
+      { name: "A", sick: false },
+      { name: "B", sick: true },
+      { name: "C", sick: false },
+    ]);
+  });
+
+  it.each([
+    [{ water: 0, hurricane: false }, "快晴"],
+    [{ water: 1, hurricane: false }, "💧+1"],
+    [{ water: 2, hurricane: false }, "💧+2"],
+    [{ water: 3, hurricane: false }, "💧+3"],
+    [{ water: 2, hurricane: true }, "嵐が来た"],
+  ] as const)("天気ごとの表示 %o", (w, expected) => {
+    const r = records({ game: game({ weather: weather({ 1: w }) }) });
+    expect(textOf(morningMessage(morningView(r, 1, true)))).toContain(expected);
+  });
+
+  it("すべてのボタンの value に、ゲームの ID と日が入っている", () => {
+    const buttons = buttonsOf(morningMessage(morningView(fiveDayRecords(), 5, true)));
+    expect(buttons).toHaveLength(3);
+    for (const b of buttons) expect(decodeDayRef(b.value)).toEqual({ gameId: 3, day: 5 });
+  });
+
+  it("受付終了の形にはボタンがない", () => {
+    expect(buttonsOf(morningMessage(morningView(fiveDayRecords(), 5, false)))).toHaveLength(0);
+  });
+});
+
+describe("夕方の投稿", () => {
+  const base = () =>
+    records({
+      game: game({ currentDay: 2 }),
+      players: [player("U1", "A"), player("U2", "B"), player("U3", "C", { sickDay: 2 })],
+      actions: [
+        action("U1", 1, { foodDelta: 2 }),
+        action("U2", 2, { isAuto: true, kind: "water", foodDelta: 0, waterDelta: 2 }),
+        action("U3", 2, { kind: "wood", bitten: true, woodExtra: 2, foodDelta: 0, woodDelta: 1 }),
+      ],
+      consumptions: [{ day: 1, survivors: 3 }],
+    });
+
+  it("不足なし", () => {
+    const r = { ...base(), consumptions: [...base().consumptions, { day: 2, survivors: 3 }] };
+    const message = eveningMessage(eveningView(r, dayRow(2, { phase: "closed" }), []));
+    expect(textOf(message)).toMatchSnapshot();
+    expect(buttonsOf(message)).toHaveLength(0);
+  });
+
+  it("不足の投票: 投票ボタンと「投票済み k / m 人」がある", () => {
+    const view = eveningView(base(), dayRow(2, { phase: "vote", voteKind: "shortage", eliminateCount: 1 }), [
+      { voterId: "U1", targetId: "U2" },
+      // その日に咬まれた人の票は数えない
+      { voterId: "U3", targetId: "U2" },
+    ]);
+    const message = eveningMessage(view);
+    expect(textOf(message)).toMatchSnapshot();
+    expect(textOf(message)).toContain("投票済み 1 / 2 人");
+    const [vote] = buttonsOf(message);
+    expect(decodeDayRef(vote?.value)).toEqual({ gameId: 3, day: 2 });
+  });
+
+  it("嵐の投票", () => {
+    const message = eveningMessage(
+      eveningView(base(), dayRow(2, { phase: "vote", voteKind: "hurricane", eliminateCount: 2 }), []),
+    );
+    expect(textOf(message)).toMatchSnapshot();
+  });
+
+  it("投票を締め切った後には、投票ボタンがない", () => {
+    const message = eveningMessage(
+      eveningView(base(), dayRow(2, { phase: "closed", voteKind: "shortage", eliminateCount: 1 }), []),
+    );
+    expect(buttonsOf(message)).toHaveLength(0);
+    expect(textOf(message)).toContain("投票締め切り");
+  });
+});
+
+describe("結果の投稿", () => {
+  it("投票の結果: 得票の多い順、脱落者に印、同票の抽選を書く", () => {
+    const r = records({
+      players: [player("U1", "A"), player("U2", "B", { status: "eliminated", eliminatedDay: 2 }), player("U3", "C")],
+    });
+    const view = voteResultView(r, dayRow(2, { voteKind: "shortage", eliminateCount: 1 }), [
+      { voterId: "U1", targetId: "U2" },
+      { voterId: "U2", targetId: "U3" },
+    ]);
+    expect(view.tieBroken).toBe(true);
+    expect(textOf(voteResultMessage(view))).toMatchSnapshot();
+  });
+
+  it("投票の結果: 誰も投票しなかった", () => {
+    const r = records({ players: [player("U1", "A"), player("U2", "B", { status: "eliminated", eliminatedDay: 2 })] });
+    const view = voteResultView(r, dayRow(2, { voteKind: "shortage", eliminateCount: 1 }), []);
+    expect(textOf(voteResultMessage(view))).toContain("誰も投票しなかった");
+  });
+
+  it.each(["escaped", "all_dead", "hurricane_lost", "no_players"] as const)("ゲームの結果: %s", (outcome) => {
+    const r = records({
+      game: game({ status: "finished", outcome, currentDay: 9 }),
+      players:
+        outcome === "no_players"
+          ? []
+          : [
+              player("U1", "A", { status: outcome === "escaped" ? "escaped" : "eliminated", eliminatedDay: outcome === "escaped" ? null : 9 }),
+              player("U2", "B", { status: "eliminated", eliminatedDay: 4 }),
+            ],
+      actions: [action("U1", 1, { kind: "wood", foodDelta: 0, woodDelta: 7 })],
+    });
+    expect(textOf(gameResultMessage(gameResultView(r)))).toMatchSnapshot();
+  });
+});
+
+describe("スレッドの書き込み", () => {
+  it("嵐の日に咬まれたときは「明日は行動できない」を出さない", () => {
+    expect(woodText("A", 2, 1, true, true)).toContain("明日は行動できない");
+    expect(woodText("A", 2, 1, true, false)).not.toContain("明日は行動できない");
+  });
+});
+
+describe("モーダル", () => {
+  it("伐採: 選択肢は0〜5本で、咬まれる確率を表示する", () => {
+    const view = woodModal({ gameId: 3, day: 2 });
+    const input = view.blocks.find((b) => b.type === "input");
+    expect(input?.type === "input" && input.element.options.map((o) => o.text.text)).toEqual([
+      "追加0本（安全）",
+      "追加1本（咬まれる確率 17%）",
+      "追加2本（咬まれる確率 33%）",
+      "追加3本（咬まれる確率 50%）",
+      "追加4本（咬まれる確率 67%）",
+      "追加5本（咬まれる確率 83%）",
+    ]);
+    expect(decodeDayRef(view.private_metadata)).toEqual({ gameId: 3, day: 2 });
+  });
+
+  it("投票: 渡した候補が並び、前回の投票先が初期値になる", () => {
+    const view = voteModal({ gameId: 3, day: 2 }, [
+      { userId: "U2", name: "B" },
+      { userId: "U3", name: "C" },
+    ], "U3");
+    const input = view.blocks.find((b) => b.type === "input");
+    if (input?.type !== "input" || input.element.type !== "static_select") throw new Error("セレクトメニューがない");
+    expect(input.element.options.map((o) => o.value)).toEqual(["U2", "U3"]);
+    expect(input.element.initial_option?.value).toBe("U3");
+  });
+});

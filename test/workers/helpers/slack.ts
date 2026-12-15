@@ -1,0 +1,63 @@
+import { env } from "cloudflare:workers";
+import { fixedClock, jstDateTime } from "../../../src/calendar";
+import { Repository } from "../../../src/db/repository";
+import type { Deps } from "../../../src/deps";
+import type { Rng } from "../../../src/game/random";
+import type { Message, ModalView, SlackPort } from "../../../src/slack/port";
+
+export type Post = { ts: string; channel: string; threadTs?: string } & Message;
+
+/** 呼び出しを記録する SlackPort（テスト用）。fail が true を返す投稿は例外にする。 */
+export class RecordingSlack implements SlackPort {
+  posts: Post[] = [];
+  updates: ({ channel: string; ts: string } & Message)[] = [];
+  ephemerals: ({ channel: string; user: string } & Message)[] = [];
+  modals: { triggerId: string; view: ModalView }[] = [];
+  names = new Map<string, string>();
+  fail: (message: Message & { threadTs?: string }) => boolean = () => false;
+  private seq = 0;
+
+  async postMessage(args: { channel: string; threadTs?: string } & Message): Promise<{ ts: string }> {
+    if (this.fail(args)) throw new Error("投稿に失敗（テスト）");
+    const ts = `ts${++this.seq}`;
+    this.posts.push({ ts, ...args });
+    return { ts };
+  }
+
+  async update(args: { channel: string; ts: string } & Message): Promise<void> {
+    this.updates.push(args);
+  }
+
+  async postEphemeral(args: { channel: string; user: string } & Message): Promise<void> {
+    this.ephemerals.push(args);
+  }
+
+  async openModal(args: { triggerId: string; view: ModalView }): Promise<void> {
+    this.modals.push(args);
+  }
+
+  async getUserName(userId: string): Promise<string> {
+    return this.names.get(userId) ?? `name-${userId}`;
+  }
+
+  /** チャンネルへの投稿（スレッドを除く）のテキスト。 */
+  channelTexts(): string[] {
+    return this.posts.filter((p) => !p.threadTs).map((p) => p.text);
+  }
+}
+
+/** いつも 0 を返す Rng。 */
+export const zeroRng: Rng = { int: () => 0 };
+
+/** 渡した値を順に返し、使い切った後は 0 を返す Rng。 */
+export function rngOf(values: number[]): Rng {
+  let i = 0;
+  return { int: (max) => Math.min(values[i++] ?? 0, max - 1) };
+}
+
+export type TestDeps = Deps & { slack: RecordingSlack };
+
+/** 日本時間の日付と時刻で、テスト用の deps を作る。 */
+export function makeDeps(date: string, hour: number, rng: Rng = zeroRng, slack = new RecordingSlack()): TestDeps {
+  return { repo: new Repository(env.DB), slack, clock: fixedClock(jstDateTime(date, hour)), rng, channelId: "C1" };
+}

@@ -1,0 +1,91 @@
+/**
+ * 投票ボタンと投票のモーダル。Slack のライブラリには依存せず、素のデータを受け取る。
+ */
+
+import type { Day, Game, Player } from "../../db/repository";
+import type { Deps } from "../../deps";
+import { eveningMessage } from "../blocks/evening";
+import { voteModal } from "../blocks/modals";
+import { EPHEMERAL } from "../messages";
+import { eveningView } from "../views";
+import { currentDayOf, tell } from "./common";
+
+export type VoteButtonInput = { userId: string; value: string; triggerId: string };
+export type VoteSubmitInput = { userId: string; privateMetadata: string; targetId: string };
+
+/** 投票できるかを確かめる。だめなら本人に理由を伝えて null を返す。 */
+async function checkCanVote(deps: Deps, userId: string, encodedRef: string): Promise<{ game: Game; day: Day; voter: Player } | null> {
+  const current = await currentDayOf(deps, userId, encodedRef);
+  if (!current) return null;
+  const { game, day } = current;
+  if (day.phase === "tallying" || day.phase === "closed") {
+    await tell(deps, userId, EPHEMERAL.voteClosed);
+    return null;
+  }
+  if (day.phase !== "vote") {
+    await tell(deps, userId, EPHEMERAL.notVoting);
+    return null;
+  }
+  const voter = await deps.repo.getPlayer(game.id, userId);
+  if (!voter) {
+    await tell(deps, userId, EPHEMERAL.cannotVoteUnregistered);
+    return null;
+  }
+  if (voter.status !== "alive") {
+    await tell(deps, userId, EPHEMERAL.cannotVoteEliminated);
+    return null;
+  }
+  // その日に咬まれた人は投票できない（前の日に咬まれた人はできる）
+  if (voter.sickDay === day.day) {
+    await tell(deps, userId, EPHEMERAL.cannotVoteSick);
+    return null;
+  }
+  return { game, day, voter };
+}
+
+/** 投票ボタン: 自分以外の生存者を並べたモーダルを開く。投票済みなら前回の投票先を初期値にする。 */
+export async function handleVoteButton(deps: Deps, input: VoteButtonInput): Promise<void> {
+  const checked = await checkCanVote(deps, input.userId, input.value);
+  if (!checked) return;
+  const { game, day } = checked;
+  const players = await deps.repo.getPlayers(game.id);
+  const candidates = players
+    .filter((p) => p.status === "alive" && p.userId !== input.userId)
+    .map((p) => ({ userId: p.userId, name: p.displayName }));
+  const current = await deps.repo.getVote(game.id, day.day, input.userId);
+  await deps.slack.openModal({
+    triggerId: input.triggerId,
+    view: voteModal({ gameId: game.id, day: day.day }, candidates, current?.targetId ?? null),
+  });
+}
+
+/** 投票のモーダルの送信: 条件を確かめてから上書き保存し、夕方の投稿の「投票済み」を更新する。 */
+export async function handleVoteSubmit(deps: Deps, input: VoteSubmitInput): Promise<void> {
+  const checked = await checkCanVote(deps, input.userId, input.privateMetadata);
+  if (!checked) return;
+  const { game, day } = checked;
+
+  const target = await deps.repo.getPlayer(game.id, input.targetId);
+  if (!target || target.status !== "alive" || target.userId === input.userId) {
+    await tell(deps, input.userId, EPHEMERAL.invalidTarget);
+    return;
+  }
+  const saved = await deps.repo.upsertVote(game.id, day.day, input.userId, input.targetId, deps.clock.now().toISOString());
+  if (!saved) {
+    await tell(deps, input.userId, EPHEMERAL.voteClosed);
+    return;
+  }
+  await tell(deps, input.userId, EPHEMERAL.voted(target.displayName));
+
+  // 「投票済み k / m 人」を DB から作り直して更新する
+  if (day.eveningTs) {
+    const [records, votes, latestDay] = await Promise.all([
+      deps.repo.loadRecords(game.id),
+      deps.repo.getVotes(game.id, day.day),
+      deps.repo.getDay(game.id, day.day),
+    ]);
+    if (records && latestDay) {
+      await deps.slack.update({ channel: deps.channelId, ts: day.eveningTs, ...eveningMessage(eveningView(records, latestDay, votes)) });
+    }
+  }
+}

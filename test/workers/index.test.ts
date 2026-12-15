@@ -1,0 +1,54 @@
+import { createScheduledController } from "cloudflare:test";
+import { env } from "cloudflare:workers";
+import { beforeEach, describe, expect, it } from "vitest";
+import { Repository } from "../../src/db/repository";
+import type { AppEnv } from "../../src/env";
+import worker from "../../src/index";
+import { resetDb } from "./helpers/db";
+
+beforeEach(resetDb);
+
+const mockEnv: AppEnv = { ...env, MOCK: "1" };
+const prodEnv: AppEnv = { ...env, MOCK: undefined };
+
+async function scheduled(cron: string, iso: string, e: AppEnv) {
+  const controller = createScheduledController({ scheduledTime: new Date(iso), cron });
+  await worker.scheduled(controller, e);
+}
+
+describe("scheduled()", () => {
+  it("0 0 * * 1-5 で朝の処理、0 8 * * 1-5 で夕方の処理が動く（時刻は scheduledTime から作る）", async () => {
+    const repo = new Repository(env.DB);
+    // 2026-12-14（月）の 9:00 と 17:00（日本時間）。テストを実行する日に左右されない
+    await scheduled("0 0 * * 1-5", "2026-12-14T00:00:00Z", mockEnv);
+    const game = await repo.getActiveGame();
+    expect(game?.startedOn).toBe("2026-12-14");
+    expect((await repo.getDay(game!.id, 1))?.morningTs).not.toBeNull();
+
+    await scheduled("0 8 * * 1-5", "2026-12-14T08:00:00Z", mockEnv);
+    expect((await repo.getDay(game!.id, 1))?.phase).toBe("closed");
+  });
+
+  it("休業日の scheduledTime なら何もしない", async () => {
+    await scheduled("0 0 * * 1-5", "2026-12-29T00:00:00Z", mockEnv);
+    expect(await new Repository(env.DB).getActiveGame()).toBeNull();
+  });
+
+  it("MOCK でないときは、状態を進めた後、Slack に未接続のため投稿で失敗する", async () => {
+    await expect(scheduled("0 0 * * 1-5", "2026-12-14T00:00:00Z", prodEnv)).rejects.toThrow("Slack との接続はまだ実装していません");
+  });
+});
+
+describe("fetch()", () => {
+  it("MOCK がないとき、/mock と /mock/api は 404", async () => {
+    expect((await worker.fetch(new Request("http://localhost/mock"), prodEnv)).status).toBe(404);
+    expect((await worker.fetch(new Request("http://localhost/mock/api/state"), prodEnv)).status).toBe(404);
+  });
+
+  it("MOCK=1 のとき、/mock は HTML を返す", async () => {
+    const res = await worker.fetch(new Request("http://localhost/mock"), mockEnv);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toContain("text/html");
+    expect(await res.text()).toContain("ヘルパゴス モック");
+  });
+});

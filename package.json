@@ -1,0 +1,22 @@
+{
+  "name": "hellapagos-slack-bot",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler d1 migrations apply hellapagos --local && wrangler dev",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "types": "wrangler types",
+    "typecheck": "wrangler types && tsc --noEmit"
+  },
+  "dependencies": {
+    "@holiday-jp/holiday_jp": "2.5.2"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.11.3",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2",
+    "wrangler": "4.173.1"
+  }
+}

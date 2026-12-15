@@ -1,0 +1,21 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "hellapagos-slack-bot",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      // database_id はデプロイのときに足す。ローカルの開発では不要。
+      "database_name": "hellapagos",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "vars": {
+    "CHANNEL_ID": "C0MOCKCHANNEL"
+  },
+  // デプロイまでは Cron を止めておく。本番では ["0 0 * * 1-5", "0 8 * * 1-5"]（日本時間の 9:00 / 17:00）。
+  "triggers": {
+    "crons": []
+  }
+}

@@ -1,0 +1,49 @@
+import { WOOD_PER_SEAT } from "../../game/constants";
+import type { Stock } from "../../game/state";
+import { ICON } from "../messages";
+import type { Block, ButtonElement, TextObject } from "../port";
+
+export function mrkdwn(text: string): TextObject {
+  return { type: "mrkdwn", text };
+}
+
+export function plain(text: string): TextObject {
+  return { type: "plain_text", text, emoji: true };
+}
+
+export function header(text: string): Block {
+  return { type: "header", text: plain(text) };
+}
+
+export function section(text: string): Block {
+  return { type: "section", text: mrkdwn(text) };
+}
+
+export function context(text: string): Block {
+  return { type: "context", elements: [mrkdwn(text)] };
+}
+
+export const divider: Block = { type: "divider" };
+
+export function button(actionId: string, text: string, value: string, style?: ButtonElement["style"]): ButtonElement {
+  return { type: "button", action_id: actionId, text: plain(text), value, ...(style ? { style } : {}) };
+}
+
+/** 「🍖 食料 34   💧 水 41   🛶 いかだ 4席（🪵 3/6）」 */
+export function stockLine(stock: Stock): string {
+  return `${ICON.food} 食料 ${stock.food}   ${ICON.water} 水 ${stock.water}   ${ICON.raft} いかだ ${stock.rafts}席（${ICON.wood} ${stock.woodProgress}/${WOOD_PER_SEAT}）`;
+}
+
+/** 名前の一覧。空なら「なし」。 */
+export function names(list: readonly string[]): string {
+  return list.length === 0 ? "なし" : list.map((n) => `${n}さん`).join(", ");
+}
+
+/** 脱落者の一覧。「Aさん（3日目）, Bさん（4日目）」。空なら「なし」。 */
+export function eliminatedNames(list: readonly { name: string; day: number }[]): string {
+  return list.length === 0 ? "なし" : list.map((p) => `${p.name}さん（${p.day}日目）`).join(", ");
+}
+
+export function gameTitle(gameId: number): string {
+  return `🏝 ヘルパゴス 第${gameId}ゲーム`;
+}
