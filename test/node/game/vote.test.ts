@@ -1,58 +1,90 @@
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { sequenceRng } from "../../../src/game/random";
 import { tallyVotes } from "../../../src/game/vote";
+import { seededRng, seeds } from "./arbitraries";
 
-const v = (voter: string, target: string) => ({ voter, target });
+// 名前の種類を少なくして、同票や候補でない人への票がよく起きるようにする。
+const NAMES = ["a", "b", "c", "d", "e", "f"];
+const OUTSIDER = "zzz";
+
+const candidates = fc.uniqueArray(fc.constantFrom(...NAMES), { maxLength: NAMES.length });
+const votes = fc.array(
+  fc.record({ voter: fc.constantFrom(...NAMES, OUTSIDER), target: fc.constantFrom(...NAMES, OUTSIDER) }),
+  { maxLength: 12 },
+);
+const eliminate = fc.integer({ min: 0, max: NAMES.length + 1 });
+
+const input = fc.record({ candidates, votes, eliminate, seeds });
 
 describe("投票の集計", () => {
-  it("得票の多い順に N 人が脱落する", () => {
-    const result = tallyVotes(
-      ["a", "b", "c", "d"],
-      [v("a", "b"), v("c", "b"), v("d", "b"), v("b", "c"), v("x", "c")],
-      2,
-      sequenceRng([]),
+  it("候補の中から重複なく、N 人（候補が足りなければ全員）が脱落する", async () => {
+    await fc.assert(
+      fc.property(input, ({ candidates, votes, eliminate, seeds }) => {
+        const { eliminated } = tallyVotes(candidates, votes, eliminate, seededRng(seeds));
+        expect(eliminated).toHaveLength(Math.min(eliminate, candidates.length));
+        expect(new Set(eliminated).size).toBe(eliminated.length);
+        for (const e of eliminated) expect(candidates).toContain(e);
+      }),
     );
-    expect(result.eliminated).toEqual(["b", "c"]);
-    expect(result.counts.get("b")).toBe(3);
-    expect(result.counts.get("c")).toBe(2);
-    expect(result.counts.get("a")).toBe(0);
-    expect(result.tieBroken).toBe(false);
   });
 
-  it("乱数を使うのは N 人目の枠の同票だけ", () => {
-    // b は2票で確定。c と d が1票で最後の枠を争い、乱数 1 で [c, d] の d を選ぶ。
-    const result = tallyVotes(
-      ["a", "b", "c", "d"],
-      [v("a", "b"), v("c", "b"), v("b", "c"), v("a2", "d")],
-      2,
-      sequenceRng([1]),
+  it("得票数は候補ごとの票の数で、票のない候補は 0、候補でない人への票は数えない", async () => {
+    await fc.assert(
+      fc.property(input, ({ candidates, votes, eliminate, seeds }) => {
+        const { counts } = tallyVotes(candidates, votes, eliminate, seededRng(seeds));
+        expect([...counts.keys()].sort()).toEqual([...candidates].sort());
+        for (const c of candidates) {
+          expect(counts.get(c)).toBe(votes.filter((v) => v.target === c).length);
+        }
+      }),
     );
-    expect(result.eliminated).toEqual(["b", "d"]);
-    expect(result.tieBroken).toBe(true);
   });
 
-  it("同票の人がちょうど枠に収まるなら乱数を使わない", () => {
-    const result = tallyVotes(["a", "b", "c"], [v("a", "b"), v("b", "c")], 2, sequenceRng([]));
-    expect([...result.eliminated].sort()).toEqual(["b", "c"]);
-    expect(result.tieBroken).toBe(false);
+  it("脱落者は得票の多い順に並び、脱落しなかった誰よりも得票が少なくない", async () => {
+    await fc.assert(
+      fc.property(input, ({ candidates, votes, eliminate, seeds }) => {
+        const { eliminated, counts } = tallyVotes(candidates, votes, eliminate, seededRng(seeds));
+        const eliminatedCounts = eliminated.map((e) => counts.get(e)!);
+        expect(eliminatedCounts).toEqual([...eliminatedCounts].sort((x, y) => y - x));
+        const survivors = candidates.filter((c) => !eliminated.includes(c));
+        for (const s of survivors) {
+          for (const n of eliminatedCounts) expect(n).toBeGreaterThanOrEqual(counts.get(s)!);
+        }
+      }),
+    );
   });
 
-  it("票のない人も得票0として選ばれうる", () => {
-    // b は1票。a と c は0票で2つ目の枠を争う。
-    const result = tallyVotes(["a", "b", "c"], [v("a", "b")], 2, sequenceRng([0]));
-    expect(result.eliminated).toEqual(["b", "a"]);
+  it("乱数を使うのは、最後の枠と同じ得票の人が脱落しなかった人にもいるときだけ", async () => {
+    await fc.assert(
+      fc.property(input, ({ candidates, votes, eliminate, seeds }) => {
+        const rng = seededRng(seeds);
+        const { eliminated, counts, tieBroken } = tallyVotes(candidates, votes, eliminate, rng);
+        const last = eliminated.at(-1);
+        const tiedWithLast =
+          last !== undefined &&
+          candidates.some((c) => !eliminated.includes(c) && counts.get(c) === counts.get(last));
+        expect(tieBroken).toBe(tiedWithLast);
+        expect(rng.calls > 0).toBe(tieBroken);
+      }),
+    );
   });
 
-  it("誰も投票しなければ、全員からランダムに N 人を選ぶ", () => {
-    const result = tallyVotes(["a", "b", "c"], [], 1, sequenceRng([2]));
-    expect(result.eliminated).toEqual(["c"]);
-    expect(result.tieBroken).toBe(true);
-    expect(result.noVotes).toBe(true);
+  it("候補への票が一つもないときだけ noVotes になる", async () => {
+    await fc.assert(
+      fc.property(input, ({ candidates, votes, eliminate, seeds }) => {
+        const { noVotes } = tallyVotes(candidates, votes, eliminate, seededRng(seeds));
+        expect(noVotes).toBe(!votes.some((v) => candidates.includes(v.target)));
+      }),
+    );
   });
 
-  it("候補でない人への票は数えない", () => {
-    const result = tallyVotes(["a", "b"], [v("a", "zzz"), v("b", "a")], 1, sequenceRng([]));
-    expect(result.eliminated).toEqual(["a"]);
-    expect(result.counts.has("zzz")).toBe(false);
+  it("同票で枠を争う人は、乱数しだいで誰でも脱落しうる", async () => {
+    // 誰も投票しなければ全員が同票なので、1人を選ぶ乱数の値ごとに別の人が選ばれる。
+    await fc.assert(
+      fc.property(fc.uniqueArray(fc.constantFrom(...NAMES), { minLength: 2 }), (candidates) => {
+        const chosen = candidates.map((_, i) => tallyVotes(candidates, [], 1, seededRng([i])).eliminated[0]);
+        expect([...chosen].sort()).toEqual([...candidates].sort());
+      }),
+    );
   });
 });

@@ -1,80 +1,118 @@
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { ACTION_KINDS, type ActionKind, type WoodExtra } from "../../../src/game/constants";
 import { chooseAutoAction, collectWater, fish, gatherWood } from "../../../src/game/actions";
-import { sequenceRng } from "../../../src/game/random";
+import type { Rng } from "../../../src/game/random";
+import type { Stock } from "../../../src/game/state";
+import type { Weather } from "../../../src/game/weather";
+import { stock, survivors, weather } from "./arbitraries";
 
+/** 常に value を返し、渡された上限を記録する Rng。 */
+function fixedRng(value: number): Rng & { maxes: number[] } {
+  return {
+    maxes: [],
+    int(maxExclusive) {
+      this.maxes.push(maxExclusive);
+      return value % maxExclusive;
+    },
+  };
+}
+
+const ROLLS = [0, 1, 2, 3, 4, 5];
+const EXTRAS: WoodExtra[] = [0, 1, 2, 3, 4, 5];
+
+// 釣りと伐採の乱数は6通りしかないので、ランダムに選ばずすべての値を確かめる。
 describe("釣り", () => {
-  it.each([
-    [0, 1],
-    [2, 1],
-    [3, 2],
-    [4, 2],
-    [5, 3],
-  ])("乱数 %i なら食料 %i（確率 1/2、1/3、1/6）", (roll, food) => {
-    expect(fish(sequenceRng([roll]))).toEqual({ food });
+  it("6通りの乱数のうち、食料1が3通り、2が2通り、3が1通り（確率 1/2、1/3、1/6）", () => {
+    const foods = ROLLS.map((r) => fish(fixedRng(r)).food);
+    expect([1, 2, 3].map((f) => foods.filter((x) => x === f).length)).toEqual([3, 2, 1]);
+  });
+
+  it("乱数は6通りから1回だけ引く", () => {
+    const rng = fixedRng(0);
+    fish(rng);
+    expect(rng.maxes).toEqual([6]);
   });
 });
 
 describe("水汲み", () => {
-  it("その日の天気の水の量を得る", () => {
-    expect(collectWater({ water: 0, hurricane: false })).toEqual({ water: 0 });
-    expect(collectWater({ water: 3, hurricane: false })).toEqual({ water: 3 });
-    expect(collectWater({ water: 2, hurricane: true })).toEqual({ water: 2 });
+  it("その日の天気の水の量を得る", async () => {
+    await fc.assert(
+      fc.property(weather, (w) => {
+        expect(collectWater(w)).toEqual({ water: w.water });
+      }),
+    );
   });
 });
 
 describe("伐採", () => {
-  it("k=0 は常に木材1で咬まれず、乱数を使わない", () => {
-    expect(gatherWood(0, sequenceRng([]))).toEqual({ wood: 1, bitten: false });
+  it.each(EXTRAS)("追加 %i なら、6通りの乱数のうち追加の数だけ咬まれる（確率 k/6）", (k) => {
+    const results = ROLLS.map((r) => gatherWood(k, fixedRng(r)));
+    expect(results.filter((r) => r.bitten)).toHaveLength(k);
   });
 
-  it("k=3 で乱数が3未満なら咬まれ、木材は確実な1だけ", () => {
-    expect(gatherWood(3, sequenceRng([2]))).toEqual({ wood: 1, bitten: true });
+  it.each(EXTRAS)("追加 %i なら、咬まれると木材は確実な1だけ、咬まれなければ 1 + 追加", (k) => {
+    for (const r of ROLLS) {
+      const { wood, bitten } = gatherWood(k, fixedRng(r));
+      expect(wood).toBe(bitten ? 1 : 1 + k);
+    }
   });
 
-  it("k=3 で乱数が3以上なら成功し、木材は 1 + 3", () => {
-    expect(gatherWood(3, sequenceRng([3]))).toEqual({ wood: 4, bitten: false });
+  it("追加0なら乱数を使わない", () => {
+    const rng = fixedRng(0);
+    expect(gatherWood(0, rng)).toEqual({ wood: 1, bitten: false });
+    expect(rng.maxes).toEqual([]);
   });
 
-  it("k=5 は乱数が5のときだけ成功する", () => {
-    expect(gatherWood(5, sequenceRng([4]))).toEqual({ wood: 1, bitten: true });
-    expect(gatherWood(5, sequenceRng([5]))).toEqual({ wood: 6, bitten: false });
-  });
 });
 
 describe("代行", () => {
-  const stock = (food: number, water: number, rafts = 0) => ({ food, water, wood: rafts * 6, rafts, woodProgress: 0 });
-  const rain = { water: 2, hurricane: false } as const;
-  const sunny = { water: 0, hurricane: false } as const;
-  const storm = { water: 2, hurricane: true } as const;
-  /** 乱数 0, 1, 2 で選ばれる行動。候補が少ないときは、候補の数で割った余りを使う。 */
-  const picks = (s: ReturnType<typeof stock>, survivors: number, weather: { water: 0 | 1 | 2 | 3; hurricane: boolean }) =>
-    [0, 1, 2].map((r) => chooseAutoAction(s, survivors, weather, { int: (max) => r % max }));
+  /** 乱数の値を変えて、代行が選びうる行動をすべて集める。 */
+  function possibleActions(s: Stock, n: number, w: Weather): ActionKind[] {
+    const probe = fixedRng(0);
+    chooseAutoAction(s, n, w, probe);
+    expect(probe.maxes).toHaveLength(1);
+    const [size] = probe.maxes;
+    return Array.from({ length: size! }, (_, r) => chooseAutoAction(s, n, w, fixedRng(r)));
+  }
 
-  it("足りていれば、釣り、水汲み、伐採を等確率で選ぶ", () => {
-    expect(picks(stock(5, 5), 5, rain)).toEqual(["fish", "water", "wood"]);
+  /** 嵐でない日は消費（🍖と💧を1人1ずつ）、嵐の日は出航（席と、🍖と💧を1人2ずつ）に足りない物資を集める行動。 */
+  function shortages(s: Stock, n: number, w: Weather): ActionKind[] {
+    const perPerson = w.hurricane ? 2 : 1;
+    const short: Record<ActionKind, boolean> = {
+      fish: s.food < n * perPerson,
+      water: s.water < n * perPerson,
+      wood: w.hurricane && s.rafts < n,
+    };
+    return ACTION_KINDS.filter((k) => short[k]);
+  }
+
+  it("乱数は1回だけ引き、選びうる行動は重複しない（等確率）", async () => {
+    await fc.assert(
+      fc.property(stock, survivors, weather, (s, n, w) => {
+        const actions = possibleActions(s, n, w);
+        expect(new Set(actions).size).toBe(actions.length);
+      }),
+    );
   });
 
-  it("快晴の日は、水汲みを選ばない", () => {
-    expect(picks(stock(5, 5), 5, sunny)).toEqual(["fish", "wood", "fish"]);
+  it("快晴の日は水汲みを選ばない", async () => {
+    await fc.assert(
+      fc.property(stock, survivors, weather, (s, n, w) => {
+        fc.pre(w.water === 0);
+        expect(possibleActions(s, n, w)).not.toContain("water");
+      }),
+    );
   });
 
-  it("食料が足りなければ釣り、水が足りなければ水汲みを選ぶ", () => {
-    expect(picks(stock(4, 5), 5, rain)).toEqual(["fish", "fish", "fish"]);
-    expect(picks(stock(5, 4), 5, rain)).toEqual(["water", "water", "water"]);
-  });
-
-  it("両方足りなければ、少ないほうを優先せず等確率で選ぶ", () => {
-    expect(picks(stock(0, 4), 5, rain)).toEqual(["fish", "water", "fish"]);
-  });
-
-  it("快晴の日に水だけが足りなければ、水汲みの代わりに釣りと伐採から選ぶ", () => {
-    expect(picks(stock(5, 4), 5, sunny)).toEqual(["fish", "wood", "fish"]);
-  });
-
-  it("嵐の日は、出航に足りない席と、🍖×2・💧×2 を見る", () => {
-    // 消費には足りているが、出航には席も食料も足りない
-    expect(picks(stock(9, 10, 5), 5, storm)).toEqual(["fish", "fish", "fish"]);
-    expect(picks(stock(10, 10, 4), 5, storm)).toEqual(["wood", "wood", "wood"]);
-    expect(picks(stock(10, 10, 5), 5, storm)).toEqual(["fish", "water", "wood"]);
+  it("足りない物資があればそれを集める行動から、なければすべての行動から選ぶ（快晴の日の水汲みを除く）", async () => {
+    await fc.assert(
+      fc.property(stock, survivors, weather, (s, n, w) => {
+        const available = ACTION_KINDS.filter((k) => k !== "water" || w.water > 0);
+        const needed = shortages(s, n, w).filter((k) => available.includes(k));
+        const expected = needed.length > 0 ? needed : available;
+        expect([...possibleActions(s, n, w)].sort()).toEqual([...expected].sort());
+      }),
+    );
   });
 });
