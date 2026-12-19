@@ -59,22 +59,25 @@ async function judge(deps: Deps, game: Game, day: Day, today: string): Promise<v
     return;
   }
 
-  // 代行: 生存していて、病気でなく（前の日に咬まれていない）、その日にアクションしていない住人
+  const stockWith = (autos: readonly NewAction[]) =>
+    deriveStock(
+      records.players.length,
+      [...records.actions, ...autos].map(toDelta),
+      records.consumptions.map((c) => c.survivors),
+    );
+
+  // 代行: 生存していて、病気でなく（前の日に咬まれていない）、その日にアクションしていない住人。
+  // 1人ずつ、前の人の代行を含めた在庫を見て選ぶ。全員が同じ不足を見て、同じ行動に偏らないようにするため
   const acted = new Set(records.actions.filter((a) => a.day === day.day).map((a) => a.userId));
-  const autos: NewAction[] = alive
-    .filter((p) => !acted.has(p.userId) && !isSickOn(p, day.day))
-    .map((p) => {
-      const kind = chooseAutoAction(rng);
-      return { userId: p.userId, kind, isAuto: true, ...rollAction(kind, 0, weather, rng), createdAt: now };
-    });
+  const autos: NewAction[] = [];
+  for (const p of alive.filter((p) => !acted.has(p.userId) && !isSickOn(p, day.day))) {
+    const kind = chooseAutoAction(stockWith(autos), alive.length, weather, rng);
+    autos.push({ userId: p.userId, kind, isAuto: true, ...rollAction(kind, 0, weather, rng), createdAt: now });
+  }
   statements.push(...autos.map((a) => repo.insertAction(game.id, day.day, a)));
 
   // 在庫を求め（代行の分を含む）、判定する
-  const stock = deriveStock(
-    records.players.length,
-    [...records.actions, ...autos].map(toDelta),
-    records.consumptions.map((c) => c.survivors),
-  );
+  const stock = stockWith(autos);
   const outcome = evaluateEvening(stock, alive.length, weather.hurricane);
   switch (outcome.type) {
     case "consume":

@@ -42,9 +42,39 @@ describe("伐採", () => {
 });
 
 describe("代行", () => {
-  it("釣り、水汲み、伐採を等確率で選ぶ", () => {
-    expect(chooseAutoAction(sequenceRng([0]))).toBe("fish");
-    expect(chooseAutoAction(sequenceRng([1]))).toBe("water");
-    expect(chooseAutoAction(sequenceRng([2]))).toBe("wood");
+  const stock = (food: number, water: number, rafts = 0) => ({ food, water, wood: rafts * 6, rafts, woodProgress: 0 });
+  const rain = { water: 2, hurricane: false } as const;
+  const sunny = { water: 0, hurricane: false } as const;
+  const storm = { water: 2, hurricane: true } as const;
+  /** 乱数 0, 1, 2 で選ばれる行動。候補が少ないときは、候補の数で割った余りを使う。 */
+  const picks = (s: ReturnType<typeof stock>, survivors: number, weather: { water: 0 | 1 | 2 | 3; hurricane: boolean }) =>
+    [0, 1, 2].map((r) => chooseAutoAction(s, survivors, weather, { int: (max) => r % max }));
+
+  it("足りていれば、釣り、水汲み、伐採を等確率で選ぶ", () => {
+    expect(picks(stock(5, 5), 5, rain)).toEqual(["fish", "water", "wood"]);
+  });
+
+  it("快晴の日は、水汲みを選ばない", () => {
+    expect(picks(stock(5, 5), 5, sunny)).toEqual(["fish", "wood", "fish"]);
+  });
+
+  it("食料が足りなければ釣り、水が足りなければ水汲みを選ぶ", () => {
+    expect(picks(stock(4, 5), 5, rain)).toEqual(["fish", "fish", "fish"]);
+    expect(picks(stock(5, 4), 5, rain)).toEqual(["water", "water", "water"]);
+  });
+
+  it("両方足りなければ、少ないほうを優先せず等確率で選ぶ", () => {
+    expect(picks(stock(0, 4), 5, rain)).toEqual(["fish", "water", "fish"]);
+  });
+
+  it("快晴の日に水だけが足りなければ、水汲みの代わりに釣りと伐採から選ぶ", () => {
+    expect(picks(stock(5, 4), 5, sunny)).toEqual(["fish", "wood", "fish"]);
+  });
+
+  it("嵐の日は、出航に足りない席と、🍖×2・💧×2 を見る", () => {
+    // 消費には足りているが、出航には席も食料も足りない
+    expect(picks(stock(9, 10, 5), 5, storm)).toEqual(["fish", "fish", "fish"]);
+    expect(picks(stock(10, 10, 4), 5, storm)).toEqual(["wood", "wood", "wood"]);
+    expect(picks(stock(10, 10, 5), 5, storm)).toEqual(["fish", "water", "wood"]);
   });
 });

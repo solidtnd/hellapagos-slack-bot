@@ -46,6 +46,29 @@ describe("夕方の処理", () => {
     expect(slack.channelTexts().at(-1)).toBe(`🏝 ヘルパゴス 第${gameId}ゲーム 2日目の夕方`);
   });
 
+  it("代行は1人ずつ、前の人の代行を含めた在庫を見て選ぶ: 不足が埋まった後は等確率に戻る", async () => {
+    const repo = newRepo();
+    const slack = new RecordingSlack();
+    const gameId = await seedGame(repo);
+    await runMorning(makeDeps(DATES[0]!, 9, undefined, slack));
+    // 3人: 持ち込みは食料5、水6。1日目の消費の後は食料2、水3
+    for (const u of ["U1", "U2", "U3"]) await act(repo, gameId, 1, u, idle);
+    await runEvening(makeDeps(DATES[0]!, 17, undefined, slack));
+    await runMorning(makeDeps(DATES[1]!, 9, undefined, slack));
+
+    // 2日目: U1 だけ行動。食料 2 < 3 なので、U2 は釣りを選ぶ（fish は 0 → 食料1）。
+    // 食料が 3 になって足りたので、U3 は3種類から選ぶ（2 → 伐採）
+    await act(repo, gameId, 2, "U1", idle);
+    await runEvening(makeDeps(DATES[1]!, 17, rngOf([0, 0, 2]), slack));
+
+    const records = (await repo.loadRecords(gameId))!;
+    const autos = records.actions.filter((a) => a.day === 2 && a.isAuto);
+    expect(autos.map((a) => [a.userId, a.kind])).toEqual([
+      ["U2", "fish"],
+      ["U3", "wood"],
+    ]);
+  });
+
   it("夕方の脱出: 席数と在庫が足りると、全員が escaped、ゲームは escaped で終わり、結果が投稿される", async () => {
     const repo = newRepo();
     const slack = new RecordingSlack();

@@ -22,24 +22,25 @@ export type MorningView = {
   open: boolean;
 };
 
-/** 朝から増えた分。「（朝から+4）」。変わっていなければ空。 */
+/** 朝から増えた分。「朝から+4」。変わっていなければ空。 */
 function sinceMorning(now: number, morning: number, unit = ""): string {
   const diff = now - morning;
   if (diff === 0) return "";
-  return `（朝から${diff > 0 ? "+" : ""}${diff}${unit}）`;
+  return `朝から${diff > 0 ? "+" : ""}${diff}${unit}`;
 }
 
-/** いかだの次の席までの進み。「🟫🟫🟫⬜⬜⬜」 */
-function woodBar(progress: number): string {
-  return "🟫".repeat(progress) + "⬜".repeat(WOOD_PER_SEAT - progress);
+/** 括弧に入れる。空なら括弧も付けない。 */
+function paren(...notes: string[]): string {
+  const text = notes.filter((n) => n !== "").join("、");
+  return text === "" ? "" : `（${text}）`;
 }
 
 function stockFields(view: MorningView): Block {
   const { stock, morningStock: m } = view;
   return fields([
-    `${ICON.food} 食料 *${stock.food}*${sinceMorning(stock.food, m.food)}`,
-    `${ICON.water} 水 *${stock.water}*${sinceMorning(stock.water, m.water)}`,
-    `${ICON.raft} いかだ *${stock.rafts}席*　${woodBar(stock.woodProgress)}${sinceMorning(stock.wood, m.wood, "本")}`,
+    `${ICON.food} 食料 *${stock.food}*${paren(sinceMorning(stock.food, m.food))}`,
+    `${ICON.water} 水 *${stock.water}*${paren(sinceMorning(stock.water, m.water))}`,
+    `${ICON.raft} いかだ *${stock.rafts}席*${paren(`${ICON.wood} ${stock.woodProgress}/${WOOD_PER_SEAT}`, sinceMorning(stock.wood, m.wood, "本"))}`,
     `${ICON.people} 生存者 *${view.alive.length}人*`,
   ]);
 }
@@ -59,8 +60,8 @@ function outlook(view: MorningView): string {
   ];
   const mark = short.length === 0 ? "✅ 足りている" : `⚠️ 足りない（${short.join("、")}）`;
   return [
-    `*夕方の消費:* ${ICON.food}${s}・${ICON.water}${s}　${mark}`,
-    `*脱出の条件:* ${ICON.raft}${s}席・${ICON.food}${s * 2}・${ICON.water}${s * 2}（夕方の消費の分を含む）`,
+    `*夕方の消費:* ${ICON.food}-${s}・${ICON.water}-${s}　${mark}`,
+    `*脱出の条件:* ${ICON.raft}${s}席・${ICON.food}${s * 2}・${ICON.water}${s * 2} が必要（夕方の消費の分を含む）`,
   ].join("\n");
 }
 

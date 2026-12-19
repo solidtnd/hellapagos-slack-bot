@@ -88,15 +88,38 @@ describe("朝の投稿", () => {
     expect(text).toContain("👥 生存者 *2人*");
   });
 
-  it("朝から変わっていない数には、朝の数を添えない", () => {
+  it("いかだは、次の席までの進みと、朝から増えた木材を1つの括弧にまとめる", () => {
+    const r = records({
+      game: game({ currentDay: 2 }),
+      players: [player("U1", "A")],
+      actions: [action("U1", 1, { kind: "wood", foodDelta: 0, woodDelta: 4 }), action("U1", 2, { kind: "wood", foodDelta: 0, woodDelta: 5 })],
+    });
+    expect(textOf(morningMessage(morningView(r, 2, true)))).toContain("🛶 いかだ *1席*（🪵 3/6、朝から+5本）");
+  });
+
+  it("その日の代行は在庫に含めない（前の日までの代行は含める）", () => {
+    const r = records({
+      game: game({ currentDay: 2 }),
+      players: [player("U1", "A"), player("U2", "B")],
+      actions: [
+        action("U2", 1, { isAuto: true, foodDelta: 3 }),
+        action("U1", 2, { foodDelta: 1 }),
+        action("U2", 2, { isAuto: true, foodDelta: 2 }),
+      ],
+    });
+    // 持ち込みの食料3、1日目の代行の 3、2日目の U1 の 1。2日目の代行の 2 は含めない
+    expect(textOf(morningMessage(morningView(r, 2, false)))).toContain("🍖 食料 *7*（朝から+1）");
+  });
+
+    it("朝から変わっていない数には、朝の数を添えない", () => {
     const text = textOf(morningMessage(morningView(fiveDayRecords(), 5, true)));
     expect(text).not.toContain("朝から");
   });
 
   it("今夜の消費に足りない分を出す", () => {
     const text = textOf(morningMessage(morningView(fiveDayRecords(), 5, true)));
-    expect(text).toContain("*夕方の消費:* 🍖3・💧3　⚠️ 足りない（🍖あと 2、💧あと 3）");
-    expect(text).toContain("*脱出の条件:* 🛶3席・🍖6・💧6");
+    expect(text).toContain("*夕方の消費:* 🍖-3・💧-3　⚠️ 足りない（🍖あと 2、💧あと 3）");
+    expect(text).toContain("*脱出の条件:* 🛶3席・🍖6・💧6 が必要（夕方の消費の分を含む）");
   });
 
   it("嵐の日は、消費の代わりに乗れる人数を出す", () => {

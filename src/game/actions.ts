@@ -1,5 +1,6 @@
 import { ACTION_KINDS, type ActionKind, type WoodExtra } from "./constants";
 import type { Rng } from "./random";
+import type { Stock } from "./state";
 import type { Weather } from "./weather";
 
 /** 釣り: 食料 1, 2, 3 を確率 1/2, 1/3, 1/6 で得る。 */
@@ -25,9 +26,29 @@ export function gatherWood(extra: WoodExtra, rng: Rng): { wood: number; bitten: 
   return bitten ? { wood: 1, bitten: true } : { wood: 1 + extra, bitten: false };
 }
 
-/** 未アクションの住人の代行: 3種類を等確率で選ぶ。伐採は追加0。 */
-export function chooseAutoAction(rng: Rng): ActionKind {
-  return ACTION_KINDS[rng.int(ACTION_KINDS.length)]!;
+/**
+ * 夕方に足りない物資を集める行動。
+ * 嵐でない日は消費（🍖と💧を1人1ずつ）、嵐の日は出航（席と、🍖と💧を1人2ずつ）に対して足りないものを返す。
+ */
+function shortageActions(stock: Stock, survivors: number, hurricane: boolean): ActionKind[] {
+  const perPerson = hurricane ? 2 : 1;
+  return [
+    ...(stock.food < survivors * perPerson ? (["fish"] as const) : []),
+    ...(stock.water < survivors * perPerson ? (["water"] as const) : []),
+    ...(hurricane && stock.rafts < survivors ? (["wood"] as const) : []),
+  ];
+}
+
+/**
+ * 未アクションの住人の代行。伐採は追加0。
+ * 快晴の日は水汲みを選ばない。足りない物資があればそれを集める行動を、足りていれば残りから等確率で選ぶ。
+ * 足りない物資が複数あれば、その中から等確率で選ぶ（少ないほうを優先しない）。
+ */
+export function chooseAutoAction(stock: Stock, survivors: number, weather: Weather, rng: Rng): ActionKind {
+  const choices = ACTION_KINDS.filter((k) => k !== "water" || weather.water > 0);
+  const needed = shortageActions(stock, survivors, weather.hurricane).filter((k) => choices.includes(k));
+  const pool = needed.length > 0 ? needed : choices;
+  return pool[rng.int(pool.length)]!;
 }
 
 export type ActionOutcome = {

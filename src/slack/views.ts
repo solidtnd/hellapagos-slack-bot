@@ -31,6 +31,7 @@ function eliminatedList(players: readonly Player[], before = Infinity): { name: 
  * 朝の投稿の値。名簿はその日の朝の時点のもの（今の status ではない）。
  * 夕方や締め切りで投稿を書き換えても、その日の朝にいた人をそのまま載せる。
  * ただし、その日に流れ着いた人は名簿に加え、在庫はその日のアクションまでを含めた今の数にする。
+ * その日の代行は在庫に含めない。代行の分は夕方の投稿にまとめて出し、朝の投稿はスレッドの結果と数を合わせる。
  */
 export function morningView(records: GameRecords, day: number, open: boolean): MorningView {
   const { game, players } = records;
@@ -39,7 +40,7 @@ export function morningView(records: GameRecords, day: number, open: boolean): M
     day,
     weather: game.weather[day - 1]!,
     morningStock: morningStock(records, day),
-    stock: stockBeforeConsumption(records, day),
+    stock: stockBeforeConsumption({ ...records, actions: records.actions.filter((a) => !(a.day === day && a.isAuto)) }, day),
     alive: survivorsOnDay(players, day).map((p) => ({ name: p.displayName, sick: isSickOn(p, day) })),
     eliminated: eliminatedList(players, day),
     open,
