@@ -19,13 +19,18 @@ export class MockSlack implements SlackPort {
     private readonly nowIso: () => string,
   ) {}
 
-  async postMessage(args: { channel: string; threadTs?: string } & Message): Promise<{ ts: string }> {
+  /** 本人だけのメッセージも同じテーブルに入れ、チャンネルの流れの中に順番どおり並べられるようにする。 */
+  private async insert(args: { channel: string; threadTs?: string; userId?: string } & Message): Promise<string> {
     const ts = `${Date.now()}.${crypto.randomUUID().slice(0, 8)}`;
     await this.db
-      .prepare("INSERT INTO mock_posts (ts, channel, thread_ts, text, blocks) VALUES (?, ?, ?, ?, ?)")
-      .bind(ts, args.channel, args.threadTs ?? null, args.text, args.blocks ? JSON.stringify(args.blocks) : null)
+      .prepare("INSERT INTO mock_posts (ts, channel, thread_ts, user_id, text, blocks, at) VALUES (?, ?, ?, ?, ?, ?, ?)")
+      .bind(ts, args.channel, args.threadTs ?? null, args.userId ?? null, args.text, args.blocks ? JSON.stringify(args.blocks) : null, this.nowIso())
       .run();
-    return { ts };
+    return ts;
+  }
+
+  async postMessage(args: { channel: string; threadTs?: string } & Message): Promise<{ ts: string }> {
+    return { ts: await this.insert(args) };
   }
 
   async update(args: { channel: string; ts: string } & Message): Promise<void> {
@@ -36,10 +41,7 @@ export class MockSlack implements SlackPort {
   }
 
   async postEphemeral(args: { channel: string; user: string } & Message): Promise<void> {
-    await this.db
-      .prepare("INSERT INTO mock_ephemerals (user_id, text, at) VALUES (?, ?, ?)")
-      .bind(args.user, args.text, this.nowIso())
-      .run();
+    await this.insert({ channel: args.channel, userId: args.user, text: args.text, blocks: args.blocks });
   }
 
   async openModal(args: { triggerId: string; view: ModalView }): Promise<void> {

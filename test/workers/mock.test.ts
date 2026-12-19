@@ -12,11 +12,18 @@ const mockEnv: AppEnv = { ...env, MOCK: "1" };
 type State = {
   nowLabel: string;
   now: string;
-  posts: { ts: string; text: string; blocks: { type: string; elements?: { action_id: string; value: string }[] }[]; replies: { text: string }[] }[];
-  ephemerals: { text: string }[];
+  posts: {
+    ts: string;
+    text: string;
+    ephemeral: boolean;
+    blocks: { type: string; elements?: { action_id: string; value: string }[] }[];
+    replies: { text: string }[];
+  }[];
   modal: { callback_id: string; private_metadata: string } | null;
   debug: { game: { id: number; currentDay: number; status: string }; players: { userId: string; status: string }[] } | null;
 };
+
+type DummyResult = { done: number; skipped: { reason: string; count: number }[] };
 
 async function call<T = Record<string, unknown>>(path: string, body?: unknown): Promise<T> {
   const init = body === undefined ? {} : { method: "POST", body: JSON.stringify(body), headers: { "content-type": "application/json" } };
@@ -39,6 +46,19 @@ async function todayRef(): Promise<string> {
 async function startAt(date = "2030-01-07", hour = 9) {
   return call<{ report: { job: string; holiday: boolean; date: string } }>("advance", { mode: "date", date, hour });
 }
+
+describe("モックの画面", () => {
+  it("HTML と、そこから読み込む CSS と JavaScript を返す", async () => {
+    const get = (path: string) => worker.fetch(new Request(`http://localhost${path}`), mockEnv);
+    const html = await get("/mock");
+    expect(html.headers.get("content-type")).toContain("text/html");
+    const text = await html.text();
+    expect(text).toContain('href="/mock/page.css"');
+    expect(text).toContain('src="/mock/page.js"');
+    expect((await get("/mock/page.css")).headers.get("content-type")).toContain("text/css");
+    expect(await (await get("/mock/page.js")).text()).toContain("function refresh()");
+  });
+});
 
 describe("モックの API", () => {
   it("ゲームの開始、3人の参加、夕方、翌朝までを進めると、投稿が順に記録され、2日目の朝の投稿がある", async () => {
@@ -71,13 +91,20 @@ describe("モックの API", () => {
     expect((await state()).posts[0]!.replies.map((r) => r.text)).toContain("🪓 はるさんは伐採で 🪵+1");
   });
 
-  it("本人だけのメッセージは、そのユーザーの状態にだけ含まれる", async () => {
+  it("本人だけのメッセージは、そのユーザーの投稿の流れにだけ、送った順の位置で含まれる", async () => {
     await startAt();
     const ref = await todayRef();
     await call("action", { userId: "U_KAI", actionId: ACTION_IDS.fish, value: ref });
     await call("action", { userId: "U_KAI", actionId: ACTION_IDS.water, value: ref });
-    expect((await state("U_KAI")).ephemerals.map((e) => e.text)).toEqual(["今日はもう行動済みです。また明日！"]);
-    expect((await state("U_AOI")).ephemerals).toEqual([]);
+    await call("advance", { mode: "next" });
+
+    const kai = (await state("U_KAI")).posts;
+    expect(kai.map((p) => [p.text, p.ephemeral])).toEqual([
+      ["🏝 ヘルパゴス 第1ゲーム 1日目の朝", false],
+      ["今日はもう行動済みです。また明日！", true],
+      ["🏝 ヘルパゴス 第1ゲーム 1日目の夕方", false],
+    ]);
+    expect((await state("U_AOI")).posts.filter((p) => p.ephemeral)).toEqual([]);
   });
 
   it("時刻の進行は、土日、祝日、年末年始を飛ばす", async () => {
@@ -103,17 +130,31 @@ describe("モックの API", () => {
     await expect(call("advance", { mode: "date", date: "2030-01-07", hour: 9 })).rejects.toThrow("先にしか");
   });
 
-  it("ダミーを、選んだ行動でまとめて参加させ、投票させられる", async () => {
+  it("ダミーを、選んだ行動でまとめて参加させられ、参加した日にもう一度行動させると行動済みとして対象外になる", async () => {
     await startAt();
-    const added = await call<{ result: { done: number; skipped: number } }>("dummies/add", { count: 4, kind: "wood", extra: 0 });
-    expect(added.result).toEqual({ done: 4, skipped: 0 });
+    const added = await call<{ result: DummyResult }>("dummies/add", { count: 4, kind: "wood", extra: 0 });
+    expect(added.result).toEqual({ done: 4, skipped: [] });
     const s = await state();
     expect(s.debug?.players).toHaveLength(4);
     expect(s.posts[0]!.replies.filter((r) => r.text.includes("伐採で 🪵+1"))).toHaveLength(4);
 
-    // 同じ日にもう一度行動させると、全員が行動済みなので対象外
-    const again = await call<{ result: { done: number; skipped: number } }>("dummies/act", { kind: "fish", extra: 0 });
-    expect(again.result).toEqual({ done: 0, skipped: 4 });
+    const again = await call<{ result: DummyResult }>("dummies/act", { kind: "fish", extra: 0 });
+    expect(again.result).toEqual({ done: 0, skipped: [{ reason: "今日は行動済み", count: 4 }] });
+  });
+
+  it("受付中でない段階では、ダミーは行動も投票もせず、その理由で対象外になる", async () => {
+    await startAt();
+    await call("dummies/add", { count: 3, kind: "fish", extra: 0 });
+    // 行動の受付中は、投票の受付中ではない
+    const vote = await call<{ result: DummyResult }>("dummies/vote", { target: "random" });
+    expect(vote.result).toEqual({ done: 0, skipped: [{ reason: "投票の受付中ではない", count: 3 }] });
+
+    // 夕方の処理の後は、行動の受付中ではない（「受付は終了」の本人だけのメッセージも出さない）
+    await call("advance", { mode: "next" });
+    const act = await call<{ result: DummyResult }>("dummies/act", { kind: "fish", extra: 0 });
+    expect(act.result).toEqual({ done: 0, skipped: [{ reason: "行動の受付中ではない", count: 3 }] });
+    const add = await call<{ result: DummyResult }>("dummies/add", { count: 2, kind: "fish", extra: 0 });
+    expect(add.result).toEqual({ done: 0, skipped: [{ reason: "行動の受付中ではない", count: 2 }] });
   });
 
   it("初期化の後、新しいゲームが1から始まる状態になる", async () => {

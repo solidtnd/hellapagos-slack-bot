@@ -17,7 +17,9 @@ import { ACTION_IDS, MODAL_IDS } from "../slack/ids";
 import { currentStock } from "../game/records";
 import { readMockNow, writeMockNow } from "./clock";
 import { actDummies, addDummies, voteDummies, type DummyChoice } from "./dummies";
-import { PAGE_HTML } from "./page";
+import PAGE_CSS from "./page.css";
+import PAGE_HTML from "./page.html";
+import PAGE_JS from "./page.client.js";
 import { MockSlack, mockTriggerId } from "./slack";
 import { ensureMockTables, resetAll } from "./store";
 import { FIXED_USERS, isDummy, mockUserName } from "./users";
@@ -26,6 +28,10 @@ type Json = Record<string, unknown>;
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8" } });
+}
+
+function page(body: string, type: string): Response {
+  return new Response(body, { headers: { "content-type": `${type}; charset=utf-8` } });
 }
 
 class BadRequest extends Error {}
@@ -57,13 +63,22 @@ const JST_LABEL = new Intl.DateTimeFormat("ja-JP", {
 async function state(env: AppEnv, now: Date, userId: string): Promise<Json> {
   const db = env.DB;
   const repo = new Repository(db);
-  const [posts, ephemerals, modal] = await Promise.all([
-    db.prepare("SELECT ts, thread_ts, text, blocks, edited FROM mock_posts ORDER BY id").all<Json>(),
-    db.prepare("SELECT text, at FROM mock_ephemerals WHERE user_id = ? ORDER BY id DESC LIMIT 20").bind(userId).all<Json>(),
+  const [posts, modal] = await Promise.all([
+    db
+      .prepare("SELECT ts, thread_ts, user_id, text, blocks, edited, at FROM mock_posts WHERE user_id IS NULL OR user_id = ? ORDER BY id")
+      .bind(userId)
+      .all<Json>(),
     db.prepare("SELECT view FROM mock_modals WHERE user_id = ?").bind(userId).first<{ view: string }>(),
   ]);
 
-  const parse = (p: Json) => ({ ts: p.ts, text: p.text, edited: p.edited === 1, blocks: p.blocks ? JSON.parse(p.blocks as string) : null });
+  const parse = (p: Json) => ({
+    ts: p.ts,
+    at: p.at,
+    text: p.text,
+    ephemeral: p.user_id !== null,
+    edited: p.edited === 1,
+    blocks: p.blocks ? JSON.parse(p.blocks as string) : null,
+  });
   const top = posts.results.filter((p) => !p.thread_ts).map((p) => ({ ...parse(p), replies: [] as unknown[] }));
   for (const p of posts.results.filter((p) => p.thread_ts)) top.find((t) => t.ts === p.thread_ts)?.replies.push(parse(p));
 
@@ -106,7 +121,6 @@ async function state(env: AppEnv, now: Date, userId: string): Promise<Json> {
     nextJobLabel: JST_LABEL.format(nextJobTime(now)),
     users: [...FIXED_USERS, ...dummies.map((id) => ({ id, name: mockUserName(id), dummy: true }))],
     posts: top,
-    ephemerals: ephemerals.results,
     modal: modal ? JSON.parse(modal.view) : null,
     debug,
   };
@@ -131,8 +145,10 @@ export async function handleMock(request: Request, env: AppEnv): Promise<Respons
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, "") || "/";
 
-  if (request.method === "GET" && path === "/mock") {
-    return new Response(PAGE_HTML, { headers: { "content-type": "text/html; charset=utf-8" } });
+  if (request.method === "GET") {
+    if (path === "/mock") return page(PAGE_HTML, "text/html");
+    if (path === "/mock/page.css") return page(PAGE_CSS, "text/css");
+    if (path === "/mock/page.js") return page(PAGE_JS, "text/javascript");
   }
 
   try {

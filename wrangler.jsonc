@@ -11,6 +11,8 @@
       "migrations_dir": "migrations"
     }
   ],
+  // モック画面の HTML、CSS、ブラウザ用の JavaScript を、文字列として読み込む（Worker がそのまま返す）。
+  "rules": [{ "type": "Text", "globs": ["**/*.html", "**/*.css", "**/*.client.js"], "fallthrough": true }],
   "vars": {
     "CHANNEL_ID": "C0MOCKCHANNEL"
   },
