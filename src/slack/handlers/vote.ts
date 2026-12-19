@@ -4,6 +4,7 @@
 
 import type { Day, Game, Player } from "../../db/repository";
 import type { Deps } from "../../deps";
+import { isBittenOn } from "../../game/records";
 import { eveningMessage } from "../blocks/evening";
 import { voteModal } from "../blocks/modals";
 import { EPHEMERAL } from "../messages";
@@ -36,7 +37,7 @@ async function checkCanVote(deps: Deps, userId: string, encodedRef: string): Pro
     return null;
   }
   // その日に咬まれた人は投票できない（前の日に咬まれた人はできる）
-  if (voter.sickDay === day.day) {
+  if (isBittenOn(voter, day.day)) {
     await tell(deps, userId, EPHEMERAL.cannotVoteSick);
     return null;
   }

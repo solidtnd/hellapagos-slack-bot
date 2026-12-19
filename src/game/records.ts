@@ -17,8 +17,8 @@ export type PlayerFacts = {
   status: PlayerStatus;
   /** 脱落した日。脱落していなければ null。 */
   eliminatedDay: number | null;
-  /** 最後に咬まれた日。咬まれていなければ null。 */
-  sickDay: number | null;
+  /** 咬まれた日の一覧（アクションの記録から求める）。 */
+  bittenDays: readonly number[];
 };
 
 /** 在庫を求めるのに使う記録。 */
@@ -72,12 +72,17 @@ export function survivorsOnDay<P extends PlayerFacts>(players: readonly P[], day
 
 /** day 日目に行動できない病気の住人か。前の日に咬まれた人は、その日は行動できない。 */
 export function isSickOn(player: PlayerFacts, day: number): boolean {
-  return player.sickDay === day - 1;
+  return player.bittenDays.includes(day - 1);
+}
+
+/** day 日目に咬まれた住人か。その日の投票はできない。 */
+export function isBittenOn(player: PlayerFacts, day: number): boolean {
+  return player.bittenDays.includes(day);
 }
 
 /** day 日目に投票できる人: その日の夕方の生存者のうち、その日に咬まれていない人。 */
 export function eligibleVoters<P extends PlayerFacts>(players: readonly P[], day: number): P[] {
-  return survivorsOnDay(players, day).filter((p) => p.sickDay !== day);
+  return survivorsOnDay(players, day).filter((p) => !isBittenOn(p, day));
 }
 
 /**

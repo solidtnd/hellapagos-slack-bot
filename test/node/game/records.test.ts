@@ -24,16 +24,16 @@ const player = (userId: string) =>
       joinedDay: fc.integer({ min: 1, max: LAST_JOIN_DAY }),
       status: fc.constantFrom("alive", "eliminated", "escaped") as fc.Arbitrary<PlayerFacts["status"]>,
       eliminatedAfter: fc.integer({ min: 0, max: GAME_DAYS }),
-      sickDay: fc.option(gameDay),
+      bittenDays: fc.uniqueArray(gameDay, { maxLength: 4 }),
     })
     .map(
-      ({ joinedDay, status, eliminatedAfter, sickDay }): PlayerFacts => ({
+      ({ joinedDay, status, eliminatedAfter, bittenDays }): PlayerFacts => ({
         userId,
         joinedDay,
         status,
         // 脱落した人は、参加した日以降に脱落している。
         eliminatedDay: status === "eliminated" ? Math.min(joinedDay + eliminatedAfter, GAME_DAYS) : null,
-        sickDay,
+        bittenDays,
       }),
     );
 
@@ -73,7 +73,17 @@ describe("病気", () => {
   it("前の日に咬まれた人だけが、その日は行動できない", async () => {
     await fc.assert(
       fc.property(players, gameDay, (ps, day) => {
-        for (const p of ps) expect(isSickOn(p, day)).toBe(p.sickDay === day - 1);
+        for (const p of ps) expect(isSickOn(p, day)).toBe(p.bittenDays.includes(day - 1));
+      }),
+    );
+  });
+
+  it("後の日に咬まれても、それより前の日の病気と投票できる人は変わらない", async () => {
+    await fc.assert(
+      fc.property(players, gameDay, (ps, day) => {
+        const later = ps.map((p) => ({ ...p, bittenDays: [...p.bittenDays, day + 1] }));
+        expect(later.map((p) => isSickOn(p, day))).toEqual(ps.map((p) => isSickOn(p, day)));
+        expect(eligibleVoters(later, day).map((p) => p.userId)).toEqual(eligibleVoters(ps, day).map((p) => p.userId));
       }),
     );
   });
@@ -83,7 +93,7 @@ describe("投票できる人", () => {
   it("その日の生存者のうち、その日に咬まれていない人", async () => {
     await fc.assert(
       fc.property(players, gameDay, (ps, day) => {
-        expect(eligibleVoters(ps, day)).toEqual(survivorsOnDay(ps, day).filter((p) => p.sickDay !== day));
+        expect(eligibleVoters(ps, day)).toEqual(survivorsOnDay(ps, day).filter((p) => !p.bittenDays.includes(day)));
       }),
     );
   });

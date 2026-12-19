@@ -27,7 +27,7 @@ export function player(userId: string, name: string, partial: Partial<Player> = 
     joinedDay: 1,
     status: "alive",
     eliminatedDay: null,
-    sickDay: null,
+    bittenDays: [],
     ...partial,
   };
 }

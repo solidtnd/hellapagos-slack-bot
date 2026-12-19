@@ -84,6 +84,15 @@ describe("アクションボタン", () => {
     expect(records?.actions).toHaveLength(1);
   });
 
+  it("行動済みの人の伐採ボタン: モーダルを開かず、本人に「行動済み」と伝える", async () => {
+    const { slack, gameId } = await startGame();
+    await handleActionButton(makeDeps(DATES[0]!, 10, rngOf([0]), slack), press(gameId, 1, "fish"));
+    const modals = slack.modals.length;
+    await handleActionButton(makeDeps(DATES[0]!, 11, undefined, slack), press(gameId, 1, "wood"));
+    expect(slack.modals.length).toBe(modals);
+    expect(lastEphemeral(slack)).toBe(EPHEMERAL.alreadyActed);
+  });
+
   it("phase が closing のときのボタン: 本人に「受付終了」と伝え、住人は登録されない", async () => {
     const { repo, slack, gameId } = await startGame();
     await repo.changePhase(gameId, 1, "action", "closing");
@@ -174,7 +183,7 @@ describe("アクションボタン", () => {
     expect((await repo.loadRecords(gameId))?.actions.filter((a) => a.userId === "U1")).toEqual([]);
   });
 
-  it("伐採ボタンでモーダルが開き、送信で咬まれた場合: 木材1、sick_day がその日になり、スレッドに咬まれたことが書かれる", async () => {
+  it("伐採ボタンでモーダルが開き、送信で咬まれた場合: 木材1、咬まれた日にその日が入り、スレッドに咬まれたことが書かれる", async () => {
     const { repo, slack, gameId } = await startGame();
     await handleActionButton(makeDeps(DATES[0]!, 10, undefined, slack), press(gameId, 1, "wood"));
     expect(slack.modals.at(-1)).toMatchObject({ triggerId: "trig-U1", view: { callback_id: "wood_modal" } });
@@ -186,7 +195,7 @@ describe("アクションボタン", () => {
     });
     const records = (await repo.loadRecords(gameId))!;
     expect(records.actions[0]).toMatchObject({ kind: "wood", woodExtra: 2, bitten: true, woodDelta: 1 });
-    expect((await repo.getPlayer(gameId, "U1"))?.sickDay).toBe(1);
+    expect((await repo.getPlayer(gameId, "U1"))?.bittenDays).toEqual([1]);
     expect(slack.posts.at(-1)?.text).toBe("🐍 name-U1さんは伐採で追加2本に挑戦… ヘビに咬まれた！ 🪵+1（明日は行動できない）");
   });
 });

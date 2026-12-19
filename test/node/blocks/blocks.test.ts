@@ -31,8 +31,8 @@ const fiveDayRecords = () =>
     game: game({ currentDay: 5, weather: weather({ 5: { water: 3, hurricane: false } }) }),
     players: [
       player("U1", "A"),
-      player("U2", "B", { sickDay: 4 }),
-      player("U3", "C", { sickDay: 3 }),
+      player("U2", "B", { bittenDays: [4] }),
+      player("U3", "C", { bittenDays: [3] }),
       player("U4", "X", { status: "eliminated", eliminatedDay: 3 }),
       player("U5", "Y", { status: "eliminated", eliminatedDay: 2 }),
     ],
@@ -148,7 +148,7 @@ describe("夕方の投稿", () => {
   const base = () =>
     records({
       game: game({ currentDay: 2 }),
-      players: [player("U1", "A"), player("U2", "B"), player("U3", "C", { sickDay: 2 })],
+      players: [player("U1", "A"), player("U2", "B"), player("U3", "C", { bittenDays: [2] })],
       actions: [
         action("U1", 1, { foodDelta: 2 }),
         action("U2", 2, { isAuto: true, kind: "water", foodDelta: 0, waterDelta: 2 }),

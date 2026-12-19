@@ -256,7 +256,7 @@
     html += "</dl>";
     html += '<table class="mini"><thead><tr><th scope="col">住人</th><th scope="col">状態</th><th scope="col">今日</th><th scope="col">咬まれた日</th></tr></thead><tbody>' + d.players.map(function (p) {
       var st = p.status === "alive" ? "生存" : p.status === "escaped" ? "脱出" : "脱落（" + p.eliminatedDay + "日目）";
-      return "<tr><td>" + esc(p.name) + "</td><td>" + st + "</td><td>" + (p.actedToday ? "行動済み" : "") + "</td><td>" + (p.sickDay ? p.sickDay + "日目" : "") + "</td></tr>";
+      return "<tr><td>" + esc(p.name) + "</td><td>" + st + "</td><td>" + (p.actedToday ? "行動済み" : "") + "</td><td>" + p.bittenDays.map(function (d) { return d + "日目"; }).join("、") + "</td></tr>";
     }).join("") + "</tbody></table>";
     summary.innerHTML = html;
     d.players.filter(function (p) { return p.status === "alive"; }).forEach(function (p) {

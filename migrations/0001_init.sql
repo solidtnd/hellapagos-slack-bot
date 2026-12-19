@@ -39,7 +39,6 @@ CREATE TABLE players (
   joined_day      INTEGER NOT NULL,
   status          TEXT    NOT NULL CHECK (status IN ('alive', 'eliminated', 'escaped')),
   eliminated_day  INTEGER,
-  sick_day        INTEGER,            -- 最後に咬まれた日
   PRIMARY KEY (game_id, user_id)
 );
 

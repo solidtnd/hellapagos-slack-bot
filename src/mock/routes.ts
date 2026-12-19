@@ -104,7 +104,7 @@ async function state(env: AppEnv, now: Date, userId: string): Promise<Json> {
         userId: p.userId,
         status: p.status,
         joinedDay: p.joinedDay,
-        sickDay: p.sickDay,
+        bittenDays: p.bittenDays,
         eliminatedDay: p.eliminatedDay,
         actedToday: records!.actions.some((a) => a.day === game.currentDay && a.userId === p.userId),
       })),

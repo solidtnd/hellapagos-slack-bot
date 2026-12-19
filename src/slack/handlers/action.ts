@@ -52,6 +52,9 @@ async function checkCanAct(deps: Deps, userId: string, encodedRef: string): Prom
   } else if (isSickOn(player, day.day)) {
     await tell(deps, userId, EPHEMERAL.sick);
     return null;
+  } else if (await deps.repo.hasActed(game.id, day.day, userId)) {
+    await tell(deps, userId, EPHEMERAL.alreadyActed);
+    return null;
   }
   return { game, day, player };
 }

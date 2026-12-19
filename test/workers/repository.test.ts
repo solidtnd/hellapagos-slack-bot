@@ -86,13 +86,15 @@ describe("アクションの batch", () => {
     expect(records?.actions).toHaveLength(0);
   });
 
-  it("咬まれたら sick_day がその日になる", async () => {
+  it("咬まれた日は上書きされず、咬まれたアクションの日がすべて残る", async () => {
     const repo = newRepo();
     const gameId = await seedGame(repo);
-    await repo.recordAction(gameId, 1, newAction("U1", { kind: "wood", woodExtra: 3, bitten: true, foodDelta: 0, woodDelta: 1 }), {
-      displayName: "Aさん",
-    });
-    expect((await repo.getPlayer(gameId, "U1"))?.sickDay).toBe(1);
+    const bite = newAction("U1", { kind: "wood", woodExtra: 3, bitten: true, foodDelta: 0, woodDelta: 1 });
+    await repo.recordAction(gameId, 1, bite, { displayName: "Aさん" });
+    await repo.batch([repo.insertAction(gameId, 3, bite)]);
+    expect((await repo.getPlayer(gameId, "U1"))?.bittenDays).toEqual([1, 3]);
+    expect((await repo.getPlayers(gameId))[0]?.bittenDays).toEqual([1, 3]);
+    expect((await repo.loadRecords(gameId))?.players[0]?.bittenDays).toEqual([1, 3]);
   });
 
   it("2人が別々の batch で同時に参加しても、登録人数は2、持ち込み物資は n=2 の分", async () => {
@@ -151,8 +153,8 @@ describe("記録の読み戻し", () => {
 
         const records = (await repo.loadRecords(gameId))!;
         expect(records.actions).toEqual(written.map((a) => ({ ...a, gameId, day: 1 })));
-        expect(records.players.map((p) => ({ userId: p.userId, joinedDay: p.joinedDay, status: p.status, sickDay: p.sickDay }))).toEqual(
-          written.map((a) => ({ userId: a.userId, joinedDay: 1, status: "alive", sickDay: a.bitten ? 1 : null })),
+        expect(records.players.map((p) => ({ userId: p.userId, joinedDay: p.joinedDay, status: p.status, bittenDays: p.bittenDays }))).toEqual(
+          written.map((a) => ({ userId: a.userId, joinedDay: 1, status: "alive", bittenDays: a.bitten ? [1] : [] })),
         );
         expect(records.consumptions).toEqual([{ day: 1, survivors }]);
       }),

@@ -39,7 +39,7 @@ export type Player = {
   joinedDay: number;
   status: PlayerStatus;
   eliminatedDay: number | null;
-  sickDay: number | null;
+  bittenDays: number[];
 };
 
 export type ActionRecord = {
@@ -70,6 +70,11 @@ export type GameRecords = {
 export type NewAction = Omit<ActionRecord, "gameId" | "day"> & { createdAt: string };
 
 type Row = Record<string, unknown>;
+
+/** 住人を読む SELECT。咬まれた日の一覧を、アクションの記録から JSON の配列で添える。 */
+const SELECT_PLAYERS = `SELECT p.*,
+  (SELECT json_group_array(a.day) FROM actions a WHERE a.game_id = p.game_id AND a.user_id = p.user_id AND a.bitten = 1) AS bitten_days
+  FROM players p`;
 
 function toGame(r: Row): Game {
   return {
@@ -106,7 +111,7 @@ function toPlayer(r: Row): Player {
     joinedDay: r.joined_day as number,
     status: r.status as PlayerStatus,
     eliminatedDay: (r.eliminated_day as number | null) ?? null,
-    sickDay: (r.sick_day as number | null) ?? null,
+    bittenDays: JSON.parse(r.bitten_days as string) as number[],
   };
 }
 
@@ -245,12 +250,17 @@ export class Repository {
   }
 
   async getPlayer(gameId: number, userId: string): Promise<Player | null> {
-    const row = await this.first("SELECT * FROM players WHERE game_id = ? AND user_id = ?", gameId, userId);
+    const row = await this.first(`${SELECT_PLAYERS} WHERE p.game_id = ? AND p.user_id = ?`, gameId, userId);
     return row ? toPlayer(row) : null;
   }
 
   async getPlayers(gameId: number): Promise<Player[]> {
-    return (await this.all("SELECT * FROM players WHERE game_id = ? ORDER BY rowid", gameId)).map(toPlayer);
+    return (await this.all(`${SELECT_PLAYERS} WHERE p.game_id = ? ORDER BY p.rowid`, gameId)).map(toPlayer);
+  }
+
+  /** その日にもう行動したか。 */
+  async hasActed(gameId: number, day: number, userId: string): Promise<boolean> {
+    return (await this.first("SELECT 1 AS found FROM actions WHERE game_id = ? AND day = ? AND user_id = ?", gameId, day, userId)) !== null;
   }
 
   /** そのゲームに一度でも登録した人数（脱落者を含む）。 */
@@ -278,7 +288,7 @@ export class Repository {
   async loadRecords(gameId: number): Promise<GameRecords | null> {
     const [games, players, actions, consumptions] = await this.batch([
       this.stmt("SELECT * FROM games WHERE id = ?", gameId),
-      this.stmt("SELECT * FROM players WHERE game_id = ? ORDER BY rowid", gameId),
+      this.stmt(`${SELECT_PLAYERS} WHERE p.game_id = ? ORDER BY p.rowid`, gameId),
       this.stmt("SELECT * FROM actions WHERE game_id = ? ORDER BY day, created_at, rowid", gameId),
       this.stmt("SELECT day, survivors FROM consumptions WHERE game_id = ? ORDER BY day", gameId),
     ]);
@@ -399,8 +409,8 @@ export class Repository {
   // ---- ハンドラーの書き込み ----
 
   /**
-   * アクションの batch。住人の登録、アクション、咬まれたときの病気を、
-   * どれも phase = 'action' を条件にして1つの batch で書く。
+   * アクションの batch。住人の登録とアクションを、
+   * どちらも phase = 'action' を条件にして1つの batch で書く。
    */
   async recordAction(
     gameId: number,
@@ -442,11 +452,6 @@ export class Repository {
         day,
       ),
     );
-    if (action.bitten) {
-      statements.push(
-        this.stmt(`UPDATE players SET sick_day = ? WHERE game_id = ? AND user_id = ? AND ${open}`, day, gameId, action.userId, gameId, day),
-      );
-    }
 
     let results: D1Result[];
     try {

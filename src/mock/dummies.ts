@@ -8,7 +8,7 @@ import { ACTION_KINDS, LAST_JOIN_DAY, type ActionKind, type WoodExtra } from "..
 import { handleActionButton, handleWoodSubmit } from "../slack/handlers/action";
 import { handleVoteSubmit } from "../slack/handlers/vote";
 import { ACTION_IDS, encodeDayRef } from "../slack/ids";
-import { isSickOn } from "../game/records";
+import { isBittenOn, isSickOn } from "../game/records";
 import type { MockSlack } from "./slack";
 import { mockTriggerId } from "./slack";
 import { dummyId, isDummy } from "./users";
@@ -89,7 +89,7 @@ export async function voteDummies(deps: MockDeps, target: string): Promise<Dummy
     if (p.status === "escaped") return "脱出済み";
     if (!open) return "投票の受付中ではない";
     // その日に咬まれた人は投票できない（前の日に咬まれた人はできる）
-    if (p.sickDay === day) return "今日ヘビに咬まれた";
+    if (isBittenOn(p, day)) return "今日ヘビに咬まれた";
     if (alive.length < 2) return "投票先がいない";
     return null;
   };
