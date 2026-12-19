@@ -9,6 +9,9 @@ export default defineConfig({
     projects: [
       {
         // 純粋関数: ゲームロジック、日付、Block Kit の組み立て。
+        resolve: {
+          alias: { vitest: path.join(process.cwd(), "node_modules/vitest/dist/index.js") },
+        },
         test: {
           name: "node",
           include: ["test/node/**/*.test.ts"],
