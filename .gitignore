@@ -1,4 +1,5 @@
 docs
+tla
 node_modules/
 .wrangler/
 .dev.vars
