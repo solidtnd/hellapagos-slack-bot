@@ -21,7 +21,7 @@ export class MockSlack implements SlackPort {
 
   /** 本人だけのメッセージも同じテーブルに入れ、チャンネルの流れの中に順番どおり並べられるようにする。 */
   private async insert(args: { channel: string; threadTs?: string; userId?: string } & Message): Promise<string> {
-    const ts = `${Date.now()}.${crypto.randomUUID().slice(0, 8)}`;
+    const ts = `${Math.floor(Date.parse(this.nowIso()) / 1000)}.${crypto.randomUUID().slice(0, 8)}`;
     await this.db
       .prepare("INSERT INTO mock_posts (ts, channel, thread_ts, user_id, text, blocks, at) VALUES (?, ?, ?, ?, ?, ?, ?)")
       .bind(ts, args.channel, args.threadTs ?? null, args.userId ?? null, args.text, args.blocks ? JSON.stringify(args.blocks) : null, this.nowIso())

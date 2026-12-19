@@ -10,6 +10,13 @@ import { morningMessage } from "../slack/blocks/morning";
 import { gameResultMessage, voteResultMessage } from "../slack/blocks/result";
 import { eveningView, gameResultView, morningView, voteResultView } from "../slack/views";
 
+/**
+ * 投稿が、定時処理の予定時刻より前に出ていたか。Slack の ts は投稿した時刻（UNIX 秒.連番）。
+ */
+export function postedBefore(ts: string | null, at: Date): boolean {
+  return ts !== null && Number(ts.split(".")[0]) * 1000 < at.getTime();
+}
+
 /** 判定が済み、夕方の投稿を出せる phase。 */
 const JUDGED: ReadonlySet<Day["phase"]> = new Set(["vote", "tallying", "closed"]);
 

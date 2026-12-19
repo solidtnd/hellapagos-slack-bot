@@ -11,7 +11,7 @@ import { canEscape } from "../game/survival";
 import { tallyVotes } from "../game/vote";
 import { createWeatherSequence } from "../game/weather";
 import { stockBeforeConsumption, validVotes } from "../game/records";
-import { postPending } from "./post";
+import { postPending, postedBefore } from "./post";
 import { runOnce, type JobReport } from "./run";
 
 export async function runMorning(deps: Deps): Promise<JobReport> {
@@ -39,8 +39,8 @@ async function advanceMorning(deps: Deps, today: string): Promise<void> {
   if (!day) throw new Error(`ゲーム ${game.id} の ${game.currentDay}日目がない`);
   switch (day.phase) {
     case "vote":
-      // 夕方の投稿がまだなら、誰も投票ボタンを見ていないので集計しない
-      if (day.eveningTs === null) return;
+      // 予定時刻より前に夕方の投稿が出ていなければ、誰も投票ボタンを見ていないので集計しない
+      if (!postedBefore(day.eveningTs, deps.clock.now())) return;
       await repo.changePhase(game.id, day.day, "vote", "tallying");
       await tally(deps, game, day, today);
       return;

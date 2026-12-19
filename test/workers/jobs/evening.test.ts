@@ -214,6 +214,22 @@ describe("夕方の処理", () => {
     expect(slack.channelTexts()).toEqual([`🏝 ヘルパゴス 第${gameId}ゲーム 1日目の朝`]);
   });
 
+  it("夕方に出し直した朝の投稿は、同じ定時刻にもう一度動いた夕方の処理では判定に使わず、次の夕方に判定する", async () => {
+    const repo = newRepo();
+    const slack = new RecordingSlack();
+    const gameId = await seedGame(repo);
+    await runEvening(makeDeps(DATES[0]!, 17, undefined, slack));
+    expect((await repo.getDay(gameId, 1))?.morningTs).not.toBeNull();
+
+    // 二重実行: 朝の投稿は出たばかりで、まだ誰もボタンを押せていない
+    await runEvening(makeDeps(DATES[0]!, 17, undefined, slack));
+    expect((await repo.getDay(gameId, 1))?.phase).toBe("action");
+
+    await act(repo, gameId, 1, "U1");
+    await runEvening(makeDeps(DATES[1]!, 17, undefined, slack));
+    expect((await repo.getDay(gameId, 1))?.phase).toBe("closed");
+  });
+
   it("30人の夕方でも、1回の処理の D1 の呼び出しは50回未満", async () => {
     const repo = newRepo();
     const slack = new RecordingSlack();

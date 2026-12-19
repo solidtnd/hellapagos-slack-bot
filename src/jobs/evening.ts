@@ -10,7 +10,7 @@ import { chooseAutoAction, rollAction } from "../game/actions";
 import { LAST_JOIN_DAY } from "../game/constants";
 import { consume, deriveStock } from "../game/state";
 import { canEscape, evaluateEvening } from "../game/survival";
-import { postPending } from "./post";
+import { postPending, postedBefore } from "./post";
 import { runOnce, type JobReport } from "./run";
 import { isSickOn, toDelta } from "../game/records";
 
@@ -28,8 +28,8 @@ async function advanceEvening(deps: Deps, today: string): Promise<void> {
   if (!game) return;
   const day = await repo.getDay(game.id, game.currentDay);
   if (!day || (day.phase !== "action" && day.phase !== "closing")) return;
-  // 朝の投稿がまだなら、誰もボタンを見ていないので判定しない
-  if (day.morningTs === null) return;
+  // 予定時刻より前に朝の投稿が出ていなければ、誰もボタンを見ていないので判定しない
+  if (!postedBefore(day.morningTs, deps.clock.now())) return;
 
   // a. 以降のアクションと住人の登録を受け付けない
   if (day.phase === "action") await repo.changePhase(game.id, day.day, "action", "closing");

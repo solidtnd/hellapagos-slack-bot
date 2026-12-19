@@ -15,11 +15,14 @@ export class RecordingSlack implements SlackPort {
   modals: { triggerId: string; view: ModalView }[] = [];
   names = new Map<string, string>();
   fail: (message: Message & { threadTs?: string }) => boolean = () => false;
+  /** 投稿した時刻。makeDeps が、その deps の時計に合わせる */
+  now = new Date(0);
   private seq = 0;
 
   async postMessage(args: { channel: string; threadTs?: string } & Message): Promise<{ ts: string }> {
     if (this.fail(args)) throw new Error("投稿に失敗（テスト）");
-    const ts = `ts${++this.seq}`;
+    // 本物の Slack と同じく、整数部を投稿した時刻（UNIX 秒）にする
+    const ts = `${Math.floor(this.now.getTime() / 1000)}.${String(++this.seq).padStart(6, "0")}`;
     this.posts.push({ ts, ...args });
     return { ts };
   }
@@ -59,5 +62,7 @@ export type TestDeps = Deps & { slack: RecordingSlack };
 
 /** 日本時間の日付と時刻で、テスト用の deps を作る。 */
 export function makeDeps(date: string, hour: number, rng: Rng = zeroRng, slack = new RecordingSlack()): TestDeps {
-  return { repo: new Repository(env.DB), slack, clock: fixedClock(jstDateTime(date, hour)), rng, channelId: "C1" };
+  const clock = fixedClock(jstDateTime(date, hour));
+  slack.now = clock.now();
+  return { repo: new Repository(env.DB), slack, clock, rng, channelId: "C1" };
 }

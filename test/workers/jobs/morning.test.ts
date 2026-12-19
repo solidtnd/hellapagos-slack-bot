@@ -17,7 +17,7 @@ describe("朝の処理", () => {
     expect(game?.currentDay).toBe(1);
     expect(game?.startedOn).toBe("2026-12-14");
     const day = await deps.repo.getDay(game!.id, 1);
-    expect(day).toMatchObject({ date: "2026-12-14", phase: "action", morningTs: "ts1" });
+    expect(day).toMatchObject({ date: "2026-12-14", phase: "action", morningTs: deps.slack.posts[0]!.ts });
     expect(deps.slack.channelTexts()).toEqual([`🏝 ヘルパゴス 第${game!.id}ゲーム 1日目の朝`]);
   });
 
@@ -171,6 +171,13 @@ describe("朝の処理", () => {
     await runMorning(makeDeps("2026-12-15", 9, undefined, slack));
     expect((await repo.getDay(gameId, 1))?.phase).toBe("vote");
     expect(slack.channelTexts().at(-1)).toBe(`🏝 ヘルパゴス 第${gameId}ゲーム 1日目の夕方`);
+
+    // 二重実行: 夕方の投稿は出たばかりで、まだ誰も投票できていない
+    await runMorning(makeDeps("2026-12-15", 9, undefined, slack));
+    expect((await repo.getDay(gameId, 1))?.phase).toBe("vote");
+
+    await runMorning(makeDeps("2026-12-16", 9, undefined, slack));
+    expect((await repo.getDay(gameId, 1))?.phase).toBe("closed");
   });
 
   it("朝の集計でゲームが終わり、結果を投稿する前に止まった場合: 同じ朝の再実行で、新しいゲームは作られず、ゲームの結果が投稿される", async () => {
