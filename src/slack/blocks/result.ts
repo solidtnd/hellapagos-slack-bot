@@ -1,6 +1,6 @@
 import type { GameOutcome } from "../../db/repository";
 import type { VoteKind } from "../../game/survival";
-import { ICON } from "../messages";
+import { ICON, MORNING_TIME } from "../messages";
 import type { Block, Message } from "../port";
 import { context, divider, eliminatedNames, gameTitle, header, names, section } from "./parts";
 
@@ -55,6 +55,6 @@ export function gameResultMessage(view: GameResultView): Message {
       section(`かかった日数: ${view.days}日 ／ いかだ: ${view.rafts}席`),
     );
   }
-  blocks.push(divider, context("次のゲームは翌営業日の 9:00 から始まります。"));
+  blocks.push(divider, context(`次のゲームは翌営業日の ${MORNING_TIME} から始まります。`));
   return { text: `${gameTitle(view.gameId)} 終了`, blocks };
 }

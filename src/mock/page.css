@@ -208,6 +208,7 @@ main {
 .only-you { font-size: var(--fs-sm); color: var(--muted); }
 .blk-header { font-size: var(--fs-lg); font-weight: 700; margin: var(--sp-1) 0; }
 .blk-section { margin: var(--sp-1) 0; }
+.blk-fields { margin: var(--sp-1) 0; display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-1) var(--sp-3); }
 .blk-context { margin: var(--sp-1) 0; color: var(--muted); font-size: var(--fs-xs); }
 .blk-divider { border: 0; border-top: 1px solid var(--line); margin: var(--sp-2) 0; }
 .blk-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: var(--sp-2) 0 var(--sp-1); }

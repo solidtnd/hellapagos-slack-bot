@@ -8,10 +8,12 @@ import { rollAction } from "../../game/actions";
 import { LAST_JOIN_DAY, MAX_WOOD_EXTRA, type ActionKind, type WoodExtra } from "../../game/constants";
 import { startingSupply } from "../../game/state";
 import { woodModal } from "../blocks/modals";
+import { morningMessage } from "../blocks/morning";
 import { fishText, joinedText, waterText, woodText } from "../blocks/thread";
 import { ACTION_IDS } from "../ids";
 import { isSickOn } from "../../game/records";
 import { EPHEMERAL } from "../messages";
+import { morningView } from "../views";
 import { currentDayOf, tell } from "./common";
 
 export type ActionButtonInput = { userId: string; actionId: string; value: string; triggerId: string };
@@ -87,7 +89,7 @@ function newAction(deps: Deps, game: Game, day: Day, userId: string, kind: Actio
   return { userId, kind, isAuto: false, ...outcome, createdAt: deps.clock.now().toISOString() };
 }
 
-/** アクションの batch を書き、結果をスレッドに書き込む。 */
+/** アクションの batch を書き、結果をスレッドに書き込んで、朝の投稿の数を最新にする。 */
 async function record(deps: Deps, game: Game, day: Day, player: Player | null, action: NewAction): Promise<void> {
   // 表示名は、初めて参加するときだけ取得する
   const name = player?.displayName ?? (await deps.slack.getUserName(action.userId));
@@ -113,4 +115,18 @@ async function record(deps: Deps, game: Game, day: Day, player: Player | null, a
   for (const text of lines) {
     await deps.slack.postMessage({ channel: deps.channelId, threadTs: day.morningTs ?? undefined, text });
   }
+  await refreshMorning(deps, game.id, day);
+}
+
+/**
+ * 朝の投稿を作り直して、今の在庫を出す。
+ * 締め切りの書き換えをボタン付きの形で上書きしないよう、記録を読んだ後、更新の直前に phase を読み直す。
+ * 同時に押されて更新の順が入れ替わっても、在庫は記録から求めるので、次の更新で正しい数に戻る。
+ */
+async function refreshMorning(deps: Deps, gameId: number, day: Day): Promise<void> {
+  if (!day.morningTs) return;
+  const records = (await deps.repo.loadRecords(gameId))!;
+  const latest = (await deps.repo.getDay(gameId, day.day))!;
+  const view = morningView(records, day.day, latest.phase === "action");
+  await deps.slack.update({ channel: deps.channelId, ts: day.morningTs, ...morningMessage(view) });
 }

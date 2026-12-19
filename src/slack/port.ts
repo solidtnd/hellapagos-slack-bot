@@ -34,7 +34,7 @@ export type StaticSelectElement = {
 
 export type Block =
   | { type: "header"; text: TextObject; block_id?: string }
-  | { type: "section"; text: TextObject; block_id?: string }
+  | { type: "section"; text?: TextObject; fields?: TextObject[]; block_id?: string }
   | { type: "context"; elements: TextObject[]; block_id?: string }
   | { type: "divider"; block_id?: string }
   | { type: "actions"; elements: ButtonElement[]; block_id?: string }

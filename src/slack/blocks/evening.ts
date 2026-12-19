@@ -2,7 +2,7 @@ import type { ActionKind } from "../../game/constants";
 import type { Stock } from "../../game/state";
 import type { VoteKind } from "../../game/survival";
 import { ACTION_IDS, encodeDayRef } from "../ids";
-import { ACTION_LABEL, ICON } from "../messages";
+import { ACTION_LABEL, ICON, MORNING_TIME } from "../messages";
 import type { Block, Message } from "../port";
 import { button, context, divider, gameTitle, header, section, stockLine } from "./parts";
 
@@ -48,7 +48,7 @@ function resultBlocks(view: EveningView): Block[] {
     case "waiting":
       return [section("今日は誰も流れ着かなかった。明日の朝を待とう。")];
     case "no_players":
-      return [section("6日目まで、誰も島に流れ着かなかった。このゲームは参加者なしで終了します。")];
+      return [section("6日目まで、誰も島に流れ着かなかった。このゲームは参加者なしで終わった。")];
     case "consume":
       return [
         section(`${r.survivors}人が ${ICON.food}1 と ${ICON.water}1 ずつ消費した。\n*消費後の在庫:* ${stockLine(r.stockAfter)}`),
@@ -61,19 +61,19 @@ function resultBlocks(view: EveningView): Block[] {
         ),
       ];
     case "all_dead":
-      return [section(`*在庫:* ${stockLine(r.stock)}\n💀 ${shortageOf(r.stock, r.survivors)}が尽きた… 島の住人は全滅した。`)];
+      return [section(`*夕方の在庫:* ${stockLine(r.stock)}\n💀 ${shortageOf(r.stock, r.survivors)}が尽きた… 島の住人は全滅した。`)];
     case "hurricane_lost":
-      return [section(`*在庫:* ${stockLine(r.stock)}\n⛈ 嵐が来た！ いかだに乗れる人がいない… 全員の敗北。`)];
+      return [section(`*夕方の在庫:* ${stockLine(r.stock)}\n⛈ 嵐が来た！ いかだに乗れる人がいない… 全員の敗北。`)];
     case "vote": {
       const reason =
         r.kind === "hurricane"
           ? `⛈ 嵐が来た！ いかだに乗れるのは ${r.survivors - r.eliminate}人だけ。*${r.eliminate}人が島に残ることになる。*`
           : `⚠️ ${shortageOf(r.stock, r.survivors)}が足りない！ *${r.eliminate}人が島を去ることになる。*`;
-      const blocks: Block[] = [section(`*在庫（消費前）:* ${stockLine(r.stock)}\n生存 ${r.survivors}人`), section(reason)];
+      const blocks: Block[] = [section(`*夕方の在庫:* ${stockLine(r.stock)}\n生存者 ${r.survivors}人`), section(reason)];
       if (r.open) {
         blocks.push(
           { type: "actions", elements: [button(ACTION_IDS.vote, "🗳 投票する", encodeDayRef({ gameId: view.gameId, day: view.day }), "danger")] },
-          context(`投票済み ${r.voted} / ${r.eligible} 人 ／ 締め切りは翌営業日の 9:00 ／ 投票先は公開されません`),
+          context(`投票済み ${r.voted} / ${r.eligible} 人 ／ 締め切りは翌営業日の ${MORNING_TIME} ／ 投票先は公開されません`),
         );
       } else {
         blocks.push(context(`🔒 投票締め切り（投票 ${r.voted} / ${r.eligible} 人）`));

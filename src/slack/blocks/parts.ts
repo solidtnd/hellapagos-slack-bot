@@ -19,6 +19,11 @@ export function section(text: string): Block {
   return { type: "section", text: mrkdwn(text) };
 }
 
+/** 2列に並ぶ項目。スマホでは1列になる。 */
+export function fields(texts: string[]): Block {
+  return { type: "section", fields: texts.map(mrkdwn) };
+}
+
 export function context(text: string): Block {
   return { type: "context", elements: [mrkdwn(text)] };
 }

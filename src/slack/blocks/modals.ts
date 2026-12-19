@@ -1,6 +1,6 @@
 import { MAX_WOOD_EXTRA } from "../../game/constants";
 import { encodeDayRef, INPUT_IDS, MODAL_IDS, type DayRef } from "../ids";
-import { woodChoiceLabel } from "../messages";
+import { MORNING_TIME, woodChoiceLabel } from "../messages";
 import type { ModalView, OptionObject } from "../port";
 import { context, plain } from "./parts";
 
@@ -53,7 +53,7 @@ export function voteModal(ref: DayRef, candidates: { userId: string; name: strin
           ...(initial ? { initial_option: initial } : {}),
         },
       },
-      context("投票先は他の参加者には公開されません。締め切り（翌営業日の 9:00）までは変更できます。"),
+      context(`投票先は他の参加者には公開されません。締め切り（翌営業日の ${MORNING_TIME}）までは変更できます。`),
     ],
   };
 }

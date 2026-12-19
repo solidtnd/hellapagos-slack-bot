@@ -42,6 +42,32 @@ describe("アクションボタン", () => {
     expect(thread).toEqual(["🛶 Aさん本人さんが島に流れ着いた！（🍖+2 💧+2）", "🎣 Aさん本人さんは釣りで 🍖+2"]);
   });
 
+  it("行動のたびに、朝の投稿を今の在庫で書き換える（ボタンは残す）", async () => {
+    const { repo, slack, gameId } = await startGame();
+    // 釣りの乱数 3 → 食料2。持ち込み（食料2、水2）と合わせて食料4
+    await handleActionButton(makeDeps(DATES[0]!, 10, rngOf([3]), slack), press(gameId, 1, "fish"));
+
+    const morningTs = (await repo.getDay(gameId, 1))?.morningTs;
+    const update = slack.updates.at(-1)!;
+    expect(update.ts).toBe(morningTs);
+    const texts = JSON.stringify(update.blocks);
+    expect(texts).toContain("🍖 食料 *4*（朝から+4）");
+    expect(texts).toContain("💧 水 *2*（朝から+2）");
+    expect(update.blocks?.some((b) => b.type === "actions")).toBe(true);
+  });
+
+  it("書き換えの直前に締め切られていたら、ボタンのない形で書き換える", async () => {
+    const { repo, slack, gameId } = await startGame();
+    // スレッドへの書き込みの間に 17:00 の締め切りが入った、という順を再現する
+    const post = slack.postMessage.bind(slack);
+    slack.postMessage = async (args) => {
+      await repo.changePhase(gameId, 1, "action", "closing");
+      return post(args);
+    };
+    await handleActionButton(makeDeps(DATES[0]!, 10, rngOf([0]), slack), press(gameId, 1, "fish"));
+    expect(slack.updates.at(-1)!.blocks?.some((b) => b.type === "actions")).toBe(false);
+  });
+
   it("2人目の参加で増える物資は、n=2 と n=1 の差（食料1、水2）", async () => {
     const { slack, gameId } = await startGame();
     await handleActionButton(makeDeps(DATES[0]!, 10, rngOf([0]), slack), press(gameId, 1, "fish", "U1"));

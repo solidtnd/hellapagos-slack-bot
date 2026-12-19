@@ -87,6 +87,7 @@
   function renderBlocks(blocks, container, ctx) {
     (blocks || []).forEach(function (b) {
       if (b.type === "header") container.appendChild(el("div", "blk-header", esc(b.text.text)));
+      else if (b.type === "section" && b.fields) container.appendChild(el("div", "blk-fields", b.fields.map(function (f) { return "<div>" + mrkdwn(f.text) + "</div>"; }).join("")));
       else if (b.type === "section") container.appendChild(el("div", "blk-section", mrkdwn(b.text.text)));
       else if (b.type === "context") container.appendChild(el("div", "blk-context", b.elements.map(function (e) { return mrkdwn(e.text); }).join(" ")));
       else if (b.type === "divider") container.appendChild(el("hr", "blk-divider"));

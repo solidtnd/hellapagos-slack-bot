@@ -13,7 +13,8 @@ import { action, dayRow, game, player, records, weather } from "./fixtures";
 function textOf(message: Message): string {
   return (message.blocks ?? [])
     .map((b: Block) => {
-      if (b.type === "section" || b.type === "header") return b.text.text;
+      if (b.type === "section" && b.fields) return b.fields.map((f) => f.text).join(" | ");
+      if (b.type === "section" || b.type === "header") return b.text!.text;
       if (b.type === "context") return b.elements.map((e) => e.text).join(" ");
       if (b.type === "actions") return b.elements.map((e) => `[${e.text.text}]`).join(" ");
       return "---";
@@ -58,11 +59,11 @@ describe("朝の投稿", () => {
   });
 
   it.each([
-    [{ water: 0, hurricane: false }, "快晴"],
+    [{ water: 0, hurricane: false }, "快晴 ─ 水汲みでは水が得られない"],
     [{ water: 1, hurricane: false }, "💧+1"],
     [{ water: 2, hurricane: false }, "💧+2"],
     [{ water: 3, hurricane: false }, "💧+3"],
-    [{ water: 2, hurricane: true }, "嵐が来た"],
+    [{ water: 2, hurricane: true }, "嵐が来る！"],
   ] as const)("天気ごとの表示 %o", (w, expected) => {
     const r = records({ game: game({ weather: weather({ 1: w }) }) });
     expect(textOf(morningMessage(morningView(r, 1, true)))).toContain(expected);
@@ -72,6 +73,47 @@ describe("朝の投稿", () => {
     const buttons = buttonsOf(morningMessage(morningView(fiveDayRecords(), 5, true)));
     expect(buttons).toHaveLength(3);
     for (const b of buttons) expect(decodeDayRef(b.value)).toEqual({ gameId: 3, day: 5 });
+  });
+
+  it("その日の行動で増えた分は、今の数と朝の数を分けて出す", () => {
+    const r = records({
+      game: game({ currentDay: 2 }),
+      players: [player("U1", "A"), player("U2", "B", { joinedDay: 2 })],
+      actions: [action("U1", 2, { foodDelta: 3 })],
+    });
+    // 朝は1人分の持ち込み（食料2、水2）、今は2人分（食料3、水4）と釣りの 3
+    const text = textOf(morningMessage(morningView(r, 2, true)));
+    expect(text).toContain("🍖 食料 *6*（朝から+4）");
+    expect(text).toContain("💧 水 *4*（朝から+2）");
+    expect(text).toContain("👥 生存者 *2人*");
+  });
+
+  it("朝から変わっていない数には、朝の数を添えない", () => {
+    const text = textOf(morningMessage(morningView(fiveDayRecords(), 5, true)));
+    expect(text).not.toContain("朝から");
+  });
+
+  it("今夜の消費に足りない分を出す", () => {
+    const text = textOf(morningMessage(morningView(fiveDayRecords(), 5, true)));
+    expect(text).toContain("*夕方の消費:* 🍖3・💧3　⚠️ 足りない（🍖あと 2、💧あと 3）");
+    expect(text).toContain("*脱出の条件:* 🛶3席・🍖6・💧6");
+  });
+
+  it("嵐の日は、消費の代わりに乗れる人数を出す", () => {
+    const r = records({
+      game: game({ weather: weather({ 1: { water: 2, hurricane: true } }) }),
+      players: [player("U1", "A"), player("U2", "B")],
+      actions: [action("U1", 1, { kind: "wood", foodDelta: 0, woodDelta: 6 })],
+    });
+    const text = textOf(morningMessage(morningView(r, 1, true)));
+    expect(text).toContain("*夕方の出航:* 乗れるのは 1 / 2人　⚠️ 1人が乗れない");
+    expect(text).not.toContain("夕方の消費");
+  });
+
+  it("まだ誰もいない日は、在庫と見通しを出さない", () => {
+    const text = textOf(morningMessage(morningView(records(), 1, true)));
+    expect(text).toContain("まだ誰も島に流れ着いていない");
+    expect(text).not.toContain("夕方の");
   });
 
   it("受付終了の形にはボタンがない", () => {
