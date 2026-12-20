@@ -2,7 +2,7 @@
 
 無人島サバイバルゲーム「ヘルパゴス」を、Slack のチャンネルで毎営業日1日ずつ遊ぶための bot です。Cloudflare Workers と D1 で動かします。
 
-今はゲームの中身（ロジック、D1 への保存、朝と夕方の定時処理、ボタンの処理）までを実装しています。Slack との接続と Cloudflare へのデプロイはまだです。代わりに、ローカルで動くモック画面でゲームを通しで遊べます。
+Slack のボタンとモーダルは `/slack/events` で受け取り（Interactivity）、定時処理は Cron Triggers で動かします。ローカルでは、Slack につながずにモック画面でゲームを通しで遊べます。
 
 ## 準備
 
@@ -42,6 +42,31 @@ npm run dev
 5. 脱出、全滅、嵐での敗北のどれかでゲームが終わると、翌営業日の 9:00 から次のゲームが始まります。
 
 モックは `MOCK=1` のときだけ有効です。設定しないと `/mock` は 404 になります。
+
+## Slack で動かす
+
+Slack アプリは開発用（ヘルパゴス (dev)）と本番用（ヘルパゴス）の2つで、それぞれ別の Worker につながります。
+
+| | Worker | チャンネル |
+|---|---|---|
+| 開発用 | `hellapagos-dev`（`npm run deploy:dev`） | `#hellapagos-dev` |
+| 本番 | `hellapagos`（`npm run deploy:prod`） | `#hellapagos` |
+
+各 Worker に、対応するアプリの Bot Token と Signing Secret を登録します（値はコードや設定ファイルには書きません）。
+
+```sh
+npx cf workers secrets update SLACK_BOT_TOKEN --worker hellapagos-dev
+npx cf workers secrets update SLACK_SIGNING_SECRET --worker hellapagos-dev
+# 本番は --worker hellapagos で、本番用のアプリの値を登録する
+```
+
+bot はチャンネルに招待しないと投稿できません（`/invite @hellapagos-dev`、`/invite @hellapagos`）。
+
+### 開発用の cron
+
+開発用の Worker は、日本時間の平日 9:00〜18:00 に毎時起動し、仮の時刻を次の定時（9:00 か 17:00）へ1つ進めて、その定時の処理を `#hellapagos-dev` に投稿します。1時間ごとに半日進むので、何日も待たずに1ゲームを通して試せます。
+
+試さないときは、`cloudflare.config.ts` の開発用の `triggers` を空にして `npm run deploy:dev` し直してください。本番の `triggers` は、ゲームを始めるときに足します。
 
 ## テスト
 
