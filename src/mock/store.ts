@@ -1,4 +1,4 @@
-import { ensureClockTable } from "./clock";
+import { CLOCK_TABLE } from "./clock";
 
 /**
  * モック専用のテーブル。マイグレーションには入れず、/mock へのリクエストのたびに
@@ -21,6 +21,7 @@ const MOCK_TABLES = [
      user_id  TEXT PRIMARY KEY,
      view     TEXT NOT NULL
    )`,
+  CLOCK_TABLE,
 ];
 
 /** ゲームのテーブル（初期化で全行を消す）。 */
@@ -28,7 +29,6 @@ const GAME_TABLES = ["votes", "consumptions", "actions", "players", "days", "job
 
 export async function ensureMockTables(db: D1Database): Promise<void> {
   await db.batch(MOCK_TABLES.map((sql) => db.prepare(sql)));
-  await ensureClockTable(db);
 }
 
 /** ゲームのテーブルとモック用のテーブルの全行を消す。ゲームの番号も1から振り直す。 */

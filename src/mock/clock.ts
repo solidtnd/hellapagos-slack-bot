@@ -6,10 +6,10 @@ import { jstDate, jstDateTime } from "../calendar";
  */
 
 /** 時刻を保存するテーブル。モックと dev の定時処理の両方が使う。マイグレーションには入れない。 */
+export const CLOCK_TABLE = "CREATE TABLE IF NOT EXISTS mock_clock (id INTEGER PRIMARY KEY CHECK (id = 1), now TEXT NOT NULL)";
+
 export async function ensureClockTable(db: D1Database): Promise<void> {
-  await db
-    .prepare("CREATE TABLE IF NOT EXISTS mock_clock (id INTEGER PRIMARY KEY CHECK (id = 1), now TEXT NOT NULL)")
-    .run();
+  await db.prepare(CLOCK_TABLE).run();
 }
 
 /** 保存した時刻。まだなければ、今日の 8:00（日本時間）から始める。 */
