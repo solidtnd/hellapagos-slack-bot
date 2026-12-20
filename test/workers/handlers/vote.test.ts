@@ -42,7 +42,7 @@ describe("投票", () => {
     const view = slack.modals.at(-1)?.view;
     const input = view?.blocks.find((b) => b.type === "input");
     if (input?.type !== "input" || input.element.type !== "static_select") throw new Error("セレクトメニューがない");
-    expect(input.element.options.map((o) => o.value)).toEqual(["U2", "U3", "U4"]);
+    expect(input.element.options?.map((o) => o.value)).toEqual(["U2", "U3", "U4"]);
     expect(input.element.initial_option?.value).toBe("U3");
   });
 
@@ -100,7 +100,7 @@ describe("投票", () => {
     expect(await repo.getVotes(gameId, 1)).toEqual([{ voterId: "U1", targetId: "U3" }]);
 
     const updates = slack.updates.filter((u) => u.ts === eveningTs);
-    const texts = updates.map((u) => u.blocks?.map((b) => (b.type === "context" ? b.elements[0]?.text : "")).join(""));
+    const texts = updates.map((u) => u.blocks?.map((b) => (b.type === "context" && b.elements[0] && "text" in b.elements[0] ? b.elements[0].text : "")).join(""));
     // 投票できるのは U1〜U3 の3人（U4 はその日に咬まれた）
     expect(texts.every((t) => t?.includes("投票済み 1 / 3 人"))).toBe(true);
     expect(updates).toHaveLength(2);

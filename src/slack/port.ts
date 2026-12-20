@@ -3,55 +3,17 @@
  * 本番は Slack API、テストは呼び出しを記録する実装、モックは D1 のモック用テーブルで実装する。
  */
 
-// ---- Block Kit（使う部分だけ。Slack のライブラリには依存しない） ----
+// ---- Block Kit（型だけを slack-edge から借りる。Slack の仕様どおりに組めているかを型で確かめるため） ----
 
-export type TextObject = { type: "mrkdwn" | "plain_text"; text: string; emoji?: boolean };
+import type { AnyMessageBlock, ModalView as SlackModalView } from "slack-edge";
 
-export type ButtonElement = {
-  type: "button";
-  action_id: string;
-  text: TextObject;
-  value?: string;
-  style?: "primary" | "danger";
-};
+export type { AnyMessageBlock as Block, Button as ButtonElement, PlainTextOption as OptionObject } from "slack-edge";
 
-export type OptionObject = { text: TextObject; value: string; description?: TextObject };
-
-export type RadioButtonsElement = {
-  type: "radio_buttons";
-  action_id: string;
-  options: OptionObject[];
-  initial_option?: OptionObject;
-};
-
-export type StaticSelectElement = {
-  type: "static_select";
-  action_id: string;
-  placeholder?: TextObject;
-  options: OptionObject[];
-  initial_option?: OptionObject;
-};
-
-export type Block =
-  | { type: "header"; text: TextObject; block_id?: string }
-  | { type: "section"; text?: TextObject; fields?: TextObject[]; block_id?: string }
-  | { type: "context"; elements: TextObject[]; block_id?: string }
-  | { type: "divider"; block_id?: string }
-  | { type: "actions"; elements: ButtonElement[]; block_id?: string }
-  | { type: "input"; block_id: string; label: TextObject; element: RadioButtonsElement | StaticSelectElement };
-
-export type ModalView = {
-  type: "modal";
-  callback_id: string;
-  private_metadata: string;
-  title: TextObject;
-  submit?: TextObject;
-  close?: TextObject;
-  blocks: Block[];
-};
+/** モーダル。ハンドラーが送信を受け取るので、callback_id と private_metadata を必ず持たせる。 */
+export type ModalView = SlackModalView & { callback_id: string; private_metadata: string };
 
 /** 投稿の本文。text は通知とブロックを表示できない環境のための代わりの文。 */
-export type Message = { text: string; blocks?: Block[] };
+export type Message = { text: string; blocks?: AnyMessageBlock[] };
 
 export interface SlackPort {
   /** チャンネルに投稿する。threadTs を渡すとスレッドに書き込む。投稿の ts を返す。 */

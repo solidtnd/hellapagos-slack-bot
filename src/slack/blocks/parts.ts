@@ -1,34 +1,35 @@
 import { WOOD_PER_SEAT } from "../../game/constants";
 import type { Stock } from "../../game/state";
 import { ICON } from "../messages";
-import type { Block, ButtonElement, TextObject } from "../port";
+import type { ContextBlock, DividerBlock, HeaderBlock, MrkdwnTextField, PlainTextField, SectionBlock } from "slack-edge";
+import type { ButtonElement } from "../port";
 
-export function mrkdwn(text: string): TextObject {
+export function mrkdwn(text: string): MrkdwnTextField {
   return { type: "mrkdwn", text };
 }
 
-export function plain(text: string): TextObject {
+export function plain(text: string): PlainTextField {
   return { type: "plain_text", text, emoji: true };
 }
 
-export function header(text: string): Block {
+export function header(text: string): HeaderBlock {
   return { type: "header", text: plain(text) };
 }
 
-export function section(text: string): Block {
+export function section(text: string): SectionBlock {
   return { type: "section", text: mrkdwn(text) };
 }
 
 /** 2列に並ぶ項目。スマホでは1列になる。 */
-export function fields(texts: string[]): Block {
+export function fields(texts: string[]): SectionBlock {
   return { type: "section", fields: texts.map(mrkdwn) };
 }
 
-export function context(text: string): Block {
+export function context(text: string): ContextBlock {
   return { type: "context", elements: [mrkdwn(text)] };
 }
 
-export const divider: Block = { type: "divider" };
+export const divider: DividerBlock = { type: "divider" };
 
 export function button(actionId: string, text: string, value: string, style?: ButtonElement["style"]): ButtonElement {
   return { type: "button", action_id: actionId, text: plain(text), value, ...(style ? { style } : {}) };

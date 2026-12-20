@@ -5,6 +5,7 @@ import { morningMessage } from "../../../src/slack/blocks/morning";
 import { gameResultMessage, voteResultMessage } from "../../../src/slack/blocks/result";
 import { woodText } from "../../../src/slack/blocks/thread";
 import { decodeDayRef } from "../../../src/slack/ids";
+import type { Button } from "slack-edge";
 import type { Block, Message } from "../../../src/slack/port";
 import { eveningView, gameResultView, morningView, voteResultView } from "../../../src/slack/views";
 import { action, dayRow, game, player, records, weather } from "./fixtures";
@@ -15,15 +16,20 @@ function textOf(message: Message): string {
     .map((b: Block) => {
       if (b.type === "section" && b.fields) return b.fields.map((f) => f.text).join(" | ");
       if (b.type === "section" || b.type === "header") return b.text!.text;
-      if (b.type === "context") return b.elements.map((e) => e.text).join(" ");
-      if (b.type === "actions") return b.elements.map((e) => `[${e.text.text}]`).join(" ");
+      if (b.type === "context") return b.elements.map((e) => ("text" in e ? e.text : "")).join(" ");
+      if (b.type === "actions") return buttonsIn(b.elements).map((e) => `[${e.text.text}]`).join(" ");
       return "---";
     })
     .join("\n");
 }
 
-function buttonsOf(message: Message) {
-  return (message.blocks ?? []).flatMap((b) => (b.type === "actions" ? b.elements : []));
+/** actions ブロックの要素のうち、ボタンだけ。 */
+function buttonsIn(elements: { type: string }[]): Button[] {
+  return elements.filter((e): e is Button => e.type === "button");
+}
+
+function buttonsOf(message: Message): Button[] {
+  return (message.blocks ?? []).flatMap((b) => (b.type === "actions" ? buttonsIn(b.elements) : []));
 }
 
 const fiveDayRecords = () =>
@@ -239,7 +245,7 @@ describe("モーダル", () => {
   it("伐採: 選択肢は0〜5本で、咬まれる確率を表示する", () => {
     const view = woodModal({ gameId: 3, day: 2 });
     const input = view.blocks.find((b) => b.type === "input");
-    expect(input?.type === "input" && input.element.options.map((o) => o.text.text)).toEqual([
+    expect(input?.type === "input" && input.element.type === "radio_buttons" && input.element.options.map((o) => o.text.text)).toEqual([
       "追加0本（安全）",
       "追加1本（咬まれる確率 17%）",
       "追加2本（咬まれる確率 33%）",
@@ -257,7 +263,7 @@ describe("モーダル", () => {
     ], "U3");
     const input = view.blocks.find((b) => b.type === "input");
     if (input?.type !== "input" || input.element.type !== "static_select") throw new Error("セレクトメニューがない");
-    expect(input.element.options.map((o) => o.value)).toEqual(["U2", "U3"]);
+    expect(input.element.options?.map((o) => o.value)).toEqual(["U2", "U3"]);
     expect(input.element.initial_option?.value).toBe("U3");
   });
 });
