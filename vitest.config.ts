@@ -25,7 +25,7 @@ export default defineConfig({
             remoteBindings: false,
             config: true,
             miniflare: {
-              bindings: { TEST_MIGRATIONS: migrations },
+              bindings: { TEST_MIGRATIONS: migrations, SLACK_BOT_TOKEN: "xoxb-test", SLACK_SIGNING_SECRET: "test-signing-secret" },
               // モック画面のファイルは `with { type: "text" }` で文字列として読み込む。
               // ビルド（esbuild）はこの指定を解釈するが、テスト（Vite）は無視するので、ここでも文字列として扱わせる。
               modulesRules: [{ type: "Text", include: ["**/*.html", "**/*.css", "**/*.client.js"] }],

@@ -1,0 +1,35 @@
+import { SlackAPIClient } from "slack-edge";
+import type { Message, ModalView, SlackPort } from "./port";
+
+/** SlackPort を、本物の Slack Web API で実装する。Slack が ok: false を返すと、SlackAPIError が投げられる。 */
+export class WebApiSlack implements SlackPort {
+  private readonly client: SlackAPIClient;
+
+  constructor(botToken: string) {
+    this.client = new SlackAPIClient(botToken);
+  }
+
+  async postMessage(args: { channel: string; threadTs?: string } & Message): Promise<{ ts: string }> {
+    const { ts } = await this.client.chat.postMessage({ channel: args.channel, thread_ts: args.threadTs, text: args.text, blocks: args.blocks });
+    if (!ts) throw new Error("chat.postMessage の返事に ts がない");
+    return { ts };
+  }
+
+  async update(args: { channel: string; ts: string } & Message): Promise<void> {
+    await this.client.chat.update({ channel: args.channel, ts: args.ts, text: args.text, blocks: args.blocks });
+  }
+
+  async postEphemeral(args: { channel: string; user: string } & Message): Promise<void> {
+    await this.client.chat.postEphemeral({ channel: args.channel, user: args.user, text: args.text, blocks: args.blocks });
+  }
+
+  async openModal(args: { triggerId: string; view: ModalView }): Promise<void> {
+    await this.client.views.open({ trigger_id: args.triggerId, view: args.view });
+  }
+
+  /** 表示名、なければ氏名。 */
+  async getUserName(userId: string): Promise<string> {
+    const { user } = await this.client.users.info({ user: userId });
+    return user?.profile?.display_name || user?.profile?.real_name || user?.real_name || userId;
+  }
+}

@@ -1,10 +1,11 @@
 import { createScheduledController } from "cloudflare:test";
 import { env } from "cloudflare:workers";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Repository } from "../../src/db/repository";
 import type { AppEnv } from "../../src/env";
 import worker from "../../src/index";
 import { resetDb } from "./helpers/db";
+import { stubSlackApi } from "./helpers/slack-api";
 
 beforeEach(resetDb);
 
@@ -34,8 +35,18 @@ describe("scheduled()", () => {
     expect(await new Repository(env.DB).getActiveGame()).toBeNull();
   });
 
-  it("MOCK でないときは、状態を進めた後、Slack に未接続のため投稿で失敗する", async () => {
-    await expect(scheduled("0 0 * * 1-5", "2026-12-14T00:00:00Z", prodEnv)).rejects.toThrow("Slack との接続はまだ実装していません");
+  describe("MOCK でないとき", () => {
+    let api: ReturnType<typeof stubSlackApi>;
+    afterEach(() => api.restore());
+
+    it("朝の投稿を、Slack API でボットトークンを使ってチャンネルに出す", async () => {
+      api = stubSlackApi();
+      await scheduled("0 0 * * 1-5", "2026-12-14T00:00:00Z", prodEnv);
+      const [post] = api.of("chat.postMessage");
+      expect(post?.authorization).toBe(`Bearer ${env.SLACK_BOT_TOKEN}`);
+      expect(post?.params.channel).toBe(env.CHANNEL_ID);
+      expect(post?.params.text).toContain("1日目");
+    });
   });
 });
 

@@ -8,7 +8,7 @@ import { handleMock } from "./mock/routes";
 import { MockSlack } from "./mock/slack";
 import { ensureMockTables } from "./mock/store";
 import type { SlackPort } from "./slack/port";
-import { unconnectedSlack } from "./slack/unconnected";
+import { WebApiSlack } from "./slack/web-api";
 
 /** cron の文字列で、朝の処理か夕方の処理かを選ぶ（cloudflare.config.ts の triggers と合わせる）。 */
 const JOBS: Record<string, (deps: Deps) => Promise<JobReport>> = {
@@ -35,10 +35,12 @@ export default {
     if (!job) throw new Error(`知らない cron: ${controller.cron}`);
     // 時計は cron の予定時刻から作る。実行が遅れても、予定していた日の処理として扱うため
     const clock = fixedClock(new Date(controller.scheduledTime));
-    let slack: SlackPort = unconnectedSlack;
+    let slack: SlackPort;
     if (isMockEnabled(env)) {
       await ensureMockTables(env.DB);
       slack = new MockSlack(env.DB, () => clock.now().toISOString());
+    } else {
+      slack = new WebApiSlack(env.SLACK_BOT_TOKEN);
     }
     await job(createDeps(env, clock, slack));
   },
