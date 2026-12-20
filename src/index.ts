@@ -8,6 +8,7 @@ import { handleMock } from "./mock/routes";
 import { MockSlack } from "./mock/slack";
 import { ensureMockTables } from "./mock/store";
 import type { SlackPort } from "./slack/port";
+import { handleSlackRequest } from "./slack/app";
 import { WebApiSlack } from "./slack/web-api";
 
 /** cron の文字列で、朝の処理か夕方の処理かを選ぶ（cloudflare.config.ts の triggers と合わせる）。 */
@@ -21,8 +22,11 @@ function isMockEnabled(env: AppEnv): boolean {
 }
 
 export default {
-  async fetch(request: Request, env: AppEnv): Promise<Response> {
+  async fetch(request: Request, env: AppEnv, ctx: ExecutionContext): Promise<Response> {
     const { pathname } = new URL(request.url);
+    if (request.method === "POST" && pathname === "/slack/events") {
+      return handleSlackRequest(request, env, ctx);
+    }
     // モックは MOCK=1 のときだけ。それ以外では経路そのものがない
     if (isMockEnabled(env) && (pathname === "/mock" || pathname.startsWith("/mock/"))) {
       return handleMock(request, env);

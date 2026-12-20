@@ -1,3 +1,4 @@
+import { createExecutionContext } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { AppEnv } from "../../src/env";
@@ -27,7 +28,7 @@ type DummyResult = { done: number; skipped: { reason: string; count: number }[] 
 
 async function call<T = Record<string, unknown>>(path: string, body?: unknown): Promise<T> {
   const init = body === undefined ? {} : { method: "POST", body: JSON.stringify(body), headers: { "content-type": "application/json" } };
-  const res = await worker.fetch(new Request(`http://localhost/mock/api/${path}`, init), mockEnv);
+  const res = await worker.fetch(new Request(`http://localhost/mock/api/${path}`, init), mockEnv, createExecutionContext());
   const json = (await res.json()) as T & { error?: string };
   if (!res.ok) throw new Error(json.error ?? `HTTP ${res.status}`);
   return json;
@@ -49,7 +50,7 @@ async function startAt(date = "2030-01-07", hour = 9) {
 
 describe("モックの画面", () => {
   it("HTML と、そこから読み込む CSS と JavaScript を返す", async () => {
-    const get = (path: string) => worker.fetch(new Request(`http://localhost${path}`), mockEnv);
+    const get = (path: string) => worker.fetch(new Request(`http://localhost${path}`), mockEnv, createExecutionContext());
     const html = await get("/mock");
     expect(html.headers.get("content-type")).toContain("text/html");
     const text = await html.text();

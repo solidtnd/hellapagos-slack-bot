@@ -1,4 +1,4 @@
-import { createScheduledController } from "cloudflare:test";
+import { createExecutionContext, createScheduledController } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Repository } from "../../src/db/repository";
@@ -52,12 +52,12 @@ describe("scheduled()", () => {
 
 describe("fetch()", () => {
   it("MOCK がないとき、/mock と /mock/api は 404", async () => {
-    expect((await worker.fetch(new Request("http://localhost/mock"), prodEnv)).status).toBe(404);
-    expect((await worker.fetch(new Request("http://localhost/mock/api/state"), prodEnv)).status).toBe(404);
+    expect((await worker.fetch(new Request("http://localhost/mock"), prodEnv, createExecutionContext())).status).toBe(404);
+    expect((await worker.fetch(new Request("http://localhost/mock/api/state"), prodEnv, createExecutionContext())).status).toBe(404);
   });
 
   it("MOCK=1 のとき、/mock は HTML を返す", async () => {
-    const res = await worker.fetch(new Request("http://localhost/mock"), mockEnv);
+    const res = await worker.fetch(new Request("http://localhost/mock"), mockEnv, createExecutionContext());
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toContain("text/html");
     expect(await res.text()).toContain("ヘルパゴス モック");
