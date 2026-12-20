@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Repository } from "../../src/db/repository";
 import type { AppEnv } from "../../src/env";
 import worker from "../../src/index";
+import { ensureClockTable, readMockNow, writeMockNow } from "../../src/mock/clock";
 import { resetDb } from "./helpers/db";
 import { stubSlackApi } from "./helpers/slack-api";
 
@@ -47,6 +48,29 @@ describe("scheduled()", () => {
       expect(post?.params.channel).toBe(env.CHANNEL_ID);
       expect(post?.params.text).toContain("1日目");
     });
+
+    it("dev の cron（0 0-9 * * 1-5）は、仮の時刻を次の定時へ進めて、その定時の処理を Slack API で出す", async () => {
+      api = stubSlackApi();
+      await scheduled("0 0-9 * * 1-5", "2026-12-14T00:00:00Z", prodEnv);
+      expect(await readMockNow(env.DB, new Date())).toEqual(new Date("2026-12-14T00:00:00Z"));
+      expect(api.of("chat.postMessage")[0]?.params.text).toContain("1日目");
+
+      // 1時間後の起動では、同じ日の 17:00 の夕方の処理になる
+      await scheduled("0 0-9 * * 1-5", "2026-12-14T01:00:00Z", prodEnv);
+      expect(await readMockNow(env.DB, new Date())).toEqual(new Date("2026-12-14T08:00:00Z"));
+    });
+  });
+
+  it("本番の cron は、仮の時刻を使わず予定時刻で動く", async () => {
+    await ensureClockTable(env.DB);
+    await writeMockNow(env.DB, new Date("2027-01-12T00:00:00Z"));
+    await scheduled("0 0 * * 1-5", "2026-12-14T00:00:00Z", mockEnv);
+    expect((await new Repository(env.DB).getActiveGame())?.startedOn).toBe("2026-12-14");
+    expect(await readMockNow(env.DB, new Date())).toEqual(new Date("2027-01-12T00:00:00Z"));
+  });
+
+  it("知らない cron なら例外にする", async () => {
+    await expect(scheduled("0 3 * * *", "2026-12-14T03:00:00Z", mockEnv)).rejects.toThrow("知らない cron");
   });
 });
 

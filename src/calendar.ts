@@ -89,3 +89,9 @@ export function nextJobTime(instant: Date): Date {
   }
   return jstDateTime(nextBusinessDay(today), MORNING_HOUR);
 }
+
+/** after より後で、from ちょうどかそれより後の、最初の定時。 */
+export function nextJobTimeFrom(after: Date, from: Date): Date {
+  const justBefore = new Date(from.getTime() - 1);
+  return nextJobTime(after > justBefore ? after : justBefore);
+}

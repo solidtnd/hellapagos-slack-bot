@@ -1,4 +1,4 @@
-import { bindings, defineConfig } from "cf/config";
+import { bindings, defineConfig, triggers } from "cf/config";
 
 /**
  * 環境ごとに違う値。
@@ -18,7 +18,8 @@ const ENVIRONMENTS = {
 };
 
 export default defineConfig(({ mode }) => {
-  const env = mode === "production" ? ENVIRONMENTS.production : ENVIRONMENTS.development;
+  const production = mode === "production";
+  const env = production ? ENVIRONMENTS.production : ENVIRONMENTS.development;
   return {
     worker: {
       name: env.name,
@@ -30,8 +31,10 @@ export default defineConfig(({ mode }) => {
         DB: bindings.d1(env.database),
         CHANNEL_ID: bindings.text(env.channelId),
       },
-      // Slack との接続ができるまでは、どちらの環境でも定時処理を動かさない。投稿しようとしてエラーになるため。
-      // 接続できたら、本番だけ triggers.scheduled で "0 0 * * 1-5" と "0 8 * * 1-5"（日本時間の 9:00 / 17:00）を足す。
+      // 本番は、ゲームを始めるときに "0 0 * * 1-5" と "0 8 * * 1-5"（日本時間の 9:00 / 17:00）を足す。
+      // 開発用は、日本時間の平日 9:00〜18:00 に毎時起動し、仮の時刻を次の定時へ進めてその定時の処理を動かす。
+      // dev チャンネルで試さないときは、開発用の triggers を空にしてデプロイし直す（毎時投稿されて邪魔になるため）。
+      triggers: production ? [] : [triggers.scheduled({ schedule: "0 0-9 * * 1-5" })],
     },
   };
 });

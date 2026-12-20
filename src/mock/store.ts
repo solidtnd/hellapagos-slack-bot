@@ -1,3 +1,5 @@
+import { ensureClockTable } from "./clock";
+
 /**
  * モック専用のテーブル。マイグレーションには入れず、/mock へのリクエストのたびに
  * CREATE TABLE IF NOT EXISTS で作る（テストの reset() でテーブルが消えても作り直せるように）。
@@ -19,10 +21,6 @@ const MOCK_TABLES = [
      user_id  TEXT PRIMARY KEY,
      view     TEXT NOT NULL
    )`,
-  `CREATE TABLE IF NOT EXISTS mock_clock (
-     id   INTEGER PRIMARY KEY CHECK (id = 1),
-     now  TEXT NOT NULL
-   )`,
 ];
 
 /** ゲームのテーブル（初期化で全行を消す）。 */
@@ -30,6 +28,7 @@ const GAME_TABLES = ["votes", "consumptions", "actions", "players", "days", "job
 
 export async function ensureMockTables(db: D1Database): Promise<void> {
   await db.batch(MOCK_TABLES.map((sql) => db.prepare(sql)));
+  await ensureClockTable(db);
 }
 
 /** ゲームのテーブルとモック用のテーブルの全行を消す。ゲームの番号も1から振り直す。 */

@@ -8,9 +8,7 @@ import { Repository } from "../db/repository";
 import type { AppEnv } from "../env";
 import { ACTION_KINDS, MAX_WOOD_EXTRA, type ActionKind, type WoodExtra } from "../game/constants";
 import { createDeps } from "../deps";
-import { runEvening } from "../jobs/evening";
-import { runMorning } from "../jobs/morning";
-import type { JobReport } from "../jobs/run";
+import { runJobAt } from "../jobs/advance";
 import { handleActionButton, handleWoodSubmit } from "../slack/handlers/action";
 import { handleVoteButton, handleVoteSubmit } from "../slack/handlers/vote";
 import { ACTION_IDS, MODAL_IDS } from "../slack/ids";
@@ -39,15 +37,6 @@ class BadRequest extends Error {}
 export function makeMockDeps(env: AppEnv, now: Date) {
   const clock = fixedClock(now);
   return createDeps(env, clock, new MockSlack(env.DB, () => clock.now().toISOString()));
-}
-
-/** その時刻が定時なら、その定時処理を実行する。 */
-async function runJobAt(env: AppEnv, instant: Date): Promise<{ job: "morning" | "evening" | null } & Partial<JobReport>> {
-  const date = jstDate(instant);
-  const deps = makeMockDeps(env, instant);
-  if (instant.getTime() === jstDateTime(date, MORNING_HOUR).getTime()) return { job: "morning", ...(await runMorning(deps)) };
-  if (instant.getTime() === jstDateTime(date, EVENING_HOUR).getTime()) return { job: "evening", ...(await runEvening(deps)) };
-  return { job: null, date, holiday: !isBusinessDay(date) };
 }
 
 const JST_LABEL = new Intl.DateTimeFormat("ja-JP", {
@@ -201,7 +190,7 @@ export async function handleMock(request: Request, env: AppEnv): Promise<Respons
           throw new BadRequest("mode は next、date、rerun のどれか");
         }
         await writeMockNow(env.DB, target);
-        return json({ ok: true, report: await runJobAt(env, target) });
+        return json({ ok: true, report: await runJobAt(makeMockDeps(env, target)) });
       }
       case "/mock/api/dummies/add":
         return json({ ok: true, result: await addDummies(deps, Math.min(30, Math.max(1, Number(body.count ?? 1))), dummyChoice(body)) });

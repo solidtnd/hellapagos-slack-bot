@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { isBusinessDay, jstDate, jstDateTime, nextBusinessDay, nextJobTime, nextMorning } from "../../src/calendar";
+import { isBusinessDay, jstDate, jstDateTime, nextBusinessDay, nextJobTime, nextJobTimeFrom, nextMorning } from "../../src/calendar";
 
 describe("日本時間の日付", () => {
   it("UTC 14:59 はまだ同じ日、15:00 で翌日になる", () => {
@@ -80,6 +80,25 @@ describe("次の定時（9:00 か 17:00）", () => {
   });
 });
 
+describe("ある時刻より後で、別の時刻以後の、最初の定時", () => {
+  it("前の定時が2日前でも、今日の 10:00 以後の定時（今日の 17:00）になる", () => {
+    expect(nextJobTimeFrom(jstDateTime("2026-12-14", 17), jstDateTime("2026-12-16", 10))).toEqual(jstDateTime("2026-12-16", 17));
+  });
+
+  it("今日の 9:00 からなら、今日の 9:00 そのものになる", () => {
+    expect(nextJobTimeFrom(jstDateTime("2026-12-16", 8), jstDateTime("2026-12-16", 9))).toEqual(jstDateTime("2026-12-16", 9));
+  });
+
+  it("前の定時が今日の 9:00 なら、今日の 9:00 からでも次の 17:00 になる", () => {
+    expect(nextJobTimeFrom(jstDateTime("2026-12-16", 9), jstDateTime("2026-12-16", 9))).toEqual(jstDateTime("2026-12-16", 17));
+  });
+
+  it("前の定時が先の金曜 17:00 なら、その次の営業日の 9:00 になる", () => {
+    // 2027-01-11（月）は成人の日なので、火曜の 9:00
+    expect(nextJobTimeFrom(jstDateTime("2027-01-08", 17), jstDateTime("2026-12-16", 10))).toEqual(jstDateTime("2027-01-12", 9));
+  });
+});
+
 describe("日付と定時の性質", () => {
   // 祝日のデータがある範囲で、日付と瞬間を作る。
   const MIN = new Date("2000-01-01T00:00:00+09:00");
@@ -115,6 +134,19 @@ describe("日付と定時の性質", () => {
     await fc.assert(
       fc.property(date, fc.integer({ min: 0, max: 23 }), (d, hour) => {
         expect(jstDate(jstDateTime(d, hour))).toBe(d);
+      }),
+    );
+  });
+
+  it("after より後で from 以後の最初の定時は、営業日の定時で、条件を満たす定時をそれより前に挟まない", async () => {
+    await fc.assert(
+      fc.property(instant, instant, (after, from) => {
+        const next = nextJobTimeFrom(after, from);
+        expect(next > after && next >= from).toBe(true);
+        expect(isBusinessDay(jstDate(next))).toBe(true);
+        expect([jstDateTime(jstDate(next), 9), jstDateTime(jstDate(next), 17)]).toContainEqual(next);
+        const lower = new Date(Math.max(after.getTime(), from.getTime() - 1));
+        expect(jobTimesBetween(lower, next, [9, 17])).toEqual([]);
       }),
     );
   });

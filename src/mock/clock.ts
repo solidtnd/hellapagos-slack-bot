@@ -5,6 +5,13 @@ import { jstDate, jstDateTime } from "../calendar";
  * 時刻は先にしか進めない（days.date が UNIQUE なので、戻すと同じ日を作れなくなる）。
  */
 
+/** 時刻を保存するテーブル。モックと dev の定時処理の両方が使う。マイグレーションには入れない。 */
+export async function ensureClockTable(db: D1Database): Promise<void> {
+  await db
+    .prepare("CREATE TABLE IF NOT EXISTS mock_clock (id INTEGER PRIMARY KEY CHECK (id = 1), now TEXT NOT NULL)")
+    .run();
+}
+
 /** 保存した時刻。まだなければ、今日の 8:00（日本時間）から始める。 */
 export async function readMockNow(db: D1Database, systemNow: Date): Promise<Date> {
   const row = await db.prepare("SELECT now FROM mock_clock WHERE id = 1").first<{ now: string }>();
