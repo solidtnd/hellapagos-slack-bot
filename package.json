@@ -4,20 +4,23 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wrangler d1 migrations apply hellapagos --local && wrangler dev",
+    "dev": "cf d1 migrations apply 284b4e95-a08b-4738-b118-8cab5f4b55e4 --local && cf dev",
+    "deploy:dev": "cf d1 migrations apply 284b4e95-a08b-4738-b118-8cab5f4b55e4 && cf deploy",
+    "deploy:prod": "cf d1 migrations apply 2695333a-8493-4352-a0e6-9c68fe8a1df7 && cf deploy --mode production",
     "test": "vitest run",
     "test:watch": "vitest",
-    "types": "wrangler types",
-    "typecheck": "wrangler types && tsc --noEmit"
+    "types": "cf workers types",
+    "typecheck": "cf workers types && tsc --noEmit"
   },
   "dependencies": {
     "@holiday-jp/holiday_jp": "2.5.2"
   },
   "devDependencies": {
-    "@cloudflare/vitest-plugin": "1.11.3",
+    "@cloudflare/vitest-plugin": "1.13.0",
+    "cf": "1.2.0",
     "fast-check": "5.0.1",
     "typescript": "6.0.3",
     "vitest": "5.1.2",
-    "wrangler": "4.173.1"
+    "wrangler": "4.176.0"
   }
 }

@@ -19,7 +19,7 @@ cp .dev.vars.example .dev.vars   # MOCK=1。モック画面を有効にする
 npm run dev
 ```
 
-ローカルの D1 にマイグレーションを当ててから、`wrangler dev` が起動します。ブラウザで http://localhost:8787/mock を開いてください。
+ローカルの D1 にマイグレーションを当ててから、`cf dev` が起動します。ブラウザで http://localhost:8787/mock を開いてください。
 
 左が Slack のチャンネルの代わり、右が操作パネルです。
 
@@ -47,5 +47,5 @@ npm run dev
 
 ```sh
 npm test            # Node のテストと、workerd とローカルの D1 を使うテスト
-npm run typecheck   # wrangler types で型を作ってから tsc --noEmit
+npm run typecheck   # cf workers types で型を作ってから tsc --noEmit
 ```

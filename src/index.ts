@@ -10,7 +10,7 @@ import { ensureMockTables } from "./mock/store";
 import type { SlackPort } from "./slack/port";
 import { unconnectedSlack } from "./slack/unconnected";
 
-/** cron の文字列で、朝の処理か夕方の処理かを選ぶ（wrangler.jsonc の triggers.crons と合わせる）。 */
+/** cron の文字列で、朝の処理か夕方の処理かを選ぶ（cloudflare.config.ts の triggers と合わせる）。 */
 const JOBS: Record<string, (deps: Deps) => Promise<JobReport>> = {
   "0 0 * * 1-5": runMorning, // 日本時間 9:00
   "0 8 * * 1-5": runEvening, // 日本時間 17:00

@@ -2,5 +2,5 @@ docs
 tla
 node_modules/
 .wrangler/
+.cloudflare/
 .dev.vars
-worker-configuration.d.ts

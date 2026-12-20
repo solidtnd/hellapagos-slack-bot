@@ -23,8 +23,13 @@ export default defineConfig({
         plugins: [
           cloudflareTest({
             remoteBindings: false,
-            wrangler: { configPath: "./wrangler.jsonc" },
-            miniflare: { bindings: { TEST_MIGRATIONS: migrations } },
+            config: true,
+            miniflare: {
+              bindings: { TEST_MIGRATIONS: migrations },
+              // モック画面のファイルは `with { type: "text" }` で文字列として読み込む。
+              // ビルド（esbuild）はこの指定を解釈するが、テスト（Vite）は無視するので、ここでも文字列として扱わせる。
+              modulesRules: [{ type: "Text", include: ["**/*.html", "**/*.css", "**/*.client.js"] }],
+            },
           }),
         ],
         test: {
