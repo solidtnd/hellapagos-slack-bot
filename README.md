@@ -55,8 +55,8 @@ Slack アプリは開発用（ヘルパゴス (dev)）と本番用（ヘルパ�
 各 Worker に、対応するアプリの Bot Token と Signing Secret を登録します（値はコードや設定ファイルには書きません）。
 
 ```sh
-npx cf workers secrets update SLACK_BOT_TOKEN --worker hellapagos-dev
-npx cf workers secrets update SLACK_SIGNING_SECRET --worker hellapagos-dev
+npx cf workers secrets update SLACK_BOT_TOKEN --worker hellapagos-dev --type secret_text
+npx cf workers secrets update SLACK_SIGNING_SECRET --worker hellapagos-dev --type secret_text
 # 本番は --worker hellapagos で、本番用のアプリの値を登録する
 ```
 
