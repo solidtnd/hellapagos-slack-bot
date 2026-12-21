@@ -1,6 +1,6 @@
+import { tallyVotes } from "@/game/vote";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { tallyVotes } from "../../../src/game/vote";
 import { seededRng, seeds } from "./arbitraries";
 
 // 名前の種類を少なくして、同票や候補でない人への票がよく起きるようにする。

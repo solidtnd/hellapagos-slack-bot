@@ -1,12 +1,12 @@
+import { runEvening } from "@/jobs/evening";
+import { runMorning } from "@/jobs/morning";
+import { handleVoteButton, handleVoteSubmit } from "@/slack/handlers/vote";
+import { encodeDayRef } from "@/slack/ids";
+import { EPHEMERAL } from "@/slack/messages";
+import { newRepo, resetDb, seedGame, weatherOf } from "@test/workers/helpers/db";
+import { act, idle } from "@test/workers/helpers/game";
+import { RecordingSlack, makeDeps } from "@test/workers/helpers/slack";
 import { beforeEach, describe, expect, it } from "vitest";
-import { runEvening } from "../../../src/jobs/evening";
-import { runMorning } from "../../../src/jobs/morning";
-import { handleVoteButton, handleVoteSubmit } from "../../../src/slack/handlers/vote";
-import { encodeDayRef } from "../../../src/slack/ids";
-import { EPHEMERAL } from "../../../src/slack/messages";
-import { newRepo, resetDb, seedGame, weatherOf } from "../helpers/db";
-import { act, idle } from "../helpers/game";
-import { RecordingSlack, makeDeps } from "../helpers/slack";
 
 beforeEach(resetDb);
 

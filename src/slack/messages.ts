@@ -1,8 +1,8 @@
 /** 文言をまとめる。表示を調整するときはここを直す。 */
 
-import { EVENING_HOUR, MORNING_HOUR } from "../calendar";
-import type { ActionKind } from "../game/constants";
-import type { Weather } from "../game/weather";
+import { EVENING_HOUR, MORNING_HOUR } from "@/calendar";
+import type { ActionKind } from "@/game/constants";
+import type { Weather } from "@/game/weather";
 
 /** 定時処理の時刻。締め切りの案内に使う。 */
 export const MORNING_TIME = `${MORNING_HOUR}:00`;

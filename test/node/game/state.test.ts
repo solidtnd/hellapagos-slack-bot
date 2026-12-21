@@ -1,7 +1,7 @@
+import { WOOD_PER_SEAT } from "@/game/constants";
+import { consume, deriveStock, startingSupply } from "@/game/state";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { WOOD_PER_SEAT } from "../../../src/game/constants";
-import { consume, deriveStock, startingSupply } from "../../../src/game/state";
 
 // 持ち込み物資の数はルールで決まった値なので、性質ではなく具体的な値で確かめる。
 describe("持ち込み物資", () => {

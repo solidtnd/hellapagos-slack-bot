@@ -1,7 +1,7 @@
-import type { ActionKind, WoodExtra } from "../game/constants";
-import type { PlayerStatus } from "../game/records";
-import type { VoteKind } from "../game/survival";
-import type { Weather } from "../game/weather";
+import type { ActionKind, WoodExtra } from "@/game/constants";
+import type { PlayerStatus } from "@/game/records";
+import type { VoteKind } from "@/game/survival";
+import type { Weather } from "@/game/weather";
 
 export type GameStatus = "active" | "finished";
 export type GameOutcome = "escaped" | "all_dead" | "hurricane_lost" | "no_players";

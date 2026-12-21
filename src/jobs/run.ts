@@ -1,5 +1,5 @@
-import { isAlreadyDoneError } from "../db/repository";
-import type { Deps } from "../deps";
+import { isAlreadyDoneError } from "@/db/repository";
+import type { Deps } from "@/deps";
 
 export type JobReport = { date: string; holiday: boolean };
 

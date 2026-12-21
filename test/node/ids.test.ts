@@ -1,6 +1,6 @@
+import { decodeDayRef, encodeDayRef } from "@/slack/ids";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { decodeDayRef, encodeDayRef } from "../../src/slack/ids";
 
 // g と d を持つが、値が整数とは限らない JSON。正しい値と紛らわしい値を作る。
 const dayRefLike = fc

@@ -2,9 +2,9 @@
  * 時刻を指定して定時処理を動かす。モックの画面と、dev の Worker の毎時の cron が使う。
  */
 
-import { type Clock, EVENING_HOUR, fixedClock, isBusinessDay, jstDate, jstDateTime, MORNING_HOUR, nextJobTimeFrom } from "../calendar";
-import type { Deps } from "../deps";
-import { ensureClockTable, readMockNow, writeMockNow } from "../mock/clock";
+import { type Clock, EVENING_HOUR, fixedClock, isBusinessDay, jstDate, jstDateTime, MORNING_HOUR, nextJobTimeFrom } from "@/calendar";
+import type { Deps } from "@/deps";
+import { ensureClockTable, readMockNow, writeMockNow } from "@/mock/clock";
 import { runEvening } from "./evening";
 import { runMorning } from "./morning";
 import type { JobReport } from "./run";

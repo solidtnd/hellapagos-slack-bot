@@ -5,10 +5,10 @@
  * lazy は ack より先に起動するので、ハンドラーの中で開くモーダルも trigger_id の期限に間に合う。
  */
 
+import { systemClock } from "@/calendar";
+import { createDeps } from "@/deps";
+import type { AppEnv } from "@/env";
 import { SlackApp } from "slack-edge";
-import { systemClock } from "../calendar";
-import { createDeps } from "../deps";
-import type { AppEnv } from "../env";
 import { handleActionButton, handleWoodSubmit } from "./handlers/action";
 import { handleVoteButton, handleVoteSubmit } from "./handlers/vote";
 import { ACTION_IDS, INPUT_IDS, MODAL_IDS } from "./ids";

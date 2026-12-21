@@ -1,6 +1,6 @@
-import type { GameOutcome } from "../../db/repository";
-import { ICON, MORNING_TIME, san } from "../messages";
-import type { Block, Message } from "../port";
+import type { GameOutcome } from "@/db/repository";
+import { ICON, MORNING_TIME, san } from "@/slack/messages";
+import type { Block, Message } from "@/slack/port";
 import { context, divider, eliminatedNames, header, names, postTitle, section } from "./parts";
 
 export type VoteResultView = {

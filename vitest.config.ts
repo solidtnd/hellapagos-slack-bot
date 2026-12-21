@@ -11,6 +11,8 @@ export default defineConfig({
         // 純粋関数: ゲームロジック、日付、Block Kit の組み立て。
         resolve: {
           alias: { vitest: path.join(process.cwd(), "node_modules/vitest/dist/index.js") },
+          // import の @/ と @test/ を tsconfig の paths から解決する。
+          tsconfigPaths: true,
         },
         test: {
           name: "node",
@@ -20,6 +22,7 @@ export default defineConfig({
       },
       {
         // D1、定時処理、ハンドラー、エントリ、モック: workerd とローカルの D1 で動かす。
+        resolve: { tsconfigPaths: true },
         plugins: [
           cloudflareTest({
             remoteBindings: false,

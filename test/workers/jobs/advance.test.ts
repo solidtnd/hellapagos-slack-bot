@@ -1,11 +1,11 @@
+import { type Clock, jstDateTime } from "@/calendar";
+import { Repository } from "@/db/repository";
+import { advanceAndRun } from "@/jobs/advance";
+import { ensureClockTable, readMockNow, writeMockNow } from "@/mock/clock";
+import { resetDb } from "@test/workers/helpers/db";
+import { RecordingSlack, type TestDeps, zeroRng } from "@test/workers/helpers/slack";
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { type Clock, jstDateTime } from "../../../src/calendar";
-import { Repository } from "../../../src/db/repository";
-import { advanceAndRun } from "../../../src/jobs/advance";
-import { ensureClockTable, readMockNow, writeMockNow } from "../../../src/mock/clock";
-import { resetDb } from "../helpers/db";
-import { RecordingSlack, type TestDeps, zeroRng } from "../helpers/slack";
 
 beforeEach(resetDb);
 

@@ -1,10 +1,10 @@
+import { Repository } from "@/db/repository";
+import type { AppEnv } from "@/env";
+import worker from "@/index";
+import { ensureClockTable, readMockNow, writeMockNow } from "@/mock/clock";
 import { createExecutionContext, createScheduledController } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { Repository } from "../../src/db/repository";
-import type { AppEnv } from "../../src/env";
-import worker from "../../src/index";
-import { ensureClockTable, readMockNow, writeMockNow } from "../../src/mock/clock";
 import { resetDb } from "./helpers/db";
 import { stubSlackApi } from "./helpers/slack-api";
 

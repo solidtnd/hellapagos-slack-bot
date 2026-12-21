@@ -1,7 +1,7 @@
+import type { AppEnv } from "@/env";
+import worker from "@/index";
 import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
 import { env } from "cloudflare:workers";
-import type { AppEnv } from "../../../src/env";
-import worker from "../../../src/index";
 
 async function hmacHex(secret: string, data: string): Promise<string> {
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);

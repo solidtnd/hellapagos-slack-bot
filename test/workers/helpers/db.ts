@@ -1,7 +1,7 @@
+import { Repository, type NewAction } from "@/db/repository";
+import type { Weather } from "@/game/weather";
 import { applyD1Migrations, reset } from "cloudflare:test";
 import { env } from "cloudflare:workers";
-import { Repository, type NewAction } from "../../../src/db/repository";
-import type { Weather } from "../../../src/game/weather";
 
 /** D1 を空にして、マイグレーションを当て直す。beforeEach で呼ぶ。 */
 export async function resetDb(): Promise<void> {

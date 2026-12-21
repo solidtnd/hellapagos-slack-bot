@@ -1,4 +1,4 @@
-import { jstDate, jstDateTime } from "../calendar";
+import { jstDate, jstDateTime } from "@/calendar";
 
 /**
  * モックの時刻。テーブルに保存し、リクエストのたびに読む。

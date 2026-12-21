@@ -1,11 +1,11 @@
+import { runEvening } from "@/jobs/evening";
+import { runMorning } from "@/jobs/morning";
+import { runOnce } from "@/jobs/run";
+import { newRepo, resetDb, seedGame, weatherOf } from "@test/workers/helpers/db";
+import { act, idle } from "@test/workers/helpers/game";
+import { RecordingSlack, makeDeps, rngOf } from "@test/workers/helpers/slack";
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { runEvening } from "../../../src/jobs/evening";
-import { runMorning } from "../../../src/jobs/morning";
-import { runOnce } from "../../../src/jobs/run";
-import { newRepo, resetDb, seedGame, weatherOf } from "../helpers/db";
-import { act, idle } from "../helpers/game";
-import { RecordingSlack, makeDeps, rngOf } from "../helpers/slack";
 
 beforeEach(resetDb);
 

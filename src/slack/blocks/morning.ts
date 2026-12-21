@@ -1,10 +1,10 @@
-import { LAST_JOIN_DAY, WOOD_PER_SEAT } from "../../game/constants";
-import type { Stock } from "../../game/state";
-import { hurricaneCapacity } from "../../game/survival";
-import type { Weather } from "../../game/weather";
-import { ACTION_IDS, encodeDayRef } from "../ids";
-import { ACTION_LABEL, EVENING_TIME, ICON, san, weatherLabel } from "../messages";
-import type { Block, Message } from "../port";
+import { LAST_JOIN_DAY, WOOD_PER_SEAT } from "@/game/constants";
+import type { Stock } from "@/game/state";
+import { hurricaneCapacity } from "@/game/survival";
+import type { Weather } from "@/game/weather";
+import { ACTION_IDS, encodeDayRef } from "@/slack/ids";
+import { ACTION_LABEL, EVENING_TIME, ICON, san, weatherLabel } from "@/slack/messages";
+import type { Block, Message } from "@/slack/port";
 import { button, context, divider, eliminatedNames, fields, header, postTitle, section } from "./parts";
 
 export type MorningView = {

@@ -1,6 +1,4 @@
-import * as fc from "fast-check";
-import { describe, expect, it } from "vitest";
-import { GAME_DAYS, LAST_JOIN_DAY } from "../../../src/game/constants";
+import { GAME_DAYS, LAST_JOIN_DAY } from "@/game/constants";
 import {
   currentStock,
   eligibleVoters,
@@ -12,8 +10,10 @@ import {
   validVotes,
   type PlayerFacts,
   type StockRecords,
-} from "../../../src/game/records";
-import { consume } from "../../../src/game/state";
+} from "@/game/records";
+import { consume } from "@/game/state";
+import * as fc from "fast-check";
+import { describe, expect, it } from "vitest";
 
 const IDS = ["A", "B", "C", "D", "E", "F"];
 const gameDay = fc.integer({ min: 1, max: GAME_DAYS });

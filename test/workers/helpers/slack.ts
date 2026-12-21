@@ -1,9 +1,9 @@
+import { fixedClock, jstDateTime } from "@/calendar";
+import { Repository } from "@/db/repository";
+import type { Deps } from "@/deps";
+import type { Rng } from "@/game/random";
+import type { Message, ModalView, SlackPort } from "@/slack/port";
 import { env } from "cloudflare:workers";
-import { fixedClock, jstDateTime } from "../../../src/calendar";
-import { Repository } from "../../../src/db/repository";
-import type { Deps } from "../../../src/deps";
-import type { Rng } from "../../../src/game/random";
-import type { Message, ModalView, SlackPort } from "../../../src/slack/port";
 
 export type Post = { ts: string; channel: string; threadTs?: string } & Message;
 

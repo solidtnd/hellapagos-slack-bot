@@ -1,7 +1,7 @@
+import { WOOD_PER_SEAT } from "@/game/constants";
+import type { Rng } from "@/game/random";
+import type { Stock } from "@/game/state";
 import * as fc from "fast-check";
-import { WOOD_PER_SEAT } from "../../../src/game/constants";
-import type { Rng } from "../../../src/game/random";
-import type { Stock } from "../../../src/game/state";
 
 /** 乱数の元にする値の列。 */
 export const seeds = fc.array(fc.nat(), { minLength: 1, maxLength: 20 });

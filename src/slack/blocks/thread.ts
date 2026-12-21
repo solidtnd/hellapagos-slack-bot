@@ -1,4 +1,4 @@
-import { ICON, san } from "../messages";
+import { ICON, san } from "@/slack/messages";
 
 /** スレッドへの書き込み。 */
 

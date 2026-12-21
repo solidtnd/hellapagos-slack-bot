@@ -1,5 +1,5 @@
-import type { ActionRecord, Day, Game, GameRecords, Player } from "../../../src/db/repository";
-import type { Weather } from "../../../src/game/weather";
+import type { ActionRecord, Day, Game, GameRecords, Player } from "@/db/repository";
+import type { Weather } from "@/game/weather";
 
 export function weather(overrides: Partial<Record<number, Weather>> = {}, hurricaneDay = 9): Weather[] {
   return Array.from({ length: 12 }, (_, i) => overrides[i + 1] ?? { water: 2, hurricane: i + 1 === hurricaneDay });

@@ -3,16 +3,16 @@
  * 画面は Worker が HTML の文字列として返す。
  */
 
-import { EVENING_HOUR, fixedClock, isBusinessDay, jstDate, jstDateTime, MORNING_HOUR, nextJobTime } from "../calendar";
-import { Repository } from "../db/repository";
-import { createDeps } from "../deps";
-import type { AppEnv } from "../env";
-import { ACTION_KINDS, MAX_WOOD_EXTRA, type ActionKind, type WoodExtra } from "../game/constants";
-import { currentStock } from "../game/records";
-import { runJobAt } from "../jobs/advance";
-import { handleActionButton, handleWoodSubmit } from "../slack/handlers/action";
-import { handleVoteButton, handleVoteSubmit } from "../slack/handlers/vote";
-import { ACTION_IDS, MODAL_IDS } from "../slack/ids";
+import { EVENING_HOUR, fixedClock, isBusinessDay, jstDate, jstDateTime, MORNING_HOUR, nextJobTime } from "@/calendar";
+import { Repository } from "@/db/repository";
+import { createDeps } from "@/deps";
+import type { AppEnv } from "@/env";
+import { ACTION_KINDS, MAX_WOOD_EXTRA, type ActionKind, type WoodExtra } from "@/game/constants";
+import { currentStock } from "@/game/records";
+import { runJobAt } from "@/jobs/advance";
+import { handleActionButton, handleWoodSubmit } from "@/slack/handlers/action";
+import { handleVoteButton, handleVoteSubmit } from "@/slack/handlers/vote";
+import { ACTION_IDS, MODAL_IDS } from "@/slack/ids";
 import { readMockNow, writeMockNow } from "./clock";
 import { actDummies, addDummies, voteDummies, type DummyChoice } from "./dummies";
 import PAGE_JS from "./page.client.js" with { type: "text" };

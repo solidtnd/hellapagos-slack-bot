@@ -3,12 +3,12 @@
  * 行動の種類と投票先は画面で選ぶ。結末を狙って作れるようにするため（モックは本番と同じ乱数を使う）。
  */
 
-import type { Deps } from "../deps";
-import { ACTION_KINDS, LAST_JOIN_DAY, type ActionKind, type WoodExtra } from "../game/constants";
-import { isBittenOn, isSickOn } from "../game/records";
-import { handleActionButton, handleWoodSubmit } from "../slack/handlers/action";
-import { handleVoteSubmit } from "../slack/handlers/vote";
-import { ACTION_IDS, encodeDayRef } from "../slack/ids";
+import type { Deps } from "@/deps";
+import { ACTION_KINDS, LAST_JOIN_DAY, type ActionKind, type WoodExtra } from "@/game/constants";
+import { isBittenOn, isSickOn } from "@/game/records";
+import { handleActionButton, handleWoodSubmit } from "@/slack/handlers/action";
+import { handleVoteSubmit } from "@/slack/handlers/vote";
+import { ACTION_IDS, encodeDayRef } from "@/slack/ids";
 import type { MockSlack } from "./slack";
 import { mockTriggerId } from "./slack";
 import { dummyId, isDummy } from "./users";

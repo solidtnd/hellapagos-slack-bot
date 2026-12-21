@@ -1,9 +1,9 @@
-import type { ActionKind } from "../../game/constants";
-import type { Stock } from "../../game/state";
-import type { VoteKind } from "../../game/survival";
-import { ACTION_IDS, encodeDayRef } from "../ids";
-import { ACTION_LABEL, ICON, MORNING_TIME, san } from "../messages";
-import type { Block, Message } from "../port";
+import type { ActionKind } from "@/game/constants";
+import type { Stock } from "@/game/state";
+import type { VoteKind } from "@/game/survival";
+import { ACTION_IDS, encodeDayRef } from "@/slack/ids";
+import { ACTION_LABEL, ICON, MORNING_TIME, san } from "@/slack/messages";
+import type { Block, Message } from "@/slack/port";
 import { button, context, divider, header, postTitle, section, stockLine } from "./parts";
 
 export type AutoActionView = { name: string; kind: ActionKind; food: number; water: number; wood: number };

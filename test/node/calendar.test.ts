@@ -1,6 +1,6 @@
+import { isBusinessDay, jstDate, jstDateTime, nextBusinessDay, nextJobTime, nextJobTimeFrom, nextMorning } from "@/calendar";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { isBusinessDay, jstDate, jstDateTime, nextBusinessDay, nextJobTime, nextJobTimeFrom, nextMorning } from "../../src/calendar";
 
 describe("日本時間の日付", () => {
   it("UTC 14:59 はまだ同じ日、15:00 で翌日になる", () => {

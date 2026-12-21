@@ -1,15 +1,15 @@
+import { eveningMessage } from "@/slack/blocks/evening";
+import { voteModal, woodModal } from "@/slack/blocks/modals";
+import { morningMessage } from "@/slack/blocks/morning";
+import { gameResultMessage, voteResultMessage } from "@/slack/blocks/result";
+import { fishText, joinedText, waterText, woodText } from "@/slack/blocks/thread";
+import { decodeDayRef } from "@/slack/ids";
+import { EPHEMERAL, san } from "@/slack/messages";
+import type { Block, Message } from "@/slack/port";
+import { eveningView, gameResultView, morningView, voteResultView } from "@/slack/views";
 import * as fc from "fast-check";
 import type { Button } from "slack-edge";
 import { describe, expect, it } from "vitest";
-import { eveningMessage } from "../../../src/slack/blocks/evening";
-import { voteModal, woodModal } from "../../../src/slack/blocks/modals";
-import { morningMessage } from "../../../src/slack/blocks/morning";
-import { gameResultMessage, voteResultMessage } from "../../../src/slack/blocks/result";
-import { fishText, joinedText, waterText, woodText } from "../../../src/slack/blocks/thread";
-import { decodeDayRef } from "../../../src/slack/ids";
-import { EPHEMERAL, san } from "../../../src/slack/messages";
-import type { Block, Message } from "../../../src/slack/port";
-import { eveningView, gameResultView, morningView, voteResultView } from "../../../src/slack/views";
 import { action, dayRow, game, player, records, weather } from "./fixtures";
 
 /** 投稿のテキスト部分をつなげる（表示の確認用）。 */

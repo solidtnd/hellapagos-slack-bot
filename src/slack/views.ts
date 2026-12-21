@@ -3,7 +3,7 @@
  * 夕方の投稿などを、いつ作り直しても同じ内容になるように、DB から読める情報だけを使う。
  */
 
-import type { Day, GameRecords, Player, VoteRecord } from "../db/repository";
+import type { Day, GameRecords, Player, VoteRecord } from "@/db/repository";
 import {
   currentStock,
   eligibleVoters,
@@ -13,8 +13,8 @@ import {
   stockBeforeConsumption,
   survivorsOnDay,
   validVotes,
-} from "../game/records";
-import { tallyVotes } from "../game/vote";
+} from "@/game/records";
+import { tallyVotes } from "@/game/vote";
 import type { EveningResult, EveningView } from "./blocks/evening";
 import type { MorningView } from "./blocks/morning";
 import type { GameResultView, VoteResultView } from "./blocks/result";

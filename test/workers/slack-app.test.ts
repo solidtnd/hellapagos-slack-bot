@@ -1,7 +1,7 @@
+import { runEvening } from "@/jobs/evening";
+import { runMorning } from "@/jobs/morning";
+import { ACTION_IDS, encodeDayRef, INPUT_IDS, MODAL_IDS } from "@/slack/ids";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { runEvening } from "../../src/jobs/evening";
-import { runMorning } from "../../src/jobs/morning";
-import { ACTION_IDS, encodeDayRef, INPUT_IDS, MODAL_IDS } from "../../src/slack/ids";
 import { newRepo, resetDb, seedGame, weatherOf } from "./helpers/db";
 import { act, idle } from "./helpers/game";
 import { makeDeps, RecordingSlack } from "./helpers/slack";

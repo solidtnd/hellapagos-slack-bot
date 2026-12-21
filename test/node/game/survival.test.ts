@@ -1,7 +1,7 @@
+import { consume } from "@/game/state";
+import { canEscape, evaluateEvening, hurricaneCapacity } from "@/game/survival";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { consume } from "../../../src/game/state";
-import { canEscape, evaluateEvening, hurricaneCapacity } from "../../../src/game/survival";
 import { stock, survivors } from "./arbitraries";
 
 describe("嵐で乗れる人数", () => {

@@ -1,8 +1,8 @@
+import { WOOD_PER_SEAT } from "@/game/constants";
+import type { Stock } from "@/game/state";
+import { ICON, san } from "@/slack/messages";
+import type { ButtonElement } from "@/slack/port";
 import type { ContextBlock, DividerBlock, HeaderBlock, MrkdwnTextField, PlainTextField, SectionBlock } from "slack-edge";
-import { WOOD_PER_SEAT } from "../../game/constants";
-import type { Stock } from "../../game/state";
-import { ICON, san } from "../messages";
-import type { ButtonElement } from "../port";
 
 export function mrkdwn(text: string): MrkdwnTextField {
   return { type: "mrkdwn", text };

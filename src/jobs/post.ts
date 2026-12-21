@@ -3,12 +3,12 @@
  * 投稿に失敗しても状態はずれない。次に実行したときに、まだ投稿していないものから投稿し直す。
  */
 
-import type { Day, Game, GameRecords, VoteRecord } from "../db/repository";
-import type { Deps } from "../deps";
-import { eveningMessage } from "../slack/blocks/evening";
-import { morningMessage } from "../slack/blocks/morning";
-import { gameResultMessage, voteResultMessage } from "../slack/blocks/result";
-import { eveningView, gameResultView, morningView, voteResultView } from "../slack/views";
+import type { Day, Game, GameRecords, VoteRecord } from "@/db/repository";
+import type { Deps } from "@/deps";
+import { eveningMessage } from "@/slack/blocks/evening";
+import { morningMessage } from "@/slack/blocks/morning";
+import { gameResultMessage, voteResultMessage } from "@/slack/blocks/result";
+import { eveningView, gameResultView, morningView, voteResultView } from "@/slack/views";
 
 /**
  * 投稿が、定時処理の予定時刻より前に出ていたか。Slack の ts は投稿した時刻（UNIX 秒.連番）。

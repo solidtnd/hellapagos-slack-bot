@@ -1,10 +1,10 @@
+import { chooseAutoAction, collectWater, fish, gatherWood } from "@/game/actions";
+import { ACTION_KINDS, type ActionKind, type WoodExtra } from "@/game/constants";
+import type { Rng } from "@/game/random";
+import type { Stock } from "@/game/state";
+import type { Weather } from "@/game/weather";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { chooseAutoAction, collectWater, fish, gatherWood } from "../../../src/game/actions";
-import { ACTION_KINDS, type ActionKind, type WoodExtra } from "../../../src/game/constants";
-import type { Rng } from "../../../src/game/random";
-import type { Stock } from "../../../src/game/state";
-import type { Weather } from "../../../src/game/weather";
 import { stock, survivors, weather } from "./arbitraries";
 
 /** 常に value を返し、渡された上限を記録する Rng。 */

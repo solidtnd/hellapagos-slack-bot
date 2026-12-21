@@ -1,9 +1,9 @@
+import type { AppEnv } from "@/env";
+import worker from "@/index";
+import { ACTION_IDS } from "@/slack/ids";
 import { createExecutionContext } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import type { AppEnv } from "../../src/env";
-import worker from "../../src/index";
-import { ACTION_IDS } from "../../src/slack/ids";
 import { resetDb } from "./helpers/db";
 
 beforeEach(resetDb);

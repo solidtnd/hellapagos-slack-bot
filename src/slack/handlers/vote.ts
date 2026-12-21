@@ -2,13 +2,13 @@
  * 投票ボタンと投票のモーダル。Slack のライブラリには依存せず、素のデータを受け取る。
  */
 
-import type { Day, Game, Player } from "../../db/repository";
-import type { Deps } from "../../deps";
-import { isBittenOn } from "../../game/records";
-import { eveningMessage } from "../blocks/evening";
-import { voteModal } from "../blocks/modals";
-import { EPHEMERAL } from "../messages";
-import { eveningView } from "../views";
+import type { Day, Game, Player } from "@/db/repository";
+import type { Deps } from "@/deps";
+import { isBittenOn } from "@/game/records";
+import { eveningMessage } from "@/slack/blocks/evening";
+import { voteModal } from "@/slack/blocks/modals";
+import { EPHEMERAL } from "@/slack/messages";
+import { eveningView } from "@/slack/views";
 import { currentDayOf, tell } from "./common";
 
 export type VoteButtonInput = { userId: string; value: string; triggerId: string };

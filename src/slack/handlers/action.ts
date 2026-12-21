@@ -2,17 +2,17 @@
  * アクションボタンと伐採のモーダル。Slack のライブラリには依存せず、素のデータを受け取る。
  */
 
-import type { Day, Game, NewAction, Player } from "../../db/repository";
-import type { Deps } from "../../deps";
-import { rollAction } from "../../game/actions";
-import { LAST_JOIN_DAY, MAX_WOOD_EXTRA, SUPPLY_PER_PLAYER, type ActionKind, type WoodExtra } from "../../game/constants";
-import { isSickOn } from "../../game/records";
-import { woodModal } from "../blocks/modals";
-import { morningMessage } from "../blocks/morning";
-import { fishText, joinedText, waterText, woodText } from "../blocks/thread";
-import { ACTION_IDS } from "../ids";
-import { EPHEMERAL } from "../messages";
-import { morningView } from "../views";
+import type { Day, Game, NewAction, Player } from "@/db/repository";
+import type { Deps } from "@/deps";
+import { rollAction } from "@/game/actions";
+import { LAST_JOIN_DAY, MAX_WOOD_EXTRA, SUPPLY_PER_PLAYER, type ActionKind, type WoodExtra } from "@/game/constants";
+import { isSickOn } from "@/game/records";
+import { woodModal } from "@/slack/blocks/modals";
+import { morningMessage } from "@/slack/blocks/morning";
+import { fishText, joinedText, waterText, woodText } from "@/slack/blocks/thread";
+import { ACTION_IDS } from "@/slack/ids";
+import { EPHEMERAL } from "@/slack/messages";
+import { morningView } from "@/slack/views";
 import { currentDayOf, tell } from "./common";
 
 export type ActionButtonInput = { userId: string; actionId: string; value: string; triggerId: string };

@@ -1,8 +1,8 @@
+import { FIRST_HURRICANE_DAY, GAME_DAYS } from "@/game/constants";
+import { cryptoRng } from "@/game/random";
+import { createWeatherSequence, type Weather } from "@/game/weather";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { FIRST_HURRICANE_DAY, GAME_DAYS } from "../../../src/game/constants";
-import { cryptoRng } from "../../../src/game/random";
-import { createWeatherSequence, type Weather } from "../../../src/game/weather";
 import { seededRng, seeds } from "./arbitraries";
 
 function checkSequence(days: Weather[]) {

@@ -1,7 +1,7 @@
-import { MAX_WOOD_EXTRA } from "../../game/constants";
-import { encodeDayRef, INPUT_IDS, MODAL_IDS, type DayRef } from "../ids";
-import { MORNING_TIME, woodChoiceLabel } from "../messages";
-import type { ModalView, OptionObject } from "../port";
+import { MAX_WOOD_EXTRA } from "@/game/constants";
+import { encodeDayRef, INPUT_IDS, MODAL_IDS, type DayRef } from "@/slack/ids";
+import { MORNING_TIME, woodChoiceLabel } from "@/slack/messages";
+import type { ModalView, OptionObject } from "@/slack/port";
 import { context, plain } from "./parts";
 
 /** 伐採のモーダル。追加の本数を 0〜5 から選ぶ。 */

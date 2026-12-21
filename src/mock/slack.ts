@@ -1,4 +1,4 @@
-import type { Message, ModalView, SlackPort } from "../slack/port";
+import type { Message, ModalView, SlackPort } from "@/slack/port";
 import { mockUserName } from "./users";
 
 /** モックの trigger_id。誰がモーダルを開いたかを中に持たせる。 */

@@ -2,15 +2,15 @@
  * 朝の処理（9:00）。「状態を進める」と「投稿する」の2段階に分ける。
  */
 
-import { isBusinessDay, jstDate } from "../calendar";
-import type { Day, Game } from "../db/repository";
-import type { Deps } from "../deps";
-import { GAME_DAYS } from "../game/constants";
-import { stockBeforeConsumption, validVotes } from "../game/records";
-import { consume } from "../game/state";
-import { canEscape } from "../game/survival";
-import { tallyVotes } from "../game/vote";
-import { createWeatherSequence } from "../game/weather";
+import { isBusinessDay, jstDate } from "@/calendar";
+import type { Day, Game } from "@/db/repository";
+import type { Deps } from "@/deps";
+import { GAME_DAYS } from "@/game/constants";
+import { stockBeforeConsumption, validVotes } from "@/game/records";
+import { consume } from "@/game/state";
+import { canEscape } from "@/game/survival";
+import { tallyVotes } from "@/game/vote";
+import { createWeatherSequence } from "@/game/weather";
 import { postPending, postedBefore } from "./post";
 import { runOnce, type JobReport } from "./run";
 

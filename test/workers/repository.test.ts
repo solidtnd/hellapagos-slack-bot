@@ -1,8 +1,8 @@
+import { isAlreadyDoneError } from "@/db/repository";
+import type { WoodExtra } from "@/game/constants";
+import { deriveStock } from "@/game/state";
 import * as fc from "fast-check";
 import { beforeEach, describe, expect, it } from "vitest";
-import { isAlreadyDoneError } from "../../src/db/repository";
-import type { WoodExtra } from "../../src/game/constants";
-import { deriveStock } from "../../src/game/state";
 import { newAction, newRepo, resetDb, seedGame, weatherOf } from "./helpers/db";
 
 beforeEach(resetDb);

@@ -1,7 +1,7 @@
-import type { Day, Game } from "../../db/repository";
-import type { Deps } from "../../deps";
-import { decodeDayRef } from "../ids";
-import { EPHEMERAL } from "../messages";
+import type { Day, Game } from "@/db/repository";
+import type { Deps } from "@/deps";
+import { decodeDayRef } from "@/slack/ids";
+import { EPHEMERAL } from "@/slack/messages";
 
 /** 本人だけに見えるメッセージを送る。 */
 export async function tell(deps: Deps, userId: string, text: string): Promise<void> {

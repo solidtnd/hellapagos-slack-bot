@@ -3,14 +3,14 @@
  * 対象は、アクティブなゲームの current_day の日（今日の日付かどうかは問わない）。
  */
 
-import { isBusinessDay, jstDate } from "../calendar";
-import type { Day, Game, NewAction } from "../db/repository";
-import type { Deps } from "../deps";
-import { chooseAutoAction, rollAction } from "../game/actions";
-import { LAST_JOIN_DAY } from "../game/constants";
-import { isSickOn, toDelta } from "../game/records";
-import { consume, deriveStock } from "../game/state";
-import { canEscape, evaluateEvening } from "../game/survival";
+import { isBusinessDay, jstDate } from "@/calendar";
+import type { Day, Game, NewAction } from "@/db/repository";
+import type { Deps } from "@/deps";
+import { chooseAutoAction, rollAction } from "@/game/actions";
+import { LAST_JOIN_DAY } from "@/game/constants";
+import { isSickOn, toDelta } from "@/game/records";
+import { consume, deriveStock } from "@/game/state";
+import { canEscape, evaluateEvening } from "@/game/survival";
 import { postPending, postedBefore } from "./post";
 import { runOnce, type JobReport } from "./run";
 
