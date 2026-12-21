@@ -4,3 +4,4 @@ node_modules/
 .wrangler/
 .cloudflare/
 .dev.vars
+e2e/

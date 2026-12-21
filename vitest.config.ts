@@ -21,7 +21,7 @@ export default defineConfig({
         },
       },
       {
-        // D1、定時処理、ハンドラー、エントリ、モック: workerd とローカルの D1 で動かす。
+        // D1、定時処理、ハンドラー、エントリ: workerd とローカルの D1 で動かす。
         resolve: { tsconfigPaths: true },
         plugins: [
           cloudflareTest({
