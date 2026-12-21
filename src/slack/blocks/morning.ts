@@ -29,10 +29,13 @@ function sinceMorning(now: number, morning: number, unit = ""): string {
   return `朝から${diff > 0 ? "+" : ""}${diff}${unit}`;
 }
 
-/** 括弧に入れる。空なら括弧も付けない。 */
+/**
+ * 括弧に入れる。空なら括弧も付けない。
+ * 前に空白を入れる。太字の閉じる * の直後が全角の括弧だと、Slack が太字と認識せず * がそのまま見えるため。
+ */
 function paren(...notes: string[]): string {
   const text = notes.filter((n) => n !== "").join("、");
-  return text === "" ? "" : `（${text}）`;
+  return text === "" ? "" : ` （${text}）`;
 }
 
 function stockFields(view: MorningView): Block {

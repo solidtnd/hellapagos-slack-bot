@@ -51,8 +51,8 @@ describe("アクションボタン", () => {
     const update = slack.updates.at(-1)!;
     expect(update.ts).toBe(morningTs);
     const texts = JSON.stringify(update.blocks);
-    expect(texts).toContain("🍖 食料 *4*（朝から+4）");
-    expect(texts).toContain("💧 水 *2*（朝から+2）");
+    expect(texts).toContain("🍖 食料 *4* （朝から+4）");
+    expect(texts).toContain("💧 水 *2* （朝から+2）");
     expect(update.blocks?.some((b) => b.type === "actions")).toBe(true);
   });
 

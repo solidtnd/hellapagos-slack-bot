@@ -89,8 +89,8 @@ describe("朝の投稿", () => {
     });
     // 朝は1人分の持ち込み（食料2、水2）、今は2人分（食料3、水4）と釣りの 3
     const text = textOf(morningMessage(morningView(r, 2, true)));
-    expect(text).toContain("🍖 食料 *6*（朝から+4）");
-    expect(text).toContain("💧 水 *4*（朝から+2）");
+    expect(text).toContain("🍖 食料 *6* （朝から+4）");
+    expect(text).toContain("💧 水 *4* （朝から+2）");
     expect(text).toContain("👥 生存者 *2人*");
   });
 
@@ -100,7 +100,7 @@ describe("朝の投稿", () => {
       players: [player("U1", "A")],
       actions: [action("U1", 1, { kind: "wood", foodDelta: 0, woodDelta: 4 }), action("U1", 2, { kind: "wood", foodDelta: 0, woodDelta: 5 })],
     });
-    expect(textOf(morningMessage(morningView(r, 2, true)))).toContain("🛶 いかだ *1席*（🪵 3/6、朝から+5本）");
+    expect(textOf(morningMessage(morningView(r, 2, true)))).toContain("🛶 いかだ *1席* （🪵 3/6、朝から+5本）");
   });
 
   it("その日の代行は在庫に含めない（前の日までの代行は含める）", () => {
@@ -114,7 +114,7 @@ describe("朝の投稿", () => {
       ],
     });
     // 持ち込みの食料3、1日目の代行の 3、2日目の U1 の 1。2日目の代行の 2 は含めない
-    expect(textOf(morningMessage(morningView(r, 2, false)))).toContain("🍖 食料 *7*（朝から+1）");
+    expect(textOf(morningMessage(morningView(r, 2, false)))).toContain("🍖 食料 *7* （朝から+1）");
   });
 
     it("朝から変わっていない数には、朝の数を添えない", () => {
