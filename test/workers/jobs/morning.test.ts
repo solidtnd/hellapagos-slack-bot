@@ -38,36 +38,43 @@ describe("朝の処理", () => {
     expect(slack.channelTexts()).toHaveLength(1);
   });
 
-  it("不足の投票: 翌朝、脱落者が決まり、残った人数で消費し、2日目が作られる。夕方の投稿から投票ボタンが外れる", async () => {
+  it("不足の投票: 翌朝、脱落者が決まり、残った人数で消費し、次の日が作られる。夕方の投稿から投票ボタンが外れる", async () => {
     const repo = newRepo();
     const slack = new RecordingSlack();
-    // 1日目は快晴（水0）。3人の在庫は食料5、水6。1日目の夕方に3ずつ消費して、食料2、水3。
-    const gameId = await seedGame(repo, "2026-12-14", weatherOf({ 1: { water: 0, hurricane: false }, 2: { water: 0, hurricane: false } }));
+    // 持ち込みは1人につき食料2、水2なので、途中で参加した人がいないと、一部の人だけが足りない日は来ない。
+    // 1日目: U1、U2 の持ち込み 4 に釣りと水汲みで1ずつ足し、2人分を消費して、食料3、水3。
+    // 2日目: U3 が参加して 5 になり、3人分を消費して、食料2、水2。
+    // 3日目: 誰も増やさないので、食料2、水2 < 3人。
+    const gameId = await seedGame(repo, "2026-12-14", weatherOf({ 1: { water: 1, hurricane: false }, 2: { water: 0, hurricane: false }, 3: { water: 0, hurricane: false } }));
     await runMorning(makeDeps("2026-12-14", 9, undefined, slack));
-    for (const u of ["U1", "U2", "U3"]) await act(repo, gameId, 1, u, idle);
+    await act(repo, gameId, 1, "U1", { kind: "fish", foodDelta: 1, waterDelta: 0, woodDelta: 0 });
+    await act(repo, gameId, 1, "U2", { kind: "water", foodDelta: 0, waterDelta: 1, woodDelta: 0 });
     await runEvening(makeDeps("2026-12-14", 17, undefined, slack));
     await runMorning(makeDeps("2026-12-15", 9, undefined, slack));
     for (const u of ["U1", "U2", "U3"]) await act(repo, gameId, 2, u, idle);
     await runEvening(makeDeps("2026-12-15", 17, undefined, slack));
+    await runMorning(makeDeps("2026-12-16", 9, undefined, slack));
+    for (const u of ["U1", "U2", "U3"]) await act(repo, gameId, 3, u, idle);
+    await runEvening(makeDeps("2026-12-16", 17, undefined, slack));
 
-    // 食料2 < 3人 なので、1人を投票で脱落させる
-    expect(await repo.getDay(gameId, 2)).toMatchObject({ phase: "vote", voteKind: "shortage", eliminateCount: 1 });
+    expect(await repo.getDay(gameId, 3)).toMatchObject({ phase: "vote", voteKind: "shortage", eliminateCount: 1 });
     const evening = slack.posts.at(-1)!;
     expect(evening.blocks?.some((b) => b.type === "actions")).toBe(true);
 
-    await repo.upsertVote(gameId, 2, "U1", "U2", "t");
-    await repo.upsertVote(gameId, 2, "U3", "U2", "t");
-    await runMorning(makeDeps("2026-12-16", 9, undefined, slack));
+    await repo.upsertVote(gameId, 3, "U1", "U2", "t");
+    await repo.upsertVote(gameId, 3, "U3", "U2", "t");
+    await runMorning(makeDeps("2026-12-17", 9, undefined, slack));
 
     expect((await repo.getPlayer(gameId, "U2"))?.status).toBe("eliminated");
-    expect((await repo.getPlayer(gameId, "U2"))?.eliminatedDay).toBe(2);
+    expect((await repo.getPlayer(gameId, "U2"))?.eliminatedDay).toBe(3);
     const records = await repo.loadRecords(gameId);
     expect(records?.consumptions).toEqual([
-      { day: 1, survivors: 3 },
-      { day: 2, survivors: 2 },
+      { day: 1, survivors: 2 },
+      { day: 2, survivors: 3 },
+      { day: 3, survivors: 2 },
     ]);
-    expect(await repo.getDay(gameId, 3)).toMatchObject({ date: "2026-12-16", phase: "action" });
-    expect(slack.channelTexts().slice(-2)).toEqual([`🏝 ヘルパゴス 第${gameId}ゲーム ─ 2日目の投票の結果`, `🏝 ヘルパゴス 第${gameId}ゲーム ─ 3日目の朝`]);
+    expect(await repo.getDay(gameId, 4)).toMatchObject({ date: "2026-12-17", phase: "action" });
+    expect(slack.channelTexts().slice(-2)).toEqual([`🏝 ヘルパゴス 第${gameId}ゲーム ─ 3日目の投票の結果`, `🏝 ヘルパゴス 第${gameId}ゲーム ─ 4日目の朝`]);
 
     // 集計後に、夕方の投稿が投票ボタンのない形に書き換えられる
     const updated = slack.updates.find((u) => u.ts === evening.ts);

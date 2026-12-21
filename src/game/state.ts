@@ -1,11 +1,11 @@
-import { WOOD_PER_SEAT } from "./constants";
+import { SUPPLY_PER_PLAYER, WOOD_PER_SEAT } from "./constants";
 
 export type Stock = { food: number; water: number; wood: number; rafts: number; woodProgress: number };
 export type ActionDelta = { food: number; water: number; wood: number };
 
-/** n 人の住人が持ち込む物資: 食料 = round(5n/3)、水 = 2n。 */
+/** n 人の住人が持ち込む物資の合計。 */
 export function startingSupply(n: number): { food: number; water: number } {
-  return { food: Math.round((n * 5) / 3), water: 2 * n };
+  return { food: n * SUPPLY_PER_PLAYER.food, water: n * SUPPLY_PER_PLAYER.water };
 }
 
 function withWood(food: number, water: number, wood: number): Stock {

@@ -8,10 +8,8 @@ describe("持ち込み物資", () => {
   it.each([
     [0, 0, 0],
     [1, 2, 2],
-    [3, 5, 6],
-    [10, 17, 20],
-    [20, 33, 40],
-    [30, 50, 60],
+    [3, 6, 6],
+    [30, 60, 60],
   ])("n=%i なら食料 %i、水 %i", (n, food, water) => {
     expect(startingSupply(n)).toEqual({ food, water });
   });

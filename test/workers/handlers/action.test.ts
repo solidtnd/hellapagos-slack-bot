@@ -68,11 +68,11 @@ describe("アクションボタン", () => {
     expect(slack.updates.at(-1)!.blocks?.some((b) => b.type === "actions")).toBe(false);
   });
 
-  it("2人目の参加で増える物資は、n=2 と n=1 の差（食料1、水2）", async () => {
+  it("2人目の参加でも、持ち込む物資は1人目と同じ（食料2、水2）", async () => {
     const { slack, gameId } = await startGame();
     await handleActionButton(makeDeps(DATES[0]!, 10, rngOf([0]), slack), press(gameId, 1, "fish", "U1"));
     await handleActionButton(makeDeps(DATES[0]!, 10, rngOf([0]), slack), press(gameId, 1, "water", "U2"));
-    expect(slack.posts.map((p) => p.text)).toContain("🌊 name-U2さんが島に流れ着いた！（🐟+1 💧+2）");
+    expect(slack.posts.map((p) => p.text)).toContain("🌊 name-U2さんが島に流れ着いた！（🐟+2 💧+2）");
   });
 
   it("同じ日の2回目のボタン: 本人に「行動済み」と伝え、在庫は変わらない", async () => {

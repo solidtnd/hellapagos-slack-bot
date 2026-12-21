@@ -42,7 +42,7 @@ const fiveDayRecords = () =>
       player("U4", "X", { status: "eliminated", eliminatedDay: 3 }),
       player("U5", "Y", { status: "eliminated", eliminatedDay: 2 }),
     ],
-    actions: [action("U1", 1, { foodDelta: 3 }), action("U2", 2, { kind: "wood", foodDelta: 0, woodDelta: 13 })],
+    actions: [action("U1", 1, { foodDelta: 1 }), action("U2", 2, { kind: "wood", foodDelta: 0, woodDelta: 13 })],
     consumptions: [
       { day: 1, survivors: 5 },
       { day: 2, survivors: 5 },
@@ -87,9 +87,9 @@ describe("朝の投稿", () => {
       players: [player("U1", "A"), player("U2", "B", { joinedDay: 2 })],
       actions: [action("U1", 2, { foodDelta: 3 })],
     });
-    // 朝は1人分の持ち込み（食料2、水2）、今は2人分（食料3、水4）と釣りの 3
+    // 朝は1人分の持ち込み（食料2、水2）、今は2人分（食料4、水4）と釣りの 3
     const text = textOf(morningMessage(morningView(r, 2, true)));
-    expect(text).toContain("🐟 食料 *6* （朝から+4）");
+    expect(text).toContain("🐟 食料 *7* （朝から+5）");
     expect(text).toContain("💧 水 *4* （朝から+2）");
     expect(text).toContain("👥 生存者 *2人*");
   });
@@ -113,8 +113,8 @@ describe("朝の投稿", () => {
         action("U2", 2, { isAuto: true, foodDelta: 2 }),
       ],
     });
-    // 持ち込みの食料3、1日目の代行の 3、2日目の U1 の 1。2日目の代行の 2 は含めない
-    expect(textOf(morningMessage(morningView(r, 2, false)))).toContain("🐟 食料 *7* （朝から+1）");
+    // 持ち込みの食料4、1日目の代行の 3、2日目の U1 の 1。2日目の代行の 2 は含めない
+    expect(textOf(morningMessage(morningView(r, 2, false)))).toContain("🐟 食料 *8* （朝から+1）");
   });
 
     it("朝から変わっていない数には、朝の数を添えない", () => {

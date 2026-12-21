@@ -5,8 +5,7 @@
 import type { Day, Game, NewAction, Player } from "../../db/repository";
 import type { Deps } from "../../deps";
 import { rollAction } from "../../game/actions";
-import { LAST_JOIN_DAY, MAX_WOOD_EXTRA, type ActionKind, type WoodExtra } from "../../game/constants";
-import { startingSupply } from "../../game/state";
+import { LAST_JOIN_DAY, MAX_WOOD_EXTRA, SUPPLY_PER_PLAYER, type ActionKind, type WoodExtra } from "../../game/constants";
 import { woodModal } from "../blocks/modals";
 import { morningMessage } from "../blocks/morning";
 import { fishText, joinedText, waterText, woodText } from "../blocks/thread";
@@ -102,11 +101,7 @@ async function record(deps: Deps, game: Game, day: Day, player: Player | null, a
 
   const lines: string[] = [];
   if (result.joined) {
-    // 同時に参加した人がいても、batch の後に数えた人数から、その人の分の増え方を求める
-    const n = await deps.repo.countPlayers(game.id);
-    const now = startingSupply(n);
-    const before = startingSupply(n - 1);
-    lines.push(joinedText(name, now.food - before.food, now.water - before.water));
+    lines.push(joinedText(name, SUPPLY_PER_PLAYER.food, SUPPLY_PER_PLAYER.water));
   }
   if (action.kind === "fish") lines.push(fishText(name, action.foodDelta));
   else if (action.kind === "water") lines.push(waterText(name, action.waterDelta));

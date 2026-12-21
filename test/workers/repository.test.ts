@@ -111,7 +111,7 @@ describe("アクションの batch", () => {
     const records = await repo.loadRecords(gameId);
     expect(records?.players).toHaveLength(2);
     const stock = deriveStock(records!.players.length, records!.actions.map((a) => ({ food: a.foodDelta, water: a.waterDelta, wood: a.woodDelta })), []);
-    expect({ food: stock.food, water: stock.water }).toEqual({ food: 3, water: 4 });
+    expect({ food: stock.food, water: stock.water }).toEqual({ food: 4, water: 4 });
   });
 });
 
