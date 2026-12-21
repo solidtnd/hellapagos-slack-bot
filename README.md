@@ -73,5 +73,6 @@ bot はチャンネルに招待しないと投稿できません（`/invite @hel
 ```sh
 npm test            # Node のテストと、workerd とローカルの D1 を使うテスト
 npm run typecheck   # cf workers types で型を作ってから tsc --noEmit
+npm run lint        # ESLint（typescript-eslint の推奨と、アロー関数、@/ の import などの取り決め）
 npm run format      # Prettier で整形する（import の並べ替えと、使っていない import の削除も含む）
 ```

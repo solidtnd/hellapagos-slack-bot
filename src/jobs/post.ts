@@ -73,7 +73,7 @@ const postGame = async (deps: Deps, game: Game): Promise<void> => {
   }
 
   const current = days.find((d) => d.day === game.currentDay);
-  if (game.status === "active" && current && current.phase === "action" && current.morningTs === null) {
+  if (game.status === "active" && current?.phase === "action" && current.morningTs === null) {
     const { ts } = await slack.postMessage({ channel: channelId, ...morningMessage(morningView(await load(), current.day, true)) });
     await repo.setMorningTs(game.id, current.day, ts);
   }

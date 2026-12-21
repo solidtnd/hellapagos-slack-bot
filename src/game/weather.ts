@@ -1,7 +1,10 @@
 import { FIRST_HURRICANE_DAY, GAME_DAYS } from "./constants";
 import type { Rng } from "./random";
 
-export type Weather = { water: 0 | 1 | 2 | 3; hurricane: boolean };
+export interface Weather {
+  water: 0 | 1 | 2 | 3;
+  hurricane: boolean;
+}
 
 /** 嵐でない11日分。水 0/1/2/3 が 3/3/3/2 日。 */
 const CALM_DAYS: readonly Weather["water"][] = [0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3];

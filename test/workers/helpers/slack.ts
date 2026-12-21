@@ -19,28 +19,31 @@ export class RecordingSlack implements SlackPort {
   now = new Date(0);
   private seq = 0;
 
-  async postMessage(args: { channel: string; threadTs?: string } & Message): Promise<{ ts: string }> {
-    if (this.fail(args)) throw new Error("投稿に失敗（テスト）");
+  postMessage(args: { channel: string; threadTs?: string } & Message): Promise<{ ts: string }> {
+    if (this.fail(args)) return Promise.reject(new Error("投稿に失敗（テスト）"));
     // 本物の Slack と同じく、整数部を投稿した時刻（UNIX 秒）にする
     const ts = `${Math.floor(this.now.getTime() / 1000)}.${String(++this.seq).padStart(6, "0")}`;
     this.posts.push({ ts, ...args });
-    return { ts };
+    return Promise.resolve({ ts });
   }
 
-  async update(args: { channel: string; ts: string } & Message): Promise<void> {
+  update(args: { channel: string; ts: string } & Message): Promise<void> {
     this.updates.push(args);
+    return Promise.resolve();
   }
 
-  async postEphemeral(args: { channel: string; user: string } & Message): Promise<void> {
+  postEphemeral(args: { channel: string; user: string } & Message): Promise<void> {
     this.ephemerals.push(args);
+    return Promise.resolve();
   }
 
-  async openModal(args: { triggerId: string; view: ModalView }): Promise<void> {
+  openModal(args: { triggerId: string; view: ModalView }): Promise<void> {
     this.modals.push(args);
+    return Promise.resolve();
   }
 
-  async getUserName(userId: string): Promise<string> {
-    return this.names.get(userId) ?? `name-${userId}`;
+  getUserName(userId: string): Promise<string> {
+    return Promise.resolve(this.names.get(userId) ?? `name-${userId}`);
   }
 
   /** チャンネルへの投稿（スレッドを除く）のテキスト。 */

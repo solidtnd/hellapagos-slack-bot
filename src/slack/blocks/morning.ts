@@ -7,7 +7,7 @@ import { ACTION_LABEL, EVENING_TIME, ICON, san, weatherLabel } from "@/slack/mes
 import type { Block, Message } from "@/slack/port";
 import { button, context, divider, eliminatedNames, fields, header, postTitle, section } from "./parts";
 
-export type MorningView = {
+export interface MorningView {
   gameId: number;
   day: number;
   weather: Weather;
@@ -20,7 +20,7 @@ export type MorningView = {
   eliminated: { name: string; day: number }[];
   /** false なら受付終了の形（ボタンなし）。17:00 に書き換える。 */
   open: boolean;
-};
+}
 
 /** 朝から増えた分。「朝から+4」。変わっていなければ空。 */
 const sinceMorning = (now: number, morning: number, unit = ""): string => {
@@ -48,6 +48,9 @@ const stockFields = (view: MorningView): Block => {
   ]);
 };
 
+/** 見通しと結果（✅ / ⚠️）の区切りの全角の空白。 */
+const GAP = "　";
+
 /** 夕方の見通し。生存者と在庫を比べた結果を出し、自分で計算しなくて済むようにする。 */
 const outlook = (view: MorningView): string => {
   const s = view.alive.length;
@@ -55,16 +58,17 @@ const outlook = (view: MorningView): string => {
   if (view.weather.hurricane) {
     const k = Math.min(hurricaneCapacity(stock), s);
     const mark = k >= s ? "✅ 全員が乗れる" : `⚠️ ${s - k}人が乗れない`;
-    return `*夕方の出航:* 乗れるのは ${k} / ${s}人　${mark}`;
+    return `*夕方の出航:* 乗れるのは ${k} / ${s}人${GAP}${mark}`;
   }
   const short = [
     ...(stock.food < s ? [`${ICON.food}あと ${s - stock.food}`] : []),
     ...(stock.water < s ? [`${ICON.water}あと ${s - stock.water}`] : []),
   ];
   const mark = short.length === 0 ? "✅ 足りている" : `⚠️ 足りない（${short.join("、")}）`;
-  return [`*夕方の消費:* ${ICON.food}-${s}・${ICON.water}-${s}　${mark}`, `*脱出に必要:* いかだの席 ${s}・食料 ${s * 2}・水 ${s * 2}`].join(
-    "\n",
-  );
+  return [
+    `*夕方の消費:* ${ICON.food}-${s}・${ICON.water}-${s}${GAP}${mark}`,
+    `*脱出に必要:* いかだの席 ${s}・食料 ${s * 2}・水 ${s * 2}`,
+  ].join("\n");
 };
 
 const rosterText = (view: MorningView): string => {

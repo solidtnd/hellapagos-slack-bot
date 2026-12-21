@@ -10,7 +10,7 @@ beforeEach(resetDb);
 
 const mockEnv: AppEnv = { ...env, MOCK: "1" };
 
-type State = {
+interface State {
   nowLabel: string;
   now: string;
   posts: {
@@ -22,14 +22,17 @@ type State = {
   }[];
   modal: { callback_id: string; private_metadata: string } | null;
   debug: { game: { id: number; currentDay: number; status: string }; players: { userId: string; status: string }[] } | null;
-};
+}
 
-type DummyResult = { done: number; skipped: { reason: string; count: number }[] };
+interface DummyResult {
+  done: number;
+  skipped: { reason: string; count: number }[];
+}
 
 const call = async <T = Record<string, unknown>>(path: string, body?: unknown): Promise<T> => {
   const init = body === undefined ? {} : { method: "POST", body: JSON.stringify(body), headers: { "content-type": "application/json" } };
   const res = await worker.fetch(new Request(`http://localhost/mock/api/${path}`, init), mockEnv, createExecutionContext());
-  const json = (await res.json()) as T & { error?: string };
+  const json = await res.json<T & { error?: string }>();
   if (!res.ok) throw new Error(json.error ?? `HTTP ${res.status}`);
   return json;
 };

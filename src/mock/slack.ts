@@ -59,8 +59,8 @@ export class MockSlack implements SlackPort {
       .run();
   }
 
-  async getUserName(userId: string): Promise<string> {
-    return mockUserName(userId);
+  getUserName(userId: string): Promise<string> {
+    return Promise.resolve(mockUserName(userId));
   }
 
   /** モーダルを閉じる（送信後、またはキャンセル）。 */

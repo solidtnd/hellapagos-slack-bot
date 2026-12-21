@@ -1,8 +1,11 @@
 import type { Rng } from "./random";
 
-export type Vote = { voter: string; target: string };
+export interface Vote {
+  voter: string;
+  target: string;
+}
 
-export type TallyResult = {
+export interface TallyResult {
   /** 脱落する住人。得票の多い順。 */
   eliminated: string[];
   /** 候補ごとの得票数。票のない候補は 0。 */
@@ -11,7 +14,7 @@ export type TallyResult = {
   tieBroken: boolean;
   /** 誰も投票しなかったとき true。 */
   noVotes: boolean;
-};
+}
 
 /**
  * 得票の多い順に N 人を選ぶ。票のない候補も得票0として含める。
@@ -34,7 +37,7 @@ export const tallyVotes = (candidates: readonly string[], votes: readonly Vote[]
 
   const boundaryCount = counts.get(ranked[slots - 1]!)!;
   const sure = ranked.filter((c) => counts.get(c)! > boundaryCount);
-  const tied = ranked.filter((c) => counts.get(c)! === boundaryCount);
+  const tied = ranked.filter((c) => counts.get(c) === boundaryCount);
   const remaining = slots - sure.length;
 
   if (tied.length === remaining) {

@@ -9,7 +9,7 @@ export type Phase = "action" | "closing" | "vote" | "tallying" | "closed";
 export type { PlayerStatus };
 export type JobStep = "evening" | "tally" | "advance";
 
-export type Game = {
+export interface Game {
   id: number;
   status: GameStatus;
   weather: Weather[];
@@ -18,9 +18,9 @@ export type Game = {
   startedOn: string;
   endedOn: string | null;
   resultTs: string | null;
-};
+}
 
-export type Day = {
+export interface Day {
   gameId: number;
   day: number;
   date: string;
@@ -30,9 +30,9 @@ export type Day = {
   morningTs: string | null;
   eveningTs: string | null;
   voteResultTs: string | null;
-};
+}
 
-export type Player = {
+export interface Player {
   gameId: number;
   userId: string;
   displayName: string;
@@ -40,9 +40,9 @@ export type Player = {
   status: PlayerStatus;
   eliminatedDay: number | null;
   bittenDays: number[];
-};
+}
 
-export type ActionRecord = {
+export interface ActionRecord {
   gameId: number;
   day: number;
   userId: string;
@@ -53,18 +53,24 @@ export type ActionRecord = {
   foodDelta: number;
   waterDelta: number;
   woodDelta: number;
-};
+}
 
-export type Consumption = { day: number; survivors: number };
-export type VoteRecord = { voterId: string; targetId: string };
+export interface Consumption {
+  day: number;
+  survivors: number;
+}
+export interface VoteRecord {
+  voterId: string;
+  targetId: string;
+}
 
 /** ゲームの判定に使う記録の一式。 */
-export type GameRecords = {
+export interface GameRecords {
   game: Game;
   players: Player[];
   actions: ActionRecord[];
   consumptions: Consumption[];
-};
+}
 
 /** 新しく書き込むアクション。 */
 export type NewAction = Omit<ActionRecord, "gameId" | "day"> & { createdAt: string };
@@ -139,7 +145,7 @@ const constraintColumns = (error: unknown): string | null => {
     messages.push(e.message);
     e = e.cause;
   }
-  const match = messages.join("\n").match(/(?:UNIQUE|PRIMARY KEY) constraint failed: ([^:\n]+)/);
+  const match = /(?:UNIQUE|PRIMARY KEY) constraint failed: ([^:\n]+)/.exec(messages.join("\n"));
   return match ? match[1]!.trim() : null;
 };
 

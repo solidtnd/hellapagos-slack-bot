@@ -6,7 +6,13 @@ import { ACTION_LABEL, ICON, MORNING_TIME, san } from "@/slack/messages";
 import type { Block, Message } from "@/slack/port";
 import { button, context, divider, header, postTitle, section, stockLine } from "./parts";
 
-export type AutoActionView = { name: string; kind: ActionKind; food: number; water: number; wood: number };
+export interface AutoActionView {
+  name: string;
+  kind: ActionKind;
+  food: number;
+  water: number;
+  wood: number;
+}
 
 export type EveningResult =
   /** まだ誰も登録しておらず、6日目より前。閉じるだけ。 */
@@ -22,12 +28,12 @@ export type EveningResult =
   | { type: "all_dead"; survivors: number; stock: Stock }
   | { type: "hurricane_lost"; survivors: number; stock: Stock };
 
-export type EveningView = {
+export interface EveningView {
   gameId: number;
   day: number;
   autoActions: AutoActionView[];
   result: EveningResult;
-};
+}
 
 const delta = (a: AutoActionView): string => {
   if (a.kind === "fish") return `${ICON.food}+${a.food}`;

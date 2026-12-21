@@ -3,14 +3,14 @@ import { ICON, MORNING_TIME, san } from "@/slack/messages";
 import type { Block, Message } from "@/slack/port";
 import { context, divider, eliminatedNames, header, names, postTitle, section } from "./parts";
 
-export type VoteResultView = {
+export interface VoteResultView {
   gameId: number;
   day: number;
   /** 票の入った人と脱落者。得票の多い順に並べる。 */
   rows: { name: string; count: number; eliminated: boolean }[];
   tieBroken: boolean;
   noVotes: boolean;
-};
+}
 
 /** 投票の結果。誰が誰に投票したかは出さない。 */
 export const voteResultMessage = (view: VoteResultView): Message => {
@@ -27,7 +27,7 @@ export const voteResultMessage = (view: VoteResultView): Message => {
   return { text: title, blocks };
 };
 
-export type GameResultView = {
+export interface GameResultView {
   gameId: number;
   outcome: GameOutcome;
   /** 最後の日（かかった日数）。 */
@@ -35,7 +35,7 @@ export type GameResultView = {
   rafts: number;
   escaped: string[];
   eliminated: { name: string; day: number }[];
-};
+}
 
 const OUTCOME_TEXT: Record<GameOutcome, string> = {
   escaped: `${ICON.raft} *脱出成功！* いかだで島を脱出した。`,

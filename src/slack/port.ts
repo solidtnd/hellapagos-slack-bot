@@ -13,7 +13,10 @@ export type { AnyMessageBlock as Block, Button as ButtonElement, PlainTextOption
 export type ModalView = SlackModalView & { callback_id: string; private_metadata: string };
 
 /** 投稿の本文。text は通知とブロックを表示できない環境のための代わりの文。 */
-export type Message = { text: string; blocks?: AnyMessageBlock[] };
+export interface Message {
+  text: string;
+  blocks?: AnyMessageBlock[];
+}
 
 export interface SlackPort {
   /** チャンネルに投稿する。threadTs を渡すとスレッドに書き込む。投稿の ts を返す。 */

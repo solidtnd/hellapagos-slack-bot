@@ -66,7 +66,7 @@ const state = async (env: AppEnv, now: Date, userId: string): Promise<Json> => {
     text: p.text,
     ephemeral: p.user_id !== null,
     edited: p.edited === 1,
-    blocks: p.blocks ? JSON.parse(p.blocks as string) : null,
+    blocks: p.blocks ? (JSON.parse(p.blocks as string) as unknown) : null,
   });
   const top = posts.results.filter((p) => !p.thread_ts).map((p) => ({ ...parse(p), replies: [] as unknown[] }));
   for (const p of posts.results.filter((p) => p.thread_ts)) top.find((t) => t.ts === p.thread_ts)?.replies.push(parse(p));

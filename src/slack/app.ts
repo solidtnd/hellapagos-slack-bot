@@ -14,7 +14,7 @@ import { handleVoteButton, handleVoteSubmit } from "./handlers/vote";
 import { ACTION_IDS, INPUT_IDS, MODAL_IDS } from "./ids";
 import { WebApiSlack } from "./web-api";
 
-const noop = async () => {};
+const noop = () => Promise.resolve();
 
 export const handleSlackRequest = (request: Request, env: AppEnv, ctx: ExecutionContext): Promise<Response> => {
   const deps = () => createDeps(env, systemClock, new WebApiSlack(env.SLACK_BOT_TOKEN));
@@ -23,7 +23,7 @@ export const handleSlackRequest = (request: Request, env: AppEnv, ctx: Execution
     // slack-edge は env に SLACK_APP_TOKEN があると Socket Mode になり、署名の検証をやめる。HTTP で受けるので常に検証させる
     socketMode: false,
     // ワークスペースは1つなので、トークンを問い合わせない（既定ではリクエストのたびに auth.test を呼ぶ）
-    authorize: async () => ({ botToken: env.SLACK_BOT_TOKEN, botId: "", botUserId: "", botScopes: [] }),
+    authorize: () => Promise.resolve({ botToken: env.SLACK_BOT_TOKEN, botId: "", botUserId: "", botScopes: [] }),
   });
 
   for (const actionId of [ACTION_IDS.fish, ACTION_IDS.water, ACTION_IDS.wood]) {

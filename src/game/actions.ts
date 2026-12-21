@@ -51,13 +51,13 @@ export const chooseAutoAction = (stock: Stock, survivors: number, weather: Weath
   return pool[rng.int(pool.length)]!;
 };
 
-export type ActionOutcome = {
+export interface ActionOutcome {
   woodExtra: WoodExtra | null;
   bitten: boolean;
   foodDelta: number;
   waterDelta: number;
   woodDelta: number;
-};
+}
 
 /** アクションの結果を判定し、記録する増減の形で返す。伐採以外では woodExtra は null。 */
 export const rollAction = (kind: ActionKind, extra: WoodExtra, weather: Weather, rng: Rng): ActionOutcome => {

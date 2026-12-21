@@ -1,6 +1,10 @@
 /** モックで操作できるユーザー。表示名は Slack の代わりにこの一覧から返す。 */
 
-export type MockUser = { id: string; name: string; dummy: boolean };
+export interface MockUser {
+  id: string;
+  name: string;
+  dummy: boolean;
+}
 
 /** 画面で切り替えて操作する、決めておいたユーザー。 */
 export const FIXED_USERS: readonly MockUser[] = [

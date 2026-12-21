@@ -1,5 +1,4 @@
 import { isAlreadyDoneError } from "@/db/repository";
-import type { WoodExtra } from "@/game/constants";
 import { deriveStock } from "@/game/state";
 import * as fc from "fast-check";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -139,7 +138,7 @@ describe("記録の読み戻し", () => {
     fc
       .record({
         kind: fc.constant("wood" as const),
-        woodExtra: fc.constantFrom(0, 1, 2, 3, 4, 5) as fc.Arbitrary<WoodExtra>,
+        woodExtra: fc.constantFrom(0, 1, 2, 3, 4, 5),
         bitten: fc.boolean(),
       })
       .map((a) => ({ ...a, foodDelta: 0, waterDelta: 0, woodDelta: a.bitten ? 1 : 1 + a.woodExtra })),

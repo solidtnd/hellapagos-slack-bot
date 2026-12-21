@@ -1,7 +1,17 @@
 import { SUPPLY_PER_PLAYER, WOOD_PER_SEAT } from "./constants";
 
-export type Stock = { food: number; water: number; wood: number; rafts: number; woodProgress: number };
-export type ActionDelta = { food: number; water: number; wood: number };
+export interface Stock {
+  food: number;
+  water: number;
+  wood: number;
+  rafts: number;
+  woodProgress: number;
+}
+export interface ActionDelta {
+  food: number;
+  water: number;
+  wood: number;
+}
 
 /** n 人の住人が持ち込む物資の合計。 */
 export const startingSupply = (n: number): { food: number; water: number } => {

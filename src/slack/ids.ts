@@ -19,7 +19,10 @@ export const INPUT_IDS = {
 } as const;
 
 /** ボタンとモーダルが属するゲームと日。現在の日と違えば、古い投稿として受け付けない。 */
-export type DayRef = { gameId: number; day: number };
+export interface DayRef {
+  gameId: number;
+  day: number;
+}
 
 export const encodeDayRef = (ref: DayRef): string => {
   return JSON.stringify({ g: ref.gameId, d: ref.day });

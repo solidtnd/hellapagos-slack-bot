@@ -1,7 +1,11 @@
 import { vi } from "vitest";
 
 /** Slack Web API への1回の呼び出し。params はフォームの値（blocks や view は JSON の文字列）。 */
-export type ApiCall = { method: string; params: Record<string, string>; authorization: string | null };
+export interface ApiCall {
+  method: string;
+  params: Record<string, string>;
+  authorization: string | null;
+}
 
 /**
  * fetch を差し替えて、Slack Web API への呼び出しを記録する。

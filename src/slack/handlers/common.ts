@@ -23,7 +23,7 @@ export const currentDayOf = async (
     await tell(deps, userId, ref ? EPHEMERAL.stale : EPHEMERAL.noGame);
     return null;
   }
-  if (!ref || ref.gameId !== game.id || ref.day !== game.currentDay) {
+  if (ref?.gameId !== game.id || ref.day !== game.currentDay) {
     await tell(deps, userId, EPHEMERAL.stale);
     return null;
   }

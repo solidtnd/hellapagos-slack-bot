@@ -11,8 +11,16 @@ import { EPHEMERAL } from "@/slack/messages";
 import { eveningView } from "@/slack/views";
 import { currentDayOf, tell } from "./common";
 
-export type VoteButtonInput = { userId: string; value: string; triggerId: string };
-export type VoteSubmitInput = { userId: string; privateMetadata: string; targetId: string };
+export interface VoteButtonInput {
+  userId: string;
+  value: string;
+  triggerId: string;
+}
+export interface VoteSubmitInput {
+  userId: string;
+  privateMetadata: string;
+  targetId: string;
+}
 
 /** 投票できるかを確かめる。だめなら本人に理由を伝えて null を返す。 */
 const checkCanVote = async (deps: Deps, userId: string, encodedRef: string): Promise<{ game: Game; day: Day; voter: Player } | null> => {
@@ -67,7 +75,7 @@ export const handleVoteSubmit = async (deps: Deps, input: VoteSubmitInput): Prom
   const { game, day } = checked;
 
   const target = await deps.repo.getPlayer(game.id, input.targetId);
-  if (!target || target.status !== "alive" || target.userId === input.userId) {
+  if (target?.status !== "alive" || target.userId === input.userId) {
     await tell(deps, input.userId, EPHEMERAL.invalidTarget);
     return;
   }

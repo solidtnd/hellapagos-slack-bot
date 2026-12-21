@@ -32,6 +32,6 @@ export const stock = fc
 export const survivors = fc.integer({ min: 1, max: 12 });
 
 export const weather = fc.record({
-  water: fc.constantFrom(0, 1, 2, 3) as fc.Arbitrary<0 | 1 | 2 | 3>,
+  water: fc.constantFrom<0 | 1 | 2 | 3>(0, 1, 2, 3),
   hurricane: fc.boolean(),
 });

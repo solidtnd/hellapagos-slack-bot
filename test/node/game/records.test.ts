@@ -22,7 +22,7 @@ const player = (userId: string) =>
   fc
     .record({
       joinedDay: fc.integer({ min: 1, max: LAST_JOIN_DAY }),
-      status: fc.constantFrom("alive", "eliminated", "escaped") as fc.Arbitrary<PlayerFacts["status"]>,
+      status: fc.constantFrom("alive", "eliminated", "escaped"),
       eliminatedAfter: fc.integer({ min: 0, max: GAME_DAYS }),
       bittenDays: fc.uniqueArray(gameDay, { maxLength: 4 }),
     })

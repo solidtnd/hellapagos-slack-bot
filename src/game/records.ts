@@ -10,7 +10,7 @@ import type { Vote } from "./vote";
 export type PlayerStatus = "alive" | "eliminated" | "escaped";
 
 /** 判定に使う住人の項目。 */
-export type PlayerFacts = {
+export interface PlayerFacts {
   userId: string;
   /** 参加した日。 */
   joinedDay: number;
@@ -19,16 +19,16 @@ export type PlayerFacts = {
   eliminatedDay: number | null;
   /** 咬まれた日の一覧（アクションの記録から求める）。 */
   bittenDays: readonly number[];
-};
+}
 
 /** 在庫を求めるのに使う記録。 */
-export type StockRecords = {
+export interface StockRecords {
   /** 一度でも登録した住人（脱落者を含む）。持ち込み物資の人数に数える。 */
   players: readonly { joinedDay: number }[];
   actions: readonly { day: number; foodDelta: number; waterDelta: number; woodDelta: number }[];
   /** 各日の消費で数えた生存者数。 */
   consumptions: readonly { day: number; survivors: number }[];
-};
+}
 
 export const toDelta = (a: { foodDelta: number; waterDelta: number; woodDelta: number }): ActionDelta => {
   return { food: a.foodDelta, water: a.waterDelta, wood: a.woodDelta };

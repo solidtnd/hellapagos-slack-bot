@@ -13,9 +13,15 @@ import type { MockSlack } from "./slack";
 import { mockTriggerId } from "./slack";
 import { dummyId, isDummy } from "./users";
 
-export type DummyChoice = { kind: ActionKind | "random"; extra: WoodExtra };
+export interface DummyChoice {
+  kind: ActionKind | "random";
+  extra: WoodExtra;
+}
 /** 実行した人数と、対象外にした人数の理由ごとの内訳。画面にそのまま出す。 */
-export type DummyResult = { done: number; skipped: { reason: string; count: number }[] };
+export interface DummyResult {
+  done: number;
+  skipped: { reason: string; count: number }[];
+}
 type MockDeps = Deps & { slack: MockSlack };
 
 const NO_GAME: DummyResult = { done: 0, skipped: [{ reason: "進行中のゲームがない", count: 0 }] };

@@ -15,8 +15,17 @@ import { EPHEMERAL } from "@/slack/messages";
 import { morningView } from "@/slack/views";
 import { currentDayOf, tell } from "./common";
 
-export type ActionButtonInput = { userId: string; actionId: string; value: string; triggerId: string };
-export type WoodSubmitInput = { userId: string; privateMetadata: string; extra: number };
+export interface ActionButtonInput {
+  userId: string;
+  actionId: string;
+  value: string;
+  triggerId: string;
+}
+export interface WoodSubmitInput {
+  userId: string;
+  privateMetadata: string;
+  extra: number;
+}
 
 const KIND_BY_ACTION_ID: Record<string, ActionKind> = {
   [ACTION_IDS.fish]: "fish",

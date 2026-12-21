@@ -8,14 +8,14 @@ import type { SlackPort } from "./slack/port";
 /**
  * ハンドラーと定時処理が使うもの。本番、テスト、モックで組み合わせだけを変える。
  */
-export type Deps = {
+export interface Deps {
   repo: Repository;
   slack: SlackPort;
   clock: Clock;
   rng: Rng;
   /** 投稿先のチャンネル ID。 */
   channelId: string;
-};
+}
 
 /** 本番とモックの deps。違うのは SlackPort と時計だけ。 */
 export const createDeps = <S extends SlackPort>(env: AppEnv, clock: Clock, slack: S): Deps & { slack: S } => {
