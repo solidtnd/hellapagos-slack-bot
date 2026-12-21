@@ -13,17 +13,17 @@ export const FIXED_USERS: readonly MockUser[] = [
 
 const DUMMY_PREFIX = "U_DUMMY_";
 
-export function dummyId(n: number): string {
+export const dummyId = (n: number): string => {
   return `${DUMMY_PREFIX}${String(n).padStart(2, "0")}`;
-}
+};
 
-export function isDummy(userId: string): boolean {
+export const isDummy = (userId: string): boolean => {
   return userId.startsWith(DUMMY_PREFIX);
-}
+};
 
-export function mockUserName(userId: string): string {
+export const mockUserName = (userId: string): string => {
   const fixed = FIXED_USERS.find((u) => u.id === userId);
   if (fixed) return fixed.name;
   if (isDummy(userId)) return `ダミー${Number(userId.slice(DUMMY_PREFIX.length))}`;
   return userId;
-}
+};

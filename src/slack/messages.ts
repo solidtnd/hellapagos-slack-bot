@@ -22,18 +22,18 @@ export const ICON = {
  * 表示名は利用者が自由に付けるので、& < > を実体参照にする。そのままだと <!channel> が全体へのメンションに、
  * <https://…|…> がリンクになる。plain_text（モーダルの選択肢など）では実体参照がそのまま見えるので使わない。
  */
-export function san(name: string): string {
+export const san = (name: string): string => {
   return `${name.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}さん`;
-}
+};
 
-export function weatherLabel(weather: Weather): string {
+export const weatherLabel = (weather: Weather): string => {
   const water = weather.water === 0 ? "水汲みでは水が得られない" : `水汲みで ${ICON.water}+${weather.water}`;
   if (weather.hurricane) {
     return `⛈ *嵐が来る！* 夕方に出航。乗れるのは、席と ${ICON.food}×2・${ICON.water}×2 がそろった人数まで ─ ${water}`;
   }
   const name = { 0: "☀️ 快晴", 1: "🌦 小雨", 2: "🌧 雨", 3: "☔ 大雨" }[weather.water];
   return `${name} ─ ${water}`;
-}
+};
 
 export const ACTION_LABEL: Record<ActionKind, string> = {
   fish: "🎣 釣り",
@@ -41,10 +41,10 @@ export const ACTION_LABEL: Record<ActionKind, string> = {
   wood: "🪓 伐採",
 };
 
-export function woodChoiceLabel(extra: number): string {
+export const woodChoiceLabel = (extra: number): string => {
   if (extra === 0) return "追加0本（安全）";
   return `追加${extra}本（咬まれる確率 ${Math.round((extra / 6) * 100)}%）`;
-}
+};
 
 /** 本人だけに見えるメッセージ。 */
 export const EPHEMERAL = {

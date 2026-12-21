@@ -13,9 +13,9 @@ import { eveningView, gameResultView, morningView, voteResultView } from "@/slac
 /**
  * 投稿が、定時処理の予定時刻より前に出ていたか。Slack の ts は投稿した時刻（UNIX 秒.連番）。
  */
-export function postedBefore(ts: string | null, at: Date): boolean {
+export const postedBefore = (ts: string | null, at: Date): boolean => {
   return ts !== null && Number(ts.split(".")[0]) * 1000 < at.getTime();
-}
+};
 
 /** 判定が済み、夕方の投稿を出せる phase。 */
 const JUDGED: ReadonlySet<Day["phase"]> = new Set(["vote", "tallying", "closed"]);
@@ -24,18 +24,18 @@ const JUDGED: ReadonlySet<Day["phase"]> = new Set(["vote", "tallying", "closed"]
  * 投稿の段階の対象。まず、結果をまだ投稿していない最新の終了済みゲーム、続けてアクティブなゲーム。
  * 夕方にゲームが終わって止まった場合でも、翌朝に新しいゲームの朝の投稿より先に、前のゲームの結果が出る。
  */
-export async function postPending(deps: Deps): Promise<void> {
+export const postPending = async (deps: Deps): Promise<void> => {
   const finished = await deps.repo.getLatestUnpostedFinishedGame();
   if (finished) await postGame(deps, finished);
   const active = await deps.repo.getActiveGame();
   if (active) await postGame(deps, active);
-}
+};
 
 /**
  * 1つのゲームについて、まだ投稿していないものを順に投稿する。
  * 日ごとに 夕方の投稿 → 投票の結果、最後に ゲームの結果 → 朝の投稿。
  */
-async function postGame(deps: Deps, game: Game): Promise<void> {
+const postGame = async (deps: Deps, game: Game): Promise<void> => {
   const { repo, slack, channelId } = deps;
   const days = await repo.getDays(game.id);
   let records: GameRecords | null = null;
@@ -77,4 +77,4 @@ async function postGame(deps: Deps, game: Game): Promise<void> {
     const { ts } = await slack.postMessage({ channel: channelId, ...morningMessage(morningView(await load(), current.day, true)) });
     await repo.setMorningTs(game.id, current.day, ts);
   }
-}
+};

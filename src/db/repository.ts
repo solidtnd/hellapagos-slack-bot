@@ -76,7 +76,7 @@ const SELECT_PLAYERS = `SELECT p.*,
   (SELECT json_group_array(a.day) FROM actions a WHERE a.game_id = p.game_id AND a.user_id = p.user_id AND a.bitten = 1) AS bitten_days
   FROM players p`;
 
-function toGame(r: Row): Game {
+const toGame = (r: Row): Game => {
   return {
     id: r.id as number,
     status: r.status as GameStatus,
@@ -87,9 +87,9 @@ function toGame(r: Row): Game {
     endedOn: (r.ended_on as string | null) ?? null,
     resultTs: (r.result_ts as string | null) ?? null,
   };
-}
+};
 
-function toDay(r: Row): Day {
+const toDay = (r: Row): Day => {
   return {
     gameId: r.game_id as number,
     day: r.day as number,
@@ -101,9 +101,9 @@ function toDay(r: Row): Day {
     eveningTs: (r.evening_ts as string | null) ?? null,
     voteResultTs: (r.vote_result_ts as string | null) ?? null,
   };
-}
+};
 
-function toPlayer(r: Row): Player {
+const toPlayer = (r: Row): Player => {
   return {
     gameId: r.game_id as number,
     userId: r.user_id as string,
@@ -113,9 +113,9 @@ function toPlayer(r: Row): Player {
     eliminatedDay: (r.eliminated_day as number | null) ?? null,
     bittenDays: JSON.parse(r.bitten_days as string) as number[],
   };
-}
+};
 
-function toAction(r: Row): ActionRecord {
+const toAction = (r: Row): ActionRecord => {
   return {
     gameId: r.game_id as number,
     day: r.day as number,
@@ -128,10 +128,10 @@ function toAction(r: Row): ActionRecord {
     waterDelta: r.water_delta as number,
     woodDelta: r.wood_delta as number,
   };
-}
+};
 
 /** D1 のエラーから、制約違反になった列（例: "job_runs.game_id, job_runs.day, job_runs.step"）を取り出す。 */
-function constraintColumns(error: unknown): string | null {
+const constraintColumns = (error: unknown): string | null => {
   // エラーの文言は公式の仕様ではないので、見分ける処理はここだけに置く。
   const messages: string[] = [];
   let e: unknown = error;
@@ -141,24 +141,24 @@ function constraintColumns(error: unknown): string | null {
   }
   const match = messages.join("\n").match(/(?:UNIQUE|PRIMARY KEY) constraint failed: ([^:\n]+)/);
   return match ? match[1]!.trim() : null;
-}
+};
 
 /** アクションの主キーの重複（同じ人が同じ日に2回）か。 */
-export function isDuplicateActionError(error: unknown): boolean {
+export const isDuplicateActionError = (error: unknown): boolean => {
   return constraintColumns(error)?.startsWith("actions.") ?? false;
-}
+};
 
 /**
  * 定時処理の「済んでいる」を表す制約違反か。
  * job_runs の主キー、アクティブなゲームの一意（games_one_active）、days.date の一意だけを対象にする。
  * それ以外の制約違反はバグなので、呼び出し側で投げ直す。
  */
-export function isAlreadyDoneError(error: unknown): boolean {
+export const isAlreadyDoneError = (error: unknown): boolean => {
   const columns = constraintColumns(error);
   if (columns === null) return false;
   // 同じ日を2回作ろうとしたときは、days の主キーと date の両方に反する。SQLite は主キーの方を報告する
   return columns.startsWith("job_runs.") || columns === "games.status" || columns === "days.date" || columns === "days.game_id, days.day";
-}
+};
 
 export type ActionResult = { status: "ok"; joined: boolean } | { status: "already_acted" } | { status: "closed" };
 

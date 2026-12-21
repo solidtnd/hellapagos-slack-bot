@@ -28,11 +28,11 @@ const KIND_BY_ACTION_ID: Record<string, ActionKind> = {
  * 行動できるかを確かめる。だめなら本人に理由を伝えて null を返す。
  * 返す player は、未登録なら null。
  */
-async function checkCanAct(
+const checkCanAct = async (
   deps: Deps,
   userId: string,
   encodedRef: string,
-): Promise<{ game: Game; day: Day; player: Player | null } | null> {
+): Promise<{ game: Game; day: Day; player: Player | null } | null> => {
   const current = await currentDayOf(deps, userId, encodedRef);
   if (!current) return null;
   const { game, day } = current;
@@ -60,10 +60,10 @@ async function checkCanAct(
     return null;
   }
   return { game, day, player };
-}
+};
 
 /** アクションボタン。釣りと水汲みはその場で判定し、伐採はモーダルを開く。 */
-export async function handleActionButton(deps: Deps, input: ActionButtonInput): Promise<void> {
+export const handleActionButton = async (deps: Deps, input: ActionButtonInput): Promise<void> => {
   const kind = KIND_BY_ACTION_ID[input.actionId];
   if (!kind) throw new Error(`知らないボタン: ${input.actionId}`);
 
@@ -77,10 +77,10 @@ export async function handleActionButton(deps: Deps, input: ActionButtonInput): 
     return;
   }
   await record(deps, game, day, player, newAction(deps, game, day, input.userId, kind, 0));
-}
+};
 
 /** 伐採のモーダルの送信。もう一度、行動できるかを確かめる。 */
-export async function handleWoodSubmit(deps: Deps, input: WoodSubmitInput): Promise<void> {
+export const handleWoodSubmit = async (deps: Deps, input: WoodSubmitInput): Promise<void> => {
   if (!Number.isInteger(input.extra) || input.extra < 0 || input.extra > MAX_WOOD_EXTRA) {
     throw new Error(`追加の本数が範囲外: ${input.extra}`);
   }
@@ -88,15 +88,15 @@ export async function handleWoodSubmit(deps: Deps, input: WoodSubmitInput): Prom
   if (!checked) return;
   const { game, day, player } = checked;
   await record(deps, game, day, player, newAction(deps, game, day, input.userId, "wood", input.extra as WoodExtra));
-}
+};
 
-function newAction(deps: Deps, game: Game, day: Day, userId: string, kind: ActionKind, extra: WoodExtra): NewAction {
+const newAction = (deps: Deps, game: Game, day: Day, userId: string, kind: ActionKind, extra: WoodExtra): NewAction => {
   const outcome = rollAction(kind, extra, game.weather[day.day - 1]!, deps.rng);
   return { userId, kind, isAuto: false, ...outcome, createdAt: deps.clock.now().toISOString() };
-}
+};
 
 /** アクションの batch を書き、結果をスレッドに書き込んで、朝の投稿の数を最新にする。 */
-async function record(deps: Deps, game: Game, day: Day, player: Player | null, action: NewAction): Promise<void> {
+const record = async (deps: Deps, game: Game, day: Day, player: Player | null, action: NewAction): Promise<void> => {
   // 表示名は、初めて参加するときだけ取得する
   const name = player?.displayName ?? (await deps.slack.getUserName(action.userId));
   const result = await deps.repo.recordAction(game.id, day.day, action, player ? null : { displayName: name });
@@ -118,17 +118,17 @@ async function record(deps: Deps, game: Game, day: Day, player: Player | null, a
     await deps.slack.postMessage({ channel: deps.channelId, threadTs: day.morningTs ?? undefined, text });
   }
   await refreshMorning(deps, game.id, day);
-}
+};
 
 /**
  * 朝の投稿を作り直して、今の在庫を出す。
  * 締め切りの書き換えをボタン付きの形で上書きしないよう、記録を読んだ後、更新の直前に phase を読み直す。
  * 同時に押されて更新の順が入れ替わっても、在庫は記録から求めるので、次の更新で正しい数に戻る。
  */
-async function refreshMorning(deps: Deps, gameId: number, day: Day): Promise<void> {
+const refreshMorning = async (deps: Deps, gameId: number, day: Day): Promise<void> => {
   if (!day.morningTs) return;
   const records = (await deps.repo.loadRecords(gameId))!;
   const latest = (await deps.repo.getDay(gameId, day.day))!;
   const view = morningView(records, day.day, latest.phase === "action");
   await deps.slack.update({ channel: deps.channelId, ts: day.morningTs, ...morningMessage(view) });
-}
+};

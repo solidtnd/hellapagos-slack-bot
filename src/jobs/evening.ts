@@ -14,15 +14,15 @@ import { canEscape, evaluateEvening } from "@/game/survival";
 import { postPending, postedBefore } from "./post";
 import { runOnce, type JobReport } from "./run";
 
-export async function runEvening(deps: Deps): Promise<JobReport> {
+export const runEvening = async (deps: Deps): Promise<JobReport> => {
   const today = jstDate(deps.clock.now());
   if (!isBusinessDay(today)) return { date: today, holiday: true };
   await advanceEvening(deps, today);
   await postPending(deps);
   return { date: today, holiday: false };
-}
+};
 
-async function advanceEvening(deps: Deps, today: string): Promise<void> {
+const advanceEvening = async (deps: Deps, today: string): Promise<void> => {
   const { repo } = deps;
   const game = await repo.getActiveGame();
   if (!game) return;
@@ -34,10 +34,10 @@ async function advanceEvening(deps: Deps, today: string): Promise<void> {
   // a. 以降のアクションと住人の登録を受け付けない
   if (day.phase === "action") await repo.changePhase(game.id, day.day, "action", "closing");
   await judge(deps, game, day, today);
-}
+};
 
 /** b〜d. 読み取り → game/ で計算 → 1つの batch で書き込む。 */
-async function judge(deps: Deps, game: Game, day: Day, today: string): Promise<void> {
+const judge = async (deps: Deps, game: Game, day: Day, today: string): Promise<void> => {
   const { repo, rng } = deps;
   const records = await repo.loadRecords(game.id);
   if (!records) throw new Error(`ゲーム ${game.id} が読めない`);
@@ -108,4 +108,4 @@ async function judge(deps: Deps, game: Game, day: Day, today: string): Promise<v
       break;
   }
   await runOnce(deps, statements);
-}
+};

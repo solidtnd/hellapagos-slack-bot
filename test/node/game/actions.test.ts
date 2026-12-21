@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { stock, survivors, weather } from "./arbitraries";
 
 /** 常に value を返し、渡された上限を記録する Rng。 */
-function fixedRng(value: number): Rng & { maxes: number[] } {
+const fixedRng = (value: number): Rng & { maxes: number[] } => {
   return {
     maxes: [],
     int(maxExclusive) {
@@ -16,7 +16,7 @@ function fixedRng(value: number): Rng & { maxes: number[] } {
       return value % maxExclusive;
     },
   };
-}
+};
 
 const ROLLS = [0, 1, 2, 3, 4, 5];
 const EXTRAS: WoodExtra[] = [0, 1, 2, 3, 4, 5];
@@ -67,16 +67,16 @@ describe("伐採", () => {
 
 describe("代行", () => {
   /** 乱数の値を変えて、代行が選びうる行動をすべて集める。 */
-  function possibleActions(s: Stock, n: number, w: Weather): ActionKind[] {
+  const possibleActions = (s: Stock, n: number, w: Weather): ActionKind[] => {
     const probe = fixedRng(0);
     chooseAutoAction(s, n, w, probe);
     expect(probe.maxes).toHaveLength(1);
     const [size] = probe.maxes;
     return Array.from({ length: size! }, (_, r) => chooseAutoAction(s, n, w, fixedRng(r)));
-  }
+  };
 
   /** 嵐でない日は消費（🐟と💧を1人1ずつ）、嵐の日は出航（席と、🐟と💧を1人2ずつ）に足りない物資を集める行動。 */
-  function shortages(s: Stock, n: number, w: Weather): ActionKind[] {
+  const shortages = (s: Stock, n: number, w: Weather): ActionKind[] => {
     const perPerson = w.hurricane ? 2 : 1;
     const short: Record<ActionKind, boolean> = {
       fish: s.food < n * perPerson,
@@ -84,7 +84,7 @@ describe("代行", () => {
       wood: w.hurricane && s.rafts < n,
     };
     return ACTION_KINDS.filter((k) => short[k]);
-  }
+  };
 
   it("乱数は1回だけ引き、選びうる行動は重複しない（等確率）", async () => {
     await fc.assert(

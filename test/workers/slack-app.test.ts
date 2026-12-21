@@ -14,12 +14,12 @@ let api: ReturnType<typeof stubSlackApi>;
 afterEach(() => api.restore());
 
 /** 1日目の朝の投稿まで済ませる（その投稿は記録用の SlackPort に出す）。 */
-async function morning() {
+const morning = async () => {
   const repo = newRepo();
   const gameId = await seedGame(repo, "2026-12-14");
   await runMorning(makeDeps("2026-12-14", 9, undefined, new RecordingSlack()));
   return { repo, gameId, ref: encodeDayRef({ gameId, day: 1 }) };
-}
+};
 
 describe("/slack/events", () => {
   it("釣りのボタン: 住人として登録して行動を記録し、スレッドへの書き込みと朝の投稿の書き換えを Slack に送る", async () => {

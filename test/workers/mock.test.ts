@@ -26,27 +26,27 @@ type State = {
 
 type DummyResult = { done: number; skipped: { reason: string; count: number }[] };
 
-async function call<T = Record<string, unknown>>(path: string, body?: unknown): Promise<T> {
+const call = async <T = Record<string, unknown>>(path: string, body?: unknown): Promise<T> => {
   const init = body === undefined ? {} : { method: "POST", body: JSON.stringify(body), headers: { "content-type": "application/json" } };
   const res = await worker.fetch(new Request(`http://localhost/mock/api/${path}`, init), mockEnv, createExecutionContext());
   const json = (await res.json()) as T & { error?: string };
   if (!res.ok) throw new Error(json.error ?? `HTTP ${res.status}`);
   return json;
-}
+};
 
 const state = (user = "U_AOI") => call<State>(`state?user=${user}`);
 
 /** 最新の朝の投稿のボタンの value。 */
-async function todayRef(): Promise<string> {
+const todayRef = async (): Promise<string> => {
   const s = await state();
   const morning = [...s.posts].reverse().find((p) => p.text.endsWith("の朝"))!;
   return morning.blocks.find((b) => b.type === "actions")!.elements![0]!.value;
-}
+};
 
 /** 2030-01-07（月）9:00 から始める。実行する日に左右されないよう、先の日付を使う。 */
-async function startAt(date = "2030-01-07", hour = 9) {
+const startAt = async (date = "2030-01-07", hour = 9) => {
   return call<{ report: { job: string; holiday: boolean; date: string } }>("advance", { mode: "date", date, hour });
-}
+};
 
 describe("モックの画面", () => {
   it("HTML と、そこから読み込む CSS と JavaScript を返す", async () => {

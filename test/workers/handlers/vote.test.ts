@@ -14,7 +14,7 @@ beforeEach(resetDb);
  * 1日目に嵐で投票の日にする。U1 が木材6（1席）、U2〜U4 は何もしない。U4 はその日に咬まれる。
  * 4人: 食料7、水8 → K = min(1, 4, 3) = 1、3人を投票で残す。
  */
-async function voteDay() {
+const voteDay = async () => {
   const repo = newRepo();
   const slack = new RecordingSlack();
   const gameId = await seedGame(repo, "2026-12-14", weatherOf({}, 1));
@@ -28,11 +28,11 @@ async function voteDay() {
   const deps = makeDeps("2026-12-14", 18, undefined, slack);
   const ref = encodeDayRef({ gameId, day: 1 });
   return { repo, slack, gameId, deps, ref };
-}
+};
 
-function lastEphemeral(slack: RecordingSlack, user: string) {
+const lastEphemeral = (slack: RecordingSlack, user: string) => {
   return slack.ephemerals.filter((e) => e.user === user).at(-1)?.text;
-}
+};
 
 describe("投票", () => {
   it("投票ボタン: 自分以外の生存者が並び、前回の投票先が初期値になる", async () => {

@@ -21,9 +21,9 @@ const JOBS: Record<string, (deps: Deps) => Promise<JobReport>> = {
 /** dev の Worker だけに付ける cron。日本時間の平日 9:00〜18:00 に毎時起動し、仮の時刻を次の定時へ進める。 */
 const DEV_CRON = "0 0-9 * * 1-5";
 
-function isMockEnabled(env: AppEnv): boolean {
+const isMockEnabled = (env: AppEnv): boolean => {
   return env.MOCK === "1";
-}
+};
 
 export default {
   async fetch(request: Request, env: AppEnv, ctx: ExecutionContext): Promise<Response> {

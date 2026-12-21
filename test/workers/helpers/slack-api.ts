@@ -7,7 +7,7 @@ export type ApiCall = { method: string; params: Record<string, string>; authoriz
  * fetch を差し替えて、Slack Web API への呼び出しを記録する。
  * 返事は ok: true に、responses の同じメソッドの値を足したもの。chat.postMessage は ts を毎回変える。
  */
-export function stubSlackApi(responses: Record<string, Record<string, unknown>> = {}) {
+export const stubSlackApi = (responses: Record<string, Record<string, unknown>> = {}) => {
   const calls: ApiCall[] = [];
   let seq = 0;
   const spy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
@@ -26,4 +26,4 @@ export function stubSlackApi(responses: Record<string, Record<string, unknown>> 
     of: (method: string) => calls.filter((c) => c.method === method),
     restore: () => spy.mockRestore(),
   };
-}
+};

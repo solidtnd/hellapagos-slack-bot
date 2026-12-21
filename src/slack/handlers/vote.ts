@@ -15,7 +15,7 @@ export type VoteButtonInput = { userId: string; value: string; triggerId: string
 export type VoteSubmitInput = { userId: string; privateMetadata: string; targetId: string };
 
 /** 投票できるかを確かめる。だめなら本人に理由を伝えて null を返す。 */
-async function checkCanVote(deps: Deps, userId: string, encodedRef: string): Promise<{ game: Game; day: Day; voter: Player } | null> {
+const checkCanVote = async (deps: Deps, userId: string, encodedRef: string): Promise<{ game: Game; day: Day; voter: Player } | null> => {
   const current = await currentDayOf(deps, userId, encodedRef);
   if (!current) return null;
   const { game, day } = current;
@@ -42,10 +42,10 @@ async function checkCanVote(deps: Deps, userId: string, encodedRef: string): Pro
     return null;
   }
   return { game, day, voter };
-}
+};
 
 /** 投票ボタン: 自分以外の生存者を並べたモーダルを開く。投票済みなら前回の投票先を初期値にする。 */
-export async function handleVoteButton(deps: Deps, input: VoteButtonInput): Promise<void> {
+export const handleVoteButton = async (deps: Deps, input: VoteButtonInput): Promise<void> => {
   const checked = await checkCanVote(deps, input.userId, input.value);
   if (!checked) return;
   const { game, day } = checked;
@@ -58,10 +58,10 @@ export async function handleVoteButton(deps: Deps, input: VoteButtonInput): Prom
     triggerId: input.triggerId,
     view: voteModal({ gameId: game.id, day: day.day }, candidates, current?.targetId ?? null),
   });
-}
+};
 
 /** 投票のモーダルの送信: 条件を確かめてから上書き保存し、夕方の投稿の「投票済み」を更新する。 */
-export async function handleVoteSubmit(deps: Deps, input: VoteSubmitInput): Promise<void> {
+export const handleVoteSubmit = async (deps: Deps, input: VoteSubmitInput): Promise<void> => {
   const checked = await checkCanVote(deps, input.userId, input.privateMetadata);
   if (!checked) return;
   const { game, day } = checked;
@@ -89,4 +89,4 @@ export async function handleVoteSubmit(deps: Deps, input: VoteSubmitInput): Prom
       await deps.slack.update({ channel: deps.channelId, ts: day.eveningTs, ...eveningMessage(eveningView(records, latestDay, votes)) });
     }
   }
-}
+};

@@ -16,7 +16,7 @@ import { WebApiSlack } from "./web-api";
 
 const noop = async () => {};
 
-export function handleSlackRequest(request: Request, env: AppEnv, ctx: ExecutionContext): Promise<Response> {
+export const handleSlackRequest = (request: Request, env: AppEnv, ctx: ExecutionContext): Promise<Response> => {
   const deps = () => createDeps(env, systemClock, new WebApiSlack(env.SLACK_BOT_TOKEN));
   const app = new SlackApp({
     env,
@@ -54,4 +54,4 @@ export function handleSlackRequest(request: Request, env: AppEnv, ctx: Execution
   });
 
   return app.run(request, ctx);
-}
+};

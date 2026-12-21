@@ -16,16 +16,16 @@ export type EveningOutcome =
   | { type: "hurricane_lost" };
 
 /** K = min(席数, ⌊水 / 2⌋, ⌊食料 / 2⌋)。 */
-export function hurricaneCapacity(stock: Stock): number {
+export const hurricaneCapacity = (stock: Stock): number => {
   return Math.max(0, Math.min(stock.rafts, Math.floor(stock.water / 2), Math.floor(stock.food / 2)));
-}
+};
 
 /**
  * 夕方の生存チェック。嵐でない日は、N = S - min(水, 食料) 人が足りないかで決める。
  * 嵐の日は、その判定の代わりに K で決める（S ≤ K なら全員が出航、K = 0 なら全員が脱落、それ以外は S - K 人を投票で脱落）。
  * survivors ≥ 1 が前提。
  */
-export function evaluateEvening(stock: Stock, survivors: number, isHurricane: boolean): EveningOutcome {
+export const evaluateEvening = (stock: Stock, survivors: number, isHurricane: boolean): EveningOutcome => {
   if (isHurricane) {
     const capacity = hurricaneCapacity(stock);
     if (capacity === 0) return { type: "hurricane_lost" };
@@ -36,14 +36,14 @@ export function evaluateEvening(stock: Stock, survivors: number, isHurricane: bo
   if (eliminate >= survivors) return { type: "all_dead" };
   if (eliminate > 0) return { type: "vote", kind: "shortage", eliminate };
   return { type: "consume", survivors };
-}
+};
 
 /** 消費後の脱出の判定: 席数、水、食料がどれも S 以上。 */
-export function canEscape(stockAfterConsumption: Stock, survivors: number): boolean {
+export const canEscape = (stockAfterConsumption: Stock, survivors: number): boolean => {
   return (
     survivors >= 1 &&
     stockAfterConsumption.rafts >= survivors &&
     stockAfterConsumption.water >= survivors &&
     stockAfterConsumption.food >= survivors
   );
-}
+};

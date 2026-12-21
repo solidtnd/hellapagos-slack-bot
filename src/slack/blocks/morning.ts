@@ -23,22 +23,22 @@ export type MorningView = {
 };
 
 /** 朝から増えた分。「朝から+4」。変わっていなければ空。 */
-function sinceMorning(now: number, morning: number, unit = ""): string {
+const sinceMorning = (now: number, morning: number, unit = ""): string => {
   const diff = now - morning;
   if (diff === 0) return "";
   return `朝から${diff > 0 ? "+" : ""}${diff}${unit}`;
-}
+};
 
 /**
  * 括弧に入れる。空なら括弧も付けない。
  * 前に空白を入れる。太字の閉じる * の直後が全角の括弧だと、Slack が太字と認識せず * がそのまま見えるため。
  */
-function paren(...notes: string[]): string {
+const paren = (...notes: string[]): string => {
   const text = notes.filter((n) => n !== "").join("、");
   return text === "" ? "" : ` （${text}）`;
-}
+};
 
-function stockFields(view: MorningView): Block {
+const stockFields = (view: MorningView): Block => {
   const { stock, morningStock: m } = view;
   return fields([
     `${ICON.food} 食料 *${stock.food}*${paren(sinceMorning(stock.food, m.food))}`,
@@ -46,10 +46,10 @@ function stockFields(view: MorningView): Block {
     `${ICON.raft} いかだの席 *${stock.rafts}*${paren(`${ICON.wood} ${stock.woodProgress}/${WOOD_PER_SEAT}`, sinceMorning(stock.wood, m.wood, "本"))}`,
     `${ICON.people} 生存者 *${view.alive.length}*`,
   ]);
-}
+};
 
 /** 夕方の見通し。生存者と在庫を比べた結果を出し、自分で計算しなくて済むようにする。 */
-function outlook(view: MorningView): string {
+const outlook = (view: MorningView): string => {
   const s = view.alive.length;
   const { stock } = view;
   if (view.weather.hurricane) {
@@ -65,17 +65,17 @@ function outlook(view: MorningView): string {
   return [`*夕方の消費:* ${ICON.food}-${s}・${ICON.water}-${s}　${mark}`, `*脱出に必要:* いかだの席 ${s}・食料 ${s * 2}・水 ${s * 2}`].join(
     "\n",
   );
-}
+};
 
-function rosterText(view: MorningView): string {
+const rosterText = (view: MorningView): string => {
   const alive = view.alive.map((p) => `${san(p.name)}${p.sick ? ICON.sick : ""}`).join(", ");
   const lines = [`*生存者:* ${alive}`, `*脱落者:* ${eliminatedNames(view.eliminated)}`];
   if (view.alive.some((p) => p.sick)) lines.push(`${ICON.sick} はヘビの毒で今日はアクションできない`);
   return lines.join("\n");
-}
+};
 
 /** 朝の投稿（スレッドの親）。行動のたびと 17:00 に、同じ形で作り直す。 */
-export function morningMessage(view: MorningView): Message {
+export const morningMessage = (view: MorningView): Message => {
   const ref = encodeDayRef({ gameId: view.gameId, day: view.day });
   const joinNote = view.day <= LAST_JOIN_DAY ? `途中参加は ${LAST_JOIN_DAY}日目まで（ボタンを押すと参加）` : "途中参加は締め切りました";
 
@@ -103,4 +103,4 @@ export function morningMessage(view: MorningView): Message {
     blocks.push(context("🔒 今日のアクションの受付は終了しました"));
   }
   return { text: title, blocks };
-}
+};

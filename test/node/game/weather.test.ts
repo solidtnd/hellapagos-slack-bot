@@ -5,7 +5,7 @@ import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { seededRng, seeds } from "./arbitraries";
 
-function checkSequence(days: Weather[]) {
+const checkSequence = (days: Weather[]) => {
   expect(days).toHaveLength(GAME_DAYS);
   const hurricanes = days.flatMap((d, i) => (d.hurricane ? [i + 1] : []));
   expect(hurricanes).toHaveLength(1);
@@ -14,7 +14,7 @@ function checkSequence(days: Weather[]) {
   const calm = days.filter((d) => !d.hurricane).map((d) => d.water);
   const count = (w: number) => calm.filter((x) => x === w).length;
   expect([count(0), count(1), count(2), count(3)]).toEqual([3, 3, 3, 2]);
-}
+};
 
 describe("天気の並び", () => {
   it("12日分で、水 0/1/2/3 が 3/3/3/2 日、嵐が7〜12日目に1日ある", async () => {

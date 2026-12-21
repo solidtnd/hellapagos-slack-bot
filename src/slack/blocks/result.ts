@@ -13,7 +13,7 @@ export type VoteResultView = {
 };
 
 /** 投票の結果。誰が誰に投票したかは出さない。 */
-export function voteResultMessage(view: VoteResultView): Message {
+export const voteResultMessage = (view: VoteResultView): Message => {
   const shown = view.rows.filter((r) => r.count > 0 || r.eliminated).sort((a, b) => b.count - a.count);
   const lines = shown.map((r) => `${r.eliminated ? "❌" : "　"} ${san(r.name)} ${r.count}票`);
   const title = postTitle(view.gameId, `${view.day}日目の投票の結果`);
@@ -25,7 +25,7 @@ export function voteResultMessage(view: VoteResultView): Message {
   if (view.noVotes) blocks.push(context("誰も投票しなかったので、bot が全員の中から抽選で選んだ。"));
   else if (view.tieBroken) blocks.push(context("同票だったので、bot が抽選で決めた。"));
   return { text: title, blocks };
-}
+};
 
 export type GameResultView = {
   gameId: number;
@@ -45,7 +45,7 @@ const OUTCOME_TEXT: Record<GameOutcome, string> = {
 };
 
 /** ゲームの結果。 */
-export function gameResultMessage(view: GameResultView): Message {
+export const gameResultMessage = (view: GameResultView): Message => {
   const title = postTitle(view.gameId, "終了");
   const blocks: Block[] = [header(title), section(OUTCOME_TEXT[view.outcome])];
   if (view.outcome !== "no_players") {
@@ -56,4 +56,4 @@ export function gameResultMessage(view: GameResultView): Message {
   }
   blocks.push(divider, context(`次のゲームは翌営業日の ${MORNING_TIME} から始まります。`));
   return { text: title, blocks };
-}
+};

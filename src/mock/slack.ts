@@ -2,15 +2,15 @@ import type { Message, ModalView, SlackPort } from "@/slack/port";
 import { mockUserName } from "./users";
 
 /** モックの trigger_id。誰がモーダルを開いたかを中に持たせる。 */
-export function mockTriggerId(userId: string): string {
+export const mockTriggerId = (userId: string): string => {
   return `mock:${userId}:${crypto.randomUUID()}`;
-}
+};
 
-function userOfTrigger(triggerId: string): string {
+const userOfTrigger = (triggerId: string): string => {
   const [prefix, userId] = triggerId.split(":");
   if (prefix !== "mock" || !userId) throw new Error(`モックの trigger_id ではない: ${triggerId}`);
   return userId;
-}
+};
 
 /** SlackPort を、D1 のモック用テーブルで実装する。 */
 export class MockSlack implements SlackPort {

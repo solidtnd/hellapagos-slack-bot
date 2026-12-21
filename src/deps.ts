@@ -18,6 +18,6 @@ export type Deps = {
 };
 
 /** 本番とモックの deps。違うのは SlackPort と時計だけ。 */
-export function createDeps<S extends SlackPort>(env: AppEnv, clock: Clock, slack: S): Deps & { slack: S } {
+export const createDeps = <S extends SlackPort>(env: AppEnv, clock: Clock, slack: S): Deps & { slack: S } => {
   return { repo: new Repository(env.DB), slack, clock, rng: cryptoRng, channelId: env.CHANNEL_ID };
-}
+};

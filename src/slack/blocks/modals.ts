@@ -5,7 +5,7 @@ import type { ModalView, OptionObject } from "@/slack/port";
 import { context, plain } from "./parts";
 
 /** 伐採のモーダル。追加の本数を 0〜5 から選ぶ。 */
-export function woodModal(ref: DayRef): ModalView {
+export const woodModal = (ref: DayRef): ModalView => {
   const options: OptionObject[] = Array.from({ length: MAX_WOOD_EXTRA + 1 }, (_, extra) => ({
     text: plain(woodChoiceLabel(extra)),
     value: String(extra),
@@ -29,10 +29,10 @@ export function woodModal(ref: DayRef): ModalView {
       },
     ],
   };
-}
+};
 
 /** 投票のモーダル。自分以外の生存者から1人選ぶ。 */
-export function voteModal(ref: DayRef, candidates: { userId: string; name: string }[], currentTargetId: string | null): ModalView {
+export const voteModal = (ref: DayRef, candidates: { userId: string; name: string }[], currentTargetId: string | null): ModalView => {
   const options: OptionObject[] = candidates.map((c) => ({ text: plain(`${c.name}さん`), value: c.userId }));
   const initial = options.find((o) => o.value === currentTargetId);
   return {
@@ -58,4 +58,4 @@ export function voteModal(ref: DayRef, candidates: { userId: string; name: strin
       context(`投票先は他の参加者には公開されません。締め切り（翌営業日の ${MORNING_TIME}）までは変更できます。`),
     ],
   };
-}
+};

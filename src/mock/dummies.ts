@@ -21,13 +21,13 @@ type MockDeps = Deps & { slack: MockSlack };
 const NO_GAME: DummyResult = { done: 0, skipped: [{ reason: "進行中のゲームがない", count: 0 }] };
 
 /** 対象外の理由（対象なら null）を、理由ごとの人数にまとめる。 */
-function tally(reasons: (string | null)[]): DummyResult["skipped"] {
+const tally = (reasons: (string | null)[]): DummyResult["skipped"] => {
   const counts = new Map<string, number>();
   for (const r of reasons) if (r) counts.set(r, (counts.get(r) ?? 0) + 1);
   return [...counts].map(([reason, count]) => ({ reason, count }));
-}
+};
 
-async function actAs(deps: MockDeps, userId: string, gameId: number, day: number, choice: DummyChoice): Promise<void> {
+const actAs = async (deps: MockDeps, userId: string, gameId: number, day: number, choice: DummyChoice): Promise<void> => {
   const kind = choice.kind === "random" ? ACTION_KINDS[deps.rng.int(ACTION_KINDS.length)]! : choice.kind;
   const ref = encodeDayRef({ gameId, day });
   await handleActionButton(deps, { userId, actionId: ACTION_IDS[kind], value: ref, triggerId: mockTriggerId(userId) });
@@ -35,10 +35,10 @@ async function actAs(deps: MockDeps, userId: string, gameId: number, day: number
     await handleWoodSubmit(deps, { userId, privateMetadata: ref, extra: choice.kind === "random" ? 0 : choice.extra });
     await deps.slack.closeModal(userId);
   }
-}
+};
 
 /** 新しいダミーを count 人、選んだ行動で参加させる。参加した日は、参加がその日の行動になる。 */
-export async function addDummies(deps: MockDeps, count: number, choice: DummyChoice): Promise<DummyResult> {
+export const addDummies = async (deps: MockDeps, count: number, choice: DummyChoice): Promise<DummyResult> => {
   const game = await deps.repo.getActiveGame();
   if (!game) return NO_GAME;
   const day = await deps.repo.getDay(game.id, game.currentDay);
@@ -50,10 +50,10 @@ export async function addDummies(deps: MockDeps, count: number, choice: DummyCho
   for (let i = 1; i <= count; i++) await actAs(deps, dummyId(used + i), game.id, game.currentDay, choice);
   const joined = (await deps.repo.countPlayers(game.id)) - players.length;
   return { done: joined, skipped: tally(Array.from({ length: count - joined }, () => "参加できなかった")) };
-}
+};
 
 /** 参加済みのダミー全員に、選んだ行動をさせる。行動できないダミーは理由ごとに数えて飛ばす。 */
-export async function actDummies(deps: MockDeps, choice: DummyChoice): Promise<DummyResult> {
+export const actDummies = async (deps: MockDeps, choice: DummyChoice): Promise<DummyResult> => {
   const game = await deps.repo.getActiveGame();
   if (!game) return NO_GAME;
   const records = (await deps.repo.loadRecords(game.id))!;
@@ -73,10 +73,10 @@ export async function actDummies(deps: MockDeps, choice: DummyChoice): Promise<D
   const ready = dummies.filter((_, i) => reasons[i] === null);
   for (const p of ready) await actAs(deps, p.userId, game.id, day, choice);
   return { done: ready.length, skipped: tally(reasons) };
-}
+};
 
 /** 投票できるダミー全員に投票させる。target が "random" なら、自分以外の生存者からランダムに選ぶ。 */
-export async function voteDummies(deps: MockDeps, target: string): Promise<DummyResult> {
+export const voteDummies = async (deps: MockDeps, target: string): Promise<DummyResult> => {
   const game = await deps.repo.getActiveGame();
   if (!game) return NO_GAME;
   const day = game.currentDay;
@@ -102,4 +102,4 @@ export async function voteDummies(deps: MockDeps, target: string): Promise<Dummy
     await handleVoteSubmit(deps, { userId: voter.userId, privateMetadata: ref, targetId: chosen.userId });
   }
   return { done: voters.length, skipped: tally(reasons) };
-}
+};

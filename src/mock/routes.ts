@@ -24,20 +24,20 @@ import { FIXED_USERS, isDummy, mockUserName } from "./users";
 
 type Json = Record<string, unknown>;
 
-function json(body: unknown, status = 200): Response {
+const json = (body: unknown, status = 200): Response => {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8" } });
-}
+};
 
-function page(body: string, type: string): Response {
+const page = (body: string, type: string): Response => {
   return new Response(body, { headers: { "content-type": `${type}; charset=utf-8` } });
-}
+};
 
 class BadRequest extends Error {}
 
-export function makeMockDeps(env: AppEnv, now: Date) {
+export const makeMockDeps = (env: AppEnv, now: Date) => {
   const clock = fixedClock(now);
   return createDeps(env, clock, new MockSlack(env.DB, () => clock.now().toISOString()));
-}
+};
 
 const JST_LABEL = new Intl.DateTimeFormat("ja-JP", {
   timeZone: "Asia/Tokyo",
@@ -49,7 +49,7 @@ const JST_LABEL = new Intl.DateTimeFormat("ja-JP", {
   minute: "2-digit",
 });
 
-async function state(env: AppEnv, now: Date, userId: string): Promise<Json> {
+const state = async (env: AppEnv, now: Date, userId: string): Promise<Json> => {
   const db = env.DB;
   const repo = new Repository(db);
   const [posts, modal] = await Promise.all([
@@ -120,23 +120,23 @@ async function state(env: AppEnv, now: Date, userId: string): Promise<Json> {
     modal: modal ? JSON.parse(modal.view) : null,
     debug,
   };
-}
+};
 
-function str(body: Json, key: string): string {
+const str = (body: Json, key: string): string => {
   const v = body[key];
   if (typeof v !== "string" || v === "") throw new BadRequest(`${key} がない`);
   return v;
-}
+};
 
-function dummyChoice(body: Json): DummyChoice {
+const dummyChoice = (body: Json): DummyChoice => {
   const kind = body.kind;
   if (kind !== "random" && !ACTION_KINDS.includes(kind as ActionKind)) throw new BadRequest("kind が不正");
   const extra = Number(body.extra ?? 0);
   if (!Number.isInteger(extra) || extra < 0 || extra > MAX_WOOD_EXTRA) throw new BadRequest("extra が不正");
   return { kind: kind as DummyChoice["kind"], extra: extra as WoodExtra };
-}
+};
 
-export async function handleMock(request: Request, env: AppEnv): Promise<Response> {
+export const handleMock = async (request: Request, env: AppEnv): Promise<Response> => {
   const url = new URL(request.url);
   // 攻撃者のドメインを 127.0.0.1 に向け直されると（DNS リバインディング）、ブラウザは同じオリジンとして扱い、CORS では止まらない
   if (url.hostname !== "localhost" && url.hostname !== "127.0.0.1") return json({ error: "Forbidden" }, 403);
@@ -220,4 +220,4 @@ export async function handleMock(request: Request, env: AppEnv): Promise<Respons
     const message = e instanceof Error ? e.message : String(e);
     return json({ error: message }, e instanceof BadRequest ? 400 : 500);
   }
-}
+};

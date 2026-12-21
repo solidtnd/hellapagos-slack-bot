@@ -4,15 +4,19 @@ import { decodeDayRef } from "@/slack/ids";
 import { EPHEMERAL } from "@/slack/messages";
 
 /** 本人だけに見えるメッセージを送る。 */
-export async function tell(deps: Deps, userId: string, text: string): Promise<void> {
+export const tell = async (deps: Deps, userId: string, text: string): Promise<void> => {
   await deps.slack.postEphemeral({ channel: deps.channelId, user: userId, text });
-}
+};
 
 /**
  * ボタンやモーダルが、いまのゲームの今日の日に属するかを確かめる。
  * 違えば本人に伝えて null を返す。
  */
-export async function currentDayOf(deps: Deps, userId: string, encodedRef: string | undefined): Promise<{ game: Game; day: Day } | null> {
+export const currentDayOf = async (
+  deps: Deps,
+  userId: string,
+  encodedRef: string | undefined,
+): Promise<{ game: Game; day: Day } | null> => {
   const ref = decodeDayRef(encodedRef);
   const game = await deps.repo.getActiveGame();
   if (!game) {
@@ -29,4 +33,4 @@ export async function currentDayOf(deps: Deps, userId: string, encodedRef: strin
     return null;
   }
   return { game, day };
-}
+};

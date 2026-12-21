@@ -17,7 +17,7 @@ export type TallyResult = {
  * 得票の多い順に N 人を選ぶ。票のない候補も得票0として含める。
  * N 人目の枠の同票は乱数で決める。候補でない人への票は数えない。
  */
-export function tallyVotes(candidates: readonly string[], votes: readonly Vote[], eliminate: number, rng: Rng): TallyResult {
+export const tallyVotes = (candidates: readonly string[], votes: readonly Vote[], eliminate: number, rng: Rng): TallyResult => {
   const counts = new Map<string, number>(candidates.map((c) => [c, 0]));
   let counted = 0;
   for (const { target } of votes) {
@@ -48,4 +48,4 @@ export function tallyVotes(candidates: readonly string[], votes: readonly Vote[]
     picked.push(choice!);
   }
   return { eliminated: [...sure, ...picked], counts, tieBroken: true, noVotes: counted === 0 };
-}
+};

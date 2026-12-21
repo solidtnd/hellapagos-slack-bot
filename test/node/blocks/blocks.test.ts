@@ -13,7 +13,7 @@ import { describe, expect, it } from "vitest";
 import { action, dayRow, game, player, records, weather } from "./fixtures";
 
 /** 投稿のテキスト部分をつなげる（表示の確認用）。 */
-function textOf(message: Message): string {
+const textOf = (message: Message): string => {
   return (message.blocks ?? [])
     .map((b: Block) => {
       if (b.type === "section" && b.fields) return b.fields.map((f) => f.text).join(" | ");
@@ -26,16 +26,16 @@ function textOf(message: Message): string {
       return "---";
     })
     .join("\n");
-}
+};
 
 /** actions ブロックの要素のうち、ボタンだけ。 */
-function buttonsIn(elements: { type: string }[]): Button[] {
+const buttonsIn = (elements: { type: string }[]): Button[] => {
   return elements.filter((e): e is Button => e.type === "button");
-}
+};
 
-function buttonsOf(message: Message): Button[] {
+const buttonsOf = (message: Message): Button[] => {
   return (message.blocks ?? []).flatMap((b) => (b.type === "actions" ? buttonsIn(b.elements) : []));
-}
+};
 
 const fiveDayRecords = () =>
   records({

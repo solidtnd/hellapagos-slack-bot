@@ -21,7 +21,7 @@ export const cryptoRng: Rng = {
 };
 
 /** 渡した値を順に返す Rng（テスト用）。値が範囲外のときや、値を使い切ったときは例外を投げる。 */
-export function sequenceRng(values: readonly number[]): Rng {
+export const sequenceRng = (values: readonly number[]): Rng => {
   let index = 0;
   return {
     int(maxExclusive: number): number {
@@ -35,4 +35,4 @@ export function sequenceRng(values: readonly number[]): Rng {
       return value;
     },
   };
-}
+};

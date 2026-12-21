@@ -27,15 +27,15 @@ const MOCK_TABLES = [
 /** ゲームのテーブル（初期化で全行を消す）。 */
 const GAME_TABLES = ["votes", "consumptions", "actions", "players", "days", "job_runs", "games"];
 
-export async function ensureMockTables(db: D1Database): Promise<void> {
+export const ensureMockTables = async (db: D1Database): Promise<void> => {
   await db.batch(MOCK_TABLES.map((sql) => db.prepare(sql)));
-}
+};
 
 /** ゲームのテーブルとモック用のテーブルの全行を消す。ゲームの番号も1から振り直す。 */
-export async function resetAll(db: D1Database): Promise<void> {
+export const resetAll = async (db: D1Database): Promise<void> => {
   const tables = [...GAME_TABLES, "mock_posts", "mock_modals", "mock_clock"];
   await db.batch([
     ...tables.map((t) => db.prepare(`DELETE FROM ${t}`)),
     db.prepare("DELETE FROM sqlite_sequence WHERE name IN ('games', 'mock_posts')"),
   ]);
-}
+};

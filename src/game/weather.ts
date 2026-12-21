@@ -7,19 +7,19 @@ export type Weather = { water: 0 | 1 | 2 | 3; hurricane: boolean };
 const CALM_DAYS: readonly Weather["water"][] = [0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3];
 const HURRICANE: Weather = { water: 2, hurricane: true };
 
-function shuffle<T>(items: T[], rng: Rng): T[] {
+const shuffle = <T>(items: T[], rng: Rng): T[] => {
   for (let i = items.length - 1; i > 0; i--) {
     const j = rng.int(i + 1);
     [items[i], items[j]] = [items[j]!, items[i]!];
   }
   return items;
-}
+};
 
 /**
  * 12日分の天気の並びを作る。
  * 嵐と、嵐でない日からランダムに選んだ5日分を7〜12日目に、残りの6日分を1〜6日目に、それぞれランダムに並べる。
  */
-export function createWeatherSequence(rng: Rng): Weather[] {
+export const createWeatherSequence = (rng: Rng): Weather[] => {
   const calm = shuffle(
     CALM_DAYS.map((water): Weather => ({ water, hurricane: false })),
     rng,
@@ -30,4 +30,4 @@ export function createWeatherSequence(rng: Rng): Weather[] {
   const days = [...early, ...late];
   if (days.length !== GAME_DAYS) throw new Error("天気の並びは12日分でなければならない");
   return days;
-}
+};

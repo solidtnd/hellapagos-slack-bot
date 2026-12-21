@@ -13,10 +13,10 @@ beforeEach(resetDb);
 const mockEnv: AppEnv = { ...env, MOCK: "1" };
 const prodEnv: AppEnv = { ...env, MOCK: undefined };
 
-async function scheduled(cron: string, iso: string, e: AppEnv) {
+const scheduled = async (cron: string, iso: string, e: AppEnv) => {
   const controller = createScheduledController({ scheduledTime: new Date(iso), cron });
   await worker.scheduled(controller, e);
-}
+};
 
 describe("scheduled()", () => {
   it("0 0 * * 1-5 で朝の処理、0 8 * * 1-5 で夕方の処理が動く（時刻は scheduledTime から作る）", async () => {

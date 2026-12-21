@@ -112,7 +112,7 @@ describe("日付と定時の性質", () => {
   const instant = fc.oneof(anyInstant, nearJobTime);
 
   /** from の翌日から to の前日までの日付。 */
-  function datesBetween(from: string, to: string): string[] {
+  const datesBetween = (from: string, to: string): string[] => {
     const dates: string[] = [];
     for (let d = new Date(`${from}T00:00:00Z`); ;) {
       d.setUTCDate(d.getUTCDate() + 1);
@@ -120,15 +120,15 @@ describe("日付と定時の性質", () => {
       if (s >= to) return dates;
       dates.push(s);
     }
-  }
+  };
 
   /** その瞬間より後で、to より前にある営業日の定時。 */
-  function jobTimesBetween(from: Date, to: Date, hours: number[]): Date[] {
+  const jobTimesBetween = (from: Date, to: Date, hours: number[]): Date[] => {
     return [jstDate(from), ...datesBetween(jstDate(from), jstDate(to)), jstDate(to)]
       .filter(isBusinessDay)
       .flatMap((d) => hours.map((h) => jstDateTime(d, h)))
       .filter((t) => from < t && t < to);
-  }
+  };
 
   it("日本時間の日付と時刻から作った瞬間の日付は、元の日付", async () => {
     await fc.assert(

@@ -29,20 +29,20 @@ export type EveningView = {
   result: EveningResult;
 };
 
-function delta(a: AutoActionView): string {
+const delta = (a: AutoActionView): string => {
   if (a.kind === "fish") return `${ICON.food}+${a.food}`;
   if (a.kind === "water") return `${ICON.water}+${a.water}`;
   return `${ICON.wood}+${a.wood}`;
-}
+};
 
-function shortageOf(stock: Stock, survivors: number): string {
+const shortageOf = (stock: Stock, survivors: number): string => {
   const water = stock.water < survivors;
   const food = stock.food < survivors;
   if (water && food) return "水と食料";
   return water ? "水" : "食料";
-}
+};
 
-function resultBlocks(view: EveningView): Block[] {
+const resultBlocks = (view: EveningView): Block[] => {
   const r = view.result;
   switch (r.type) {
     case "waiting":
@@ -80,10 +80,10 @@ function resultBlocks(view: EveningView): Block[] {
       return blocks;
     }
   }
-}
+};
 
 /** 夕方の投稿。DB から読める情報だけで組み立て、何度でも作り直す。 */
-export function eveningMessage(view: EveningView): Message {
+export const eveningMessage = (view: EveningView): Message => {
   const title = postTitle(view.gameId, `${view.day}日目の夕方`);
   const blocks: Block[] = [header(title)];
   if (view.autoActions.length > 0) {
@@ -92,4 +92,4 @@ export function eveningMessage(view: EveningView): Message {
   }
   blocks.push(divider, ...resultBlocks(view));
   return { text: title, blocks };
-}
+};

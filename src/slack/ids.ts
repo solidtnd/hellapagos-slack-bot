@@ -21,12 +21,12 @@ export const INPUT_IDS = {
 /** ボタンとモーダルが属するゲームと日。現在の日と違えば、古い投稿として受け付けない。 */
 export type DayRef = { gameId: number; day: number };
 
-export function encodeDayRef(ref: DayRef): string {
+export const encodeDayRef = (ref: DayRef): string => {
   return JSON.stringify({ g: ref.gameId, d: ref.day });
-}
+};
 
 /** 読めない値は null（古い形式や改ざん）。 */
-export function decodeDayRef(value: string | undefined | null): DayRef | null {
+export const decodeDayRef = (value: string | undefined | null): DayRef | null => {
   if (!value) return null;
   try {
     const parsed = JSON.parse(value) as { g?: unknown; d?: unknown };
@@ -37,4 +37,4 @@ export function decodeDayRef(value: string | undefined | null): DayRef | null {
     // 下で null を返す
   }
   return null;
-}
+};

@@ -10,7 +10,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 beforeEach(resetDb);
 
 /** 進めた先の時計で deps を作り、作った deps を順に残す。 */
-function recorder() {
+const recorder = () => {
   const made: TestDeps[] = [];
   const makeDeps = (clock: Clock): TestDeps => {
     const slack = new RecordingSlack();
@@ -20,7 +20,7 @@ function recorder() {
     return deps;
   };
   return { made, makeDeps };
-}
+};
 
 describe("仮の時刻を次の定時へ進めて実行する", () => {
   it("仮の時刻がなく、今日の 9:00 に起動したら、今日の 9:00 の朝の処理でゲームを始める", async () => {

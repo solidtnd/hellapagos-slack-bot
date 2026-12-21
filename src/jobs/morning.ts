@@ -14,15 +14,15 @@ import { createWeatherSequence } from "@/game/weather";
 import { postPending, postedBefore } from "./post";
 import { runOnce, type JobReport } from "./run";
 
-export async function runMorning(deps: Deps): Promise<JobReport> {
+export const runMorning = async (deps: Deps): Promise<JobReport> => {
   const today = jstDate(deps.clock.now());
   if (!isBusinessDay(today)) return { date: today, holiday: true };
   await advanceMorning(deps, today);
   await postPending(deps);
   return { date: today, holiday: false };
-}
+};
 
-async function advanceMorning(deps: Deps, today: string): Promise<void> {
+const advanceMorning = async (deps: Deps, today: string): Promise<void> => {
   const { repo } = deps;
   // a. 今日の分は済んでいる
   if ((await repo.getDayByDate(today)) || (await repo.hasGameEndedOn(today))) return;
@@ -58,10 +58,10 @@ async function advanceMorning(deps: Deps, today: string): Promise<void> {
       // 前の日の夕方の処理が済んでいない。夕方の処理で取り戻す
       return;
   }
-}
+};
 
 /** 投票の締め切りと集計。結果と次の日の準備を1つの batch で書く。 */
-async function tally(deps: Deps, game: Game, day: Day, today: string): Promise<void> {
+const tally = async (deps: Deps, game: Game, day: Day, today: string): Promise<void> => {
   const { repo } = deps;
   const records = await repo.loadRecords(game.id);
   if (!records) throw new Error(`ゲーム ${game.id} が読めない`);
@@ -95,11 +95,11 @@ async function tally(deps: Deps, game: Game, day: Day, today: string): Promise<v
     statements.push(...advanceStatements(deps, game, day, today));
   }
   await runOnce(deps, statements);
-}
+};
 
 /** 次の日へ進める文。嵐の日でゲームは必ず終わるので、12日目を過ぎて続くことはない。 */
-function advanceStatements(deps: Deps, game: Game, day: Day, today: string): D1PreparedStatement[] {
+const advanceStatements = (deps: Deps, game: Game, day: Day, today: string): D1PreparedStatement[] => {
   const next = day.day + 1;
   if (next > GAME_DAYS) throw new Error(`ゲーム ${game.id} が ${GAME_DAYS}日目を過ぎて続こうとした`);
   return deps.repo.advanceDay(game.id, next, today);
-}
+};

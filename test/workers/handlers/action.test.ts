@@ -13,20 +13,20 @@ beforeEach(resetDb);
 const DATES = ["2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-21", "2026-12-22"];
 
 /** ゲームを作って1日目の朝の投稿までを済ませる。 */
-async function startGame(slack = new RecordingSlack()) {
+const startGame = async (slack = new RecordingSlack()) => {
   const repo = newRepo();
   const gameId = await seedGame(repo, DATES[0]);
   await runMorning(makeDeps(DATES[0]!, 9, undefined, slack));
   return { repo, slack, gameId };
-}
+};
 
-function press(gameId: number, day: number, kind: "fish" | "water" | "wood", userId = "U1") {
+const press = (gameId: number, day: number, kind: "fish" | "water" | "wood", userId = "U1") => {
   return { userId, actionId: ACTION_IDS[kind], value: encodeDayRef({ gameId, day }), triggerId: `trig-${userId}` };
-}
+};
 
-function lastEphemeral(slack: RecordingSlack, user = "U1") {
+const lastEphemeral = (slack: RecordingSlack, user = "U1") => {
   return slack.ephemerals.filter((e) => e.user === user).at(-1)?.text;
-}
+};
 
 describe("アクションボタン", () => {
   it("初めての釣り: 住人として登録され、持ち込み物資が加わり、スレッドに「流れ着いた」と釣りの結果が書かれる", async () => {

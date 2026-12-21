@@ -4,20 +4,20 @@ export type Stock = { food: number; water: number; wood: number; rafts: number; 
 export type ActionDelta = { food: number; water: number; wood: number };
 
 /** n 人の住人が持ち込む物資の合計。 */
-export function startingSupply(n: number): { food: number; water: number } {
+export const startingSupply = (n: number): { food: number; water: number } => {
   return { food: n * SUPPLY_PER_PLAYER.food, water: n * SUPPLY_PER_PLAYER.water };
-}
+};
 
-function withWood(food: number, water: number, wood: number): Stock {
+const withWood = (food: number, water: number, wood: number): Stock => {
   return { food, water, wood, rafts: Math.floor(wood / WOOD_PER_SEAT), woodProgress: wood % WOOD_PER_SEAT };
-}
+};
 
 /**
  * 在庫を記録の合計として求める。
  * @param registeredCount そのゲームに一度でも登録した人数（脱落者を含む）
  * @param consumptions 各日の消費で数えた生存者数
  */
-export function deriveStock(registeredCount: number, actions: readonly ActionDelta[], consumptions: readonly number[]): Stock {
+export const deriveStock = (registeredCount: number, actions: readonly ActionDelta[], consumptions: readonly number[]): Stock => {
   const supply = startingSupply(registeredCount);
   let food = supply.food;
   let water = supply.water;
@@ -32,9 +32,9 @@ export function deriveStock(registeredCount: number, actions: readonly ActionDel
     water -= survivors;
   }
   return withWood(food, water, wood);
-}
+};
 
 /** 生存者がそれぞれ食料1と水1を消費した後の在庫。 */
-export function consume(stock: Stock, survivors: number): Stock {
+export const consume = (stock: Stock, survivors: number): Stock => {
   return withWood(stock.food - survivors, stock.water - survivors, stock.wood);
-}
+};

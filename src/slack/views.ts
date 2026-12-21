@@ -20,12 +20,12 @@ import type { MorningView } from "./blocks/morning";
 import type { GameResultView, VoteResultView } from "./blocks/result";
 
 /** before 日目より前に脱落した人の一覧。脱落した日の順。before を省くと全員。 */
-function eliminatedList(players: readonly Player[], before = Infinity): { name: string; day: number }[] {
+const eliminatedList = (players: readonly Player[], before = Infinity): { name: string; day: number }[] => {
   return players
     .filter((p) => p.status === "eliminated" && p.eliminatedDay! < before)
     .map((p) => ({ name: p.displayName, day: p.eliminatedDay! }))
     .sort((a, b) => a.day - b.day);
-}
+};
 
 /**
  * 朝の投稿の値。名簿はその日の朝の時点のもの（今の status ではない）。
@@ -33,7 +33,7 @@ function eliminatedList(players: readonly Player[], before = Infinity): { name: 
  * ただし、その日に流れ着いた人は名簿に加え、在庫はその日のアクションまでを含めた今の数にする。
  * その日の代行は在庫に含めない。代行の分は夕方の投稿にまとめて出し、朝の投稿はスレッドの結果と数を合わせる。
  */
-export function morningView(records: GameRecords, day: number, open: boolean): MorningView {
+export const morningView = (records: GameRecords, day: number, open: boolean): MorningView => {
   const { game, players } = records;
   return {
     gameId: game.id,
@@ -45,9 +45,9 @@ export function morningView(records: GameRecords, day: number, open: boolean): M
     eliminated: eliminatedList(players, day),
     open,
   };
-}
+};
 
-function eveningResult(records: GameRecords, dayRow: Day, votes: readonly VoteRecord[]): EveningResult {
+const eveningResult = (records: GameRecords, dayRow: Day, votes: readonly VoteRecord[]): EveningResult => {
   const { game, players } = records;
   const day = dayRow.day;
   const survivors = survivorsOnDay(players, day);
@@ -83,10 +83,10 @@ function eveningResult(records: GameRecords, dayRow: Day, votes: readonly VoteRe
     return { type: "hurricane_lost", survivors: survivors.length, stock: stockBefore };
   }
   return { type: "waiting" };
-}
+};
 
 /** 夕方の投稿の値。dayRow は判定の済んだ日（phase が vote、tallying、closed）。 */
-export function eveningView(records: GameRecords, dayRow: Day, votes: readonly VoteRecord[]): EveningView {
+export const eveningView = (records: GameRecords, dayRow: Day, votes: readonly VoteRecord[]): EveningView => {
   const names = new Map(records.players.map((p) => [p.userId, p.displayName]));
   return {
     gameId: records.game.id,
@@ -96,10 +96,10 @@ export function eveningView(records: GameRecords, dayRow: Day, votes: readonly V
       .map((a) => ({ name: names.get(a.userId) ?? a.userId, kind: a.kind, food: a.foodDelta, water: a.waterDelta, wood: a.woodDelta })),
     result: eveningResult(records, dayRow, votes),
   };
-}
+};
 
 /** 投票の結果の値。集計の済んだ日に使う。票数は votes から数え直す（DB に得票数は保存しない）。 */
-export function voteResultView(records: GameRecords, dayRow: Day, votes: readonly VoteRecord[]): VoteResultView {
+export const voteResultView = (records: GameRecords, dayRow: Day, votes: readonly VoteRecord[]): VoteResultView => {
   const day = dayRow.day;
   const candidates = survivorsOnDay(records.players, day);
   // 得票数を数えるだけなので、乱数は使わない（eliminate = 0）。
@@ -123,9 +123,9 @@ export function voteResultView(records: GameRecords, dayRow: Day, votes: readonl
     tieBroken: !noVotes && tieBroken,
     noVotes,
   };
-}
+};
 
-export function gameResultView(records: GameRecords): GameResultView {
+export const gameResultView = (records: GameRecords): GameResultView => {
   const { game, players } = records;
   return {
     gameId: game.id,
@@ -135,4 +135,4 @@ export function gameResultView(records: GameRecords): GameResultView {
     escaped: players.filter((p) => p.status === "escaped").map((p) => p.displayName),
     eliminated: eliminatedList(players),
   };
-}
+};
