@@ -1,8 +1,8 @@
 import type { Clock } from "./calendar";
 import { Repository } from "./db/repository";
 import type { AppEnv } from "./env";
-import { cryptoRng } from "./game/random";
 import type { Rng } from "./game/random";
+import { cryptoRng } from "./game/random";
 import type { SlackPort } from "./slack/port";
 
 /**

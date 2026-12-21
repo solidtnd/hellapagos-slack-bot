@@ -5,10 +5,10 @@
 
 import type { Deps } from "../deps";
 import { ACTION_KINDS, LAST_JOIN_DAY, type ActionKind, type WoodExtra } from "../game/constants";
+import { isBittenOn, isSickOn } from "../game/records";
 import { handleActionButton, handleWoodSubmit } from "../slack/handlers/action";
 import { handleVoteSubmit } from "../slack/handlers/vote";
 import { ACTION_IDS, encodeDayRef } from "../slack/ids";
-import { isBittenOn, isSickOn } from "../game/records";
 import type { MockSlack } from "./slack";
 import { mockTriggerId } from "./slack";
 import { dummyId, isDummy } from "./users";

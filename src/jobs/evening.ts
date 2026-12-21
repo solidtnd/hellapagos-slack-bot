@@ -8,11 +8,11 @@ import type { Day, Game, NewAction } from "../db/repository";
 import type { Deps } from "../deps";
 import { chooseAutoAction, rollAction } from "../game/actions";
 import { LAST_JOIN_DAY } from "../game/constants";
+import { isSickOn, toDelta } from "../game/records";
 import { consume, deriveStock } from "../game/state";
 import { canEscape, evaluateEvening } from "../game/survival";
 import { postPending, postedBefore } from "./post";
 import { runOnce, type JobReport } from "./run";
-import { isSickOn, toDelta } from "../game/records";
 
 export async function runEvening(deps: Deps): Promise<JobReport> {
   const today = jstDate(deps.clock.now());

@@ -8,10 +8,9 @@ const NAMES = ["a", "b", "c", "d", "e", "f"];
 const OUTSIDER = "zzz";
 
 const candidates = fc.uniqueArray(fc.constantFrom(...NAMES), { maxLength: NAMES.length });
-const votes = fc.array(
-  fc.record({ voter: fc.constantFrom(...NAMES, OUTSIDER), target: fc.constantFrom(...NAMES, OUTSIDER) }),
-  { maxLength: 12 },
-);
+const votes = fc.array(fc.record({ voter: fc.constantFrom(...NAMES, OUTSIDER), target: fc.constantFrom(...NAMES, OUTSIDER) }), {
+  maxLength: 12,
+});
 const eliminate = fc.integer({ min: 0, max: NAMES.length + 1 });
 
 const input = fc.record({ candidates, votes, eliminate, seeds });
@@ -60,9 +59,7 @@ describe("投票の集計", () => {
         const rng = seededRng(seeds);
         const { eliminated, counts, tieBroken } = tallyVotes(candidates, votes, eliminate, rng);
         const last = eliminated.at(-1);
-        const tiedWithLast =
-          last !== undefined &&
-          candidates.some((c) => !eliminated.includes(c) && counts.get(c) === counts.get(last));
+        const tiedWithLast = last !== undefined && candidates.some((c) => !eliminated.includes(c) && counts.get(c) === counts.get(last));
         expect(tieBroken).toBe(tiedWithLast);
         expect(rng.calls > 0).toBe(tieBroken);
       }),

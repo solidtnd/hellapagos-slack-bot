@@ -74,7 +74,11 @@ describe("モックの API", () => {
     const s = await state();
     expect(s.nowLabel).toContain("2030/01/08");
     const titles = s.posts.map((p) => p.text);
-    expect(titles).toEqual(["🏝 ヘルパゴス 第1ゲーム ─ 1日目の朝", "🏝 ヘルパゴス 第1ゲーム ─ 1日目の夕方", "🏝 ヘルパゴス 第1ゲーム ─ 2日目の朝"]);
+    expect(titles).toEqual([
+      "🏝 ヘルパゴス 第1ゲーム ─ 1日目の朝",
+      "🏝 ヘルパゴス 第1ゲーム ─ 1日目の夕方",
+      "🏝 ヘルパゴス 第1ゲーム ─ 2日目の朝",
+    ]);
     // スレッドには、流れ着いたことと釣りの結果が3人分
     expect(s.posts[0]!.replies).toHaveLength(6);
   });
@@ -186,7 +190,11 @@ describe("モックの API", () => {
   it("localhost と 127.0.0.1 以外のホスト名で来たリクエストは 403 になり、何も変えない", async () => {
     await startAt();
     const res = await worker.fetch(
-      new Request("http://evil.example:8787/mock/api/reset", { method: "POST", body: "{}", headers: { "content-type": "application/json" } }),
+      new Request("http://evil.example:8787/mock/api/reset", {
+        method: "POST",
+        body: "{}",
+        headers: { "content-type": "application/json" },
+      }),
       mockEnv,
       createExecutionContext(),
     );

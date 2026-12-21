@@ -11,7 +11,12 @@ const blocks = [{ type: "section" as const, text: { type: "mrkdwn" as const, tex
 describe("WebApiSlack", () => {
   it("postMessage: スレッドに書き込み、Slack が返した ts を返す", async () => {
     api = stubSlackApi({ "chat.postMessage": { ts: "1700000000.123456" } });
-    const result = await new WebApiSlack("xoxb-test").postMessage({ channel: "C1", threadTs: "1699999999.000001", text: "代わりの文", blocks });
+    const result = await new WebApiSlack("xoxb-test").postMessage({
+      channel: "C1",
+      threadTs: "1699999999.000001",
+      text: "代わりの文",
+      blocks,
+    });
     expect(result).toEqual({ ts: "1700000000.123456" });
     const [call] = api.of("chat.postMessage");
     expect(call?.authorization).toBe("Bearer xoxb-test");
@@ -33,7 +38,13 @@ describe("WebApiSlack", () => {
 
   it("openModal: trigger_id でモーダルを開く", async () => {
     api = stubSlackApi();
-    const view = { type: "modal" as const, callback_id: "wood_modal", private_metadata: "{}", title: { type: "plain_text" as const, text: "伐採" }, blocks: [] };
+    const view = {
+      type: "modal" as const,
+      callback_id: "wood_modal",
+      private_metadata: "{}",
+      title: { type: "plain_text" as const, text: "伐採" },
+      blocks: [],
+    };
     await new WebApiSlack("xoxb-test").openModal({ triggerId: "trig", view });
     const [call] = api.of("views.open");
     expect(call?.params.trigger_id).toBe("trig");

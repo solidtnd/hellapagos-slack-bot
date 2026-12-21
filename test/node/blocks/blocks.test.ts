@@ -1,4 +1,5 @@
 import * as fc from "fast-check";
+import type { Button } from "slack-edge";
 import { describe, expect, it } from "vitest";
 import { eveningMessage } from "../../../src/slack/blocks/evening";
 import { voteModal, woodModal } from "../../../src/slack/blocks/modals";
@@ -7,7 +8,6 @@ import { gameResultMessage, voteResultMessage } from "../../../src/slack/blocks/
 import { fishText, joinedText, waterText, woodText } from "../../../src/slack/blocks/thread";
 import { decodeDayRef } from "../../../src/slack/ids";
 import { EPHEMERAL, san } from "../../../src/slack/messages";
-import type { Button } from "slack-edge";
 import type { Block, Message } from "../../../src/slack/port";
 import { eveningView, gameResultView, morningView, voteResultView } from "../../../src/slack/views";
 import { action, dayRow, game, player, records, weather } from "./fixtures";
@@ -19,7 +19,10 @@ function textOf(message: Message): string {
       if (b.type === "section" && b.fields) return b.fields.map((f) => f.text).join(" | ");
       if (b.type === "section" || b.type === "header") return b.text!.text;
       if (b.type === "context") return b.elements.map((e) => ("text" in e ? e.text : "")).join(" ");
-      if (b.type === "actions") return buttonsIn(b.elements).map((e) => `[${e.text.text}]`).join(" ");
+      if (b.type === "actions")
+        return buttonsIn(b.elements)
+          .map((e) => `[${e.text.text}]`)
+          .join(" ");
       return "---";
     })
     .join("\n");
@@ -100,7 +103,10 @@ describe("朝の投稿", () => {
     const r = records({
       game: game({ currentDay: 2 }),
       players: [player("U1", "A")],
-      actions: [action("U1", 1, { kind: "wood", foodDelta: 0, woodDelta: 4 }), action("U1", 2, { kind: "wood", foodDelta: 0, woodDelta: 5 })],
+      actions: [
+        action("U1", 1, { kind: "wood", foodDelta: 0, woodDelta: 4 }),
+        action("U1", 2, { kind: "wood", foodDelta: 0, woodDelta: 5 }),
+      ],
     });
     expect(textOf(morningMessage(morningView(r, 2, true)))).toContain("🛶 いかだの席 *1* （🪵 3/6、朝から+5本）");
   });
@@ -119,7 +125,7 @@ describe("朝の投稿", () => {
     expect(textOf(morningMessage(morningView(r, 2, false)))).toContain("🐟 食料 *8* （朝から+1）");
   });
 
-    it("朝から変わっていない数には、朝の数を添えない", () => {
+  it("朝から変わっていない数には、朝の数を添えない", () => {
     const text = textOf(morningMessage(morningView(fiveDayRecords(), 5, true)));
     expect(text).not.toContain("朝から");
   });
@@ -186,16 +192,12 @@ describe("夕方の投稿", () => {
   });
 
   it("嵐の投票", () => {
-    const message = eveningMessage(
-      eveningView(base(), dayRow(2, { phase: "vote", voteKind: "hurricane", eliminateCount: 2 }), []),
-    );
+    const message = eveningMessage(eveningView(base(), dayRow(2, { phase: "vote", voteKind: "hurricane", eliminateCount: 2 }), []));
     expect(textOf(message)).toMatchSnapshot();
   });
 
   it("投票を締め切った後には、投票ボタンがない", () => {
-    const message = eveningMessage(
-      eveningView(base(), dayRow(2, { phase: "closed", voteKind: "shortage", eliminateCount: 1 }), []),
-    );
+    const message = eveningMessage(eveningView(base(), dayRow(2, { phase: "closed", voteKind: "shortage", eliminateCount: 1 }), []));
     expect(buttonsOf(message)).toHaveLength(0);
     expect(textOf(message)).toContain("投票締め切り");
   });
@@ -227,7 +229,10 @@ describe("結果の投稿", () => {
         outcome === "no_players"
           ? []
           : [
-              player("U1", "A", { status: outcome === "escaped" ? "escaped" : "eliminated", eliminatedDay: outcome === "escaped" ? null : 9 }),
+              player("U1", "A", {
+                status: outcome === "escaped" ? "escaped" : "eliminated",
+                eliminatedDay: outcome === "escaped" ? null : 9,
+              }),
               player("U2", "B", { status: "eliminated", eliminatedDay: 4 }),
             ],
       actions: [action("U1", 1, { kind: "wood", foodDelta: 0, woodDelta: 7 })],
@@ -253,23 +258,69 @@ describe("名前の表示", () => {
   const ESCAPED = "&lt;!channel&gt;&amp;&lt;https://example.com|x&gt;";
 
   it.each([
-    ["朝の投稿の生存者と脱落者", () => textOf(morningMessage(morningView(records({
-      game: game({ currentDay: 3 }),
-      players: [player("U1", RAW), player("U2", RAW, { status: "eliminated", eliminatedDay: 2 })],
-    }), 3, true)))],
-    ["夕方の投稿の代行", () => textOf(eveningMessage(eveningView(records({
-      game: game({ currentDay: 2 }),
-      players: [player("U1", RAW)],
-      actions: [action("U1", 2, { isAuto: true })],
-      consumptions: [{ day: 2, survivors: 1 }],
-    }), dayRow(2, { phase: "closed" }), [])))],
-    ["投票の結果", () => textOf(voteResultMessage(voteResultView(records({
-      players: [player("U1", "A"), player("U2", RAW, { status: "eliminated", eliminatedDay: 2 })],
-    }), dayRow(2, { voteKind: "shortage", eliminateCount: 1 }), [{ voterId: "U1", targetId: "U2" }])))],
-    ["ゲームの結果", () => textOf(gameResultMessage(gameResultView(records({
-      game: game({ status: "finished", outcome: "escaped", currentDay: 9 }),
-      players: [player("U1", RAW, { status: "escaped" }), player("U2", RAW, { status: "eliminated", eliminatedDay: 4 })],
-    }))))],
+    [
+      "朝の投稿の生存者と脱落者",
+      () =>
+        textOf(
+          morningMessage(
+            morningView(
+              records({
+                game: game({ currentDay: 3 }),
+                players: [player("U1", RAW), player("U2", RAW, { status: "eliminated", eliminatedDay: 2 })],
+              }),
+              3,
+              true,
+            ),
+          ),
+        ),
+    ],
+    [
+      "夕方の投稿の代行",
+      () =>
+        textOf(
+          eveningMessage(
+            eveningView(
+              records({
+                game: game({ currentDay: 2 }),
+                players: [player("U1", RAW)],
+                actions: [action("U1", 2, { isAuto: true })],
+                consumptions: [{ day: 2, survivors: 1 }],
+              }),
+              dayRow(2, { phase: "closed" }),
+              [],
+            ),
+          ),
+        ),
+    ],
+    [
+      "投票の結果",
+      () =>
+        textOf(
+          voteResultMessage(
+            voteResultView(
+              records({
+                players: [player("U1", "A"), player("U2", RAW, { status: "eliminated", eliminatedDay: 2 })],
+              }),
+              dayRow(2, { voteKind: "shortage", eliminateCount: 1 }),
+              [{ voterId: "U1", targetId: "U2" }],
+            ),
+          ),
+        ),
+    ],
+    [
+      "ゲームの結果",
+      () =>
+        textOf(
+          gameResultMessage(
+            gameResultView(
+              records({
+                game: game({ status: "finished", outcome: "escaped", currentDay: 9 }),
+                players: [player("U1", RAW, { status: "escaped" }), player("U2", RAW, { status: "eliminated", eliminatedDay: 4 })],
+              }),
+            ),
+          ),
+        ),
+    ],
     ["参加", () => joinedText(RAW, 2, 2)],
     ["釣り", () => fishText(RAW, 3)],
     ["水汲み", () => waterText(RAW, 2)],
@@ -316,10 +367,14 @@ describe("モーダル", () => {
   });
 
   it("投票: 渡した候補が並び、前回の投票先が初期値になる", () => {
-    const view = voteModal({ gameId: 3, day: 2 }, [
-      { userId: "U2", name: "B" },
-      { userId: "U3", name: "C" },
-    ], "U3");
+    const view = voteModal(
+      { gameId: 3, day: 2 },
+      [
+        { userId: "U2", name: "B" },
+        { userId: "U3", name: "C" },
+      ],
+      "U3",
+    );
     const input = view.blocks.find((b) => b.type === "input");
     if (input?.type !== "input" || input.element.type !== "static_select") throw new Error("セレクトメニューがない");
     expect(input.element.options?.map((o) => o.value)).toEqual(["U2", "U3"]);

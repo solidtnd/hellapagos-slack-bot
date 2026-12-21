@@ -62,10 +62,9 @@ function outlook(view: MorningView): string {
     ...(stock.water < s ? [`${ICON.water}あと ${s - stock.water}`] : []),
   ];
   const mark = short.length === 0 ? "✅ 足りている" : `⚠️ 足りない（${short.join("、")}）`;
-  return [
-    `*夕方の消費:* ${ICON.food}-${s}・${ICON.water}-${s}　${mark}`,
-    `*脱出に必要:* いかだの席 ${s}・食料 ${s * 2}・水 ${s * 2}`,
-  ].join("\n");
+  return [`*夕方の消費:* ${ICON.food}-${s}・${ICON.water}-${s}　${mark}`, `*脱出に必要:* いかだの席 ${s}・食料 ${s * 2}・水 ${s * 2}`].join(
+    "\n",
+  );
 }
 
 function rosterText(view: MorningView): string {

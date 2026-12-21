@@ -157,12 +157,7 @@ export function isAlreadyDoneError(error: unknown): boolean {
   const columns = constraintColumns(error);
   if (columns === null) return false;
   // 同じ日を2回作ろうとしたときは、days の主キーと date の両方に反する。SQLite は主キーの方を報告する
-  return (
-    columns.startsWith("job_runs.") ||
-    columns === "games.status" ||
-    columns === "days.date" ||
-    columns === "days.game_id, days.day"
-  );
+  return columns.startsWith("job_runs.") || columns === "games.status" || columns === "days.date" || columns === "days.game_id, days.day";
 }
 
 export type ActionResult = { status: "ok"; joined: boolean } | { status: "already_acted" } | { status: "closed" };
@@ -186,18 +181,27 @@ export class Repository {
 
   private async first(sql: string, ...params: unknown[]): Promise<Row | null> {
     this.queries++;
-    return this.db.prepare(sql).bind(...params).first<Row>();
+    return this.db
+      .prepare(sql)
+      .bind(...params)
+      .first<Row>();
   }
 
   private async all(sql: string, ...params: unknown[]): Promise<Row[]> {
     this.queries++;
-    const result = await this.db.prepare(sql).bind(...params).all<Row>();
+    const result = await this.db
+      .prepare(sql)
+      .bind(...params)
+      .all<Row>();
     return result.results;
   }
 
   private async run(sql: string, ...params: unknown[]): Promise<D1Result> {
     this.queries++;
-    return this.db.prepare(sql).bind(...params).run();
+    return this.db
+      .prepare(sql)
+      .bind(...params)
+      .run();
   }
 
   private stmt(sql: string, ...params: unknown[]): D1PreparedStatement {
@@ -224,9 +228,7 @@ export class Repository {
 
   /** 結果をまだ投稿していない、最新の終了済みゲーム。 */
   async getLatestUnpostedFinishedGame(): Promise<Game | null> {
-    const row = await this.first(
-      "SELECT * FROM games WHERE status = 'finished' AND result_ts IS NULL ORDER BY id DESC LIMIT 1",
-    );
+    const row = await this.first("SELECT * FROM games WHERE status = 'finished' AND result_ts IS NULL ORDER BY id DESC LIMIT 1");
     return row ? toGame(row) : null;
   }
 
@@ -312,11 +314,7 @@ export class Repository {
   /** 新しいゲームと1日目を作る。ゲームの ID は同じ batch の中で、アクティブなゲームから引く。 */
   createGame(weather: Weather[], date: string): D1PreparedStatement[] {
     return [
-      this.stmt(
-        "INSERT INTO games (status, weather, current_day, started_on) VALUES ('active', ?, 1, ?)",
-        JSON.stringify(weather),
-        date,
-      ),
+      this.stmt("INSERT INTO games (status, weather, current_day, started_on) VALUES ('active', ?, 1, ?)", JSON.stringify(weather), date),
       this.stmt("INSERT INTO days (game_id, day, date, phase) SELECT id, 1, ?, 'action' FROM games WHERE status = 'active'", date),
     ];
   }
@@ -412,12 +410,7 @@ export class Repository {
    * アクションの batch。住人の登録とアクションを、
    * どちらも phase = 'action' を条件にして1つの batch で書く。
    */
-  async recordAction(
-    gameId: number,
-    day: number,
-    action: NewAction,
-    join: { displayName: string } | null,
-  ): Promise<ActionResult> {
+  async recordAction(gameId: number, day: number, action: NewAction, join: { displayName: string } | null): Promise<ActionResult> {
     const open = "EXISTS (SELECT 1 FROM days WHERE game_id = ? AND day = ? AND phase = 'action')";
     const statements: D1PreparedStatement[] = [];
     if (join) {

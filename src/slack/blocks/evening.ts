@@ -55,11 +55,7 @@ function resultBlocks(view: EveningView): Block[] {
         ...(r.escaped ? [section(`${ICON.raft} *いかだの席も、航海の水と食料もそろった！ 全員で島を脱出する！*`)] : []),
       ];
     case "escape":
-      return [
-        section(
-          `⛈ 嵐が来た！ ${r.survivors}人全員がいかだに乗って出航した。\n*消費後の在庫:* ${stockLine(r.stockAfter)}`,
-        ),
-      ];
+      return [section(`⛈ 嵐が来た！ ${r.survivors}人全員がいかだに乗って出航した。\n*消費後の在庫:* ${stockLine(r.stockAfter)}`)];
     case "all_dead":
       return [section(`*夕方の在庫:* ${stockLine(r.stock)}\n💀 ${shortageOf(r.stock, r.survivors)}が尽きた… 島の住人は全滅した。`)];
     case "hurricane_lost":
@@ -72,7 +68,10 @@ function resultBlocks(view: EveningView): Block[] {
       const blocks: Block[] = [section(`*夕方の在庫:* ${stockLine(r.stock)}\n生存者 ${r.survivors}`), section(reason)];
       if (r.open) {
         blocks.push(
-          { type: "actions", elements: [button(ACTION_IDS.vote, "🗳 投票する", encodeDayRef({ gameId: view.gameId, day: view.day }), "danger")] },
+          {
+            type: "actions",
+            elements: [button(ACTION_IDS.vote, "🗳 投票する", encodeDayRef({ gameId: view.gameId, day: view.day }), "danger")],
+          },
           context(`投票済み ${r.voted} / ${r.eligible}人 ／ 締め切りは翌営業日の ${MORNING_TIME} ／ 投票先は公開されません`),
         );
       } else {

@@ -114,7 +114,7 @@ describe("日付と定時の性質", () => {
   /** from の翌日から to の前日までの日付。 */
   function datesBetween(from: string, to: string): string[] {
     const dates: string[] = [];
-    for (let d = new Date(`${from}T00:00:00Z`); ; ) {
+    for (let d = new Date(`${from}T00:00:00Z`); ;) {
       d.setUTCDate(d.getUTCDate() + 1);
       const s = d.toISOString().slice(0, 10);
       if (s >= to) return dates;

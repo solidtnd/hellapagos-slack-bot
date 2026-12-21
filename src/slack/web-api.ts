@@ -10,7 +10,12 @@ export class WebApiSlack implements SlackPort {
   }
 
   async postMessage(args: { channel: string; threadTs?: string } & Message): Promise<{ ts: string }> {
-    const { ts } = await this.client.chat.postMessage({ channel: args.channel, thread_ts: args.threadTs, text: args.text, blocks: args.blocks });
+    const { ts } = await this.client.chat.postMessage({
+      channel: args.channel,
+      thread_ts: args.threadTs,
+      text: args.text,
+      blocks: args.blocks,
+    });
     if (!ts) throw new Error("chat.postMessage の返事に ts がない");
     return { ts };
   }

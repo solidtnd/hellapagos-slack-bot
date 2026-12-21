@@ -32,9 +32,7 @@ describe("天気の並び", () => {
   it("嵐は7日目から12日目のどの日にも来うる", async () => {
     // 決まった seed で多くの乱数の列を作り、嵐の来た日を集める。
     const samples = await fc.sample(seeds, { numRuns: 300, seed: 0 });
-    const positions = new Set(
-      samples.map((values) => createWeatherSequence(seededRng(values)).findIndex((d) => d.hurricane) + 1),
-    );
+    const positions = new Set(samples.map((values) => createWeatherSequence(seededRng(values)).findIndex((d) => d.hurricane) + 1));
     expect(positions).toEqual(new Set([7, 8, 9, 10, 11, 12]));
   });
 });

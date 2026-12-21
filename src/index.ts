@@ -1,15 +1,15 @@
 import { type Clock, fixedClock } from "./calendar";
 import { createDeps, type Deps } from "./deps";
 import type { AppEnv } from "./env";
+import { advanceAndRun } from "./jobs/advance";
 import { runEvening } from "./jobs/evening";
 import { runMorning } from "./jobs/morning";
-import { advanceAndRun } from "./jobs/advance";
 import type { JobReport } from "./jobs/run";
 import { handleMock } from "./mock/routes";
 import { MockSlack } from "./mock/slack";
 import { ensureMockTables } from "./mock/store";
-import type { SlackPort } from "./slack/port";
 import { handleSlackRequest } from "./slack/app";
+import type { SlackPort } from "./slack/port";
 import { WebApiSlack } from "./slack/web-api";
 
 /** cron の文字列で、朝の処理か夕方の処理かを選ぶ（cloudflare.config.ts の triggers と合わせる）。 */

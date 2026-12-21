@@ -1,7 +1,7 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { ACTION_KINDS, type ActionKind, type WoodExtra } from "../../../src/game/constants";
 import { chooseAutoAction, collectWater, fish, gatherWood } from "../../../src/game/actions";
+import { ACTION_KINDS, type ActionKind, type WoodExtra } from "../../../src/game/constants";
 import type { Rng } from "../../../src/game/random";
 import type { Stock } from "../../../src/game/state";
 import type { Weather } from "../../../src/game/weather";
@@ -63,7 +63,6 @@ describe("伐採", () => {
     expect(gatherWood(0, rng)).toEqual({ wood: 1, bitten: false });
     expect(rng.maxes).toEqual([]);
   });
-
 });
 
 describe("代行", () => {

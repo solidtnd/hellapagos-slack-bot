@@ -18,7 +18,9 @@ export function woodModal(ref: DayRef): ModalView {
     submit: plain("伐採する"),
     close: plain("やめる"),
     blocks: [
-      context("確実に木材を1本得る。さらに追加で挑戦すると、🐍 ヘビに咬まれなければ追加の本数も得る。咬まれると追加分はなく、翌日はアクションできない。"),
+      context(
+        "確実に木材を1本得る。さらに追加で挑戦すると、🐍 ヘビに咬まれなければ追加の本数も得る。咬まれると追加分はなく、翌日はアクションできない。",
+      ),
       {
         type: "input",
         block_id: INPUT_IDS.woodExtra.block,

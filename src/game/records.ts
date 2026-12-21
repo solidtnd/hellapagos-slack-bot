@@ -65,9 +65,7 @@ export function currentStock(records: StockRecords): Stock {
 
 /** day 日目の夕方の時点で生存していた住人（その日の投票で脱落した人と、脱出した人を含む）。 */
 export function survivorsOnDay<P extends PlayerFacts>(players: readonly P[], day: number): P[] {
-  return players.filter(
-    (p) => p.joinedDay <= day && !(p.status === "eliminated" && p.eliminatedDay !== null && p.eliminatedDay < day),
-  );
+  return players.filter((p) => p.joinedDay <= day && !(p.status === "eliminated" && p.eliminatedDay !== null && p.eliminatedDay < day));
 }
 
 /** day 日目に行動できない病気の住人か。前の日に咬まれた人は、その日は行動できない。 */
@@ -89,11 +87,7 @@ export function eligibleVoters<P extends PlayerFacts>(players: readonly P[], day
  * day 日目の投票のうち、数える票: 投票できる人から、その日の生存者のうち自分以外への票。
  * 集計の前でも後でも、同じ票を返す。
  */
-export function validVotes(
-  players: readonly PlayerFacts[],
-  day: number,
-  votes: readonly { voterId: string; targetId: string }[],
-): Vote[] {
+export function validVotes(players: readonly PlayerFacts[], day: number, votes: readonly { voterId: string; targetId: string }[]): Vote[] {
   const voterIds = new Set(eligibleVoters(players, day).map((p) => p.userId));
   const targetIds = new Set(survivorsOnDay(players, day).map((p) => p.userId));
   return votes

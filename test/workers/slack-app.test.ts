@@ -4,7 +4,7 @@ import { runMorning } from "../../src/jobs/morning";
 import { ACTION_IDS, encodeDayRef, INPUT_IDS, MODAL_IDS } from "../../src/slack/ids";
 import { newRepo, resetDb, seedGame, weatherOf } from "./helpers/db";
 import { act, idle } from "./helpers/game";
-import { RecordingSlack, makeDeps } from "./helpers/slack";
+import { makeDeps, RecordingSlack } from "./helpers/slack";
 import { stubSlackApi } from "./helpers/slack-api";
 import { buttonPayload, send, slackRequest, submissionPayload } from "./helpers/slack-request";
 

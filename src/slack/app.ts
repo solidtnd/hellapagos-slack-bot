@@ -29,7 +29,12 @@ export function handleSlackRequest(request: Request, env: AppEnv, ctx: Execution
   for (const actionId of [ACTION_IDS.fish, ACTION_IDS.water, ACTION_IDS.wood]) {
     app.action({ type: "button", action_id: actionId }, noop, async ({ payload }) => {
       const action = payload.actions[0]!;
-      await handleActionButton(deps(), { userId: payload.user.id, actionId: action.action_id, value: action.value, triggerId: payload.trigger_id });
+      await handleActionButton(deps(), {
+        userId: payload.user.id,
+        actionId: action.action_id,
+        value: action.value,
+        triggerId: payload.trigger_id,
+      });
     });
   }
   app.action({ type: "button", action_id: ACTION_IDS.vote }, noop, async ({ payload }) => {

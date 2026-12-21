@@ -4,9 +4,9 @@ import { runMorning } from "../../../src/jobs/morning";
 import { handleVoteButton, handleVoteSubmit } from "../../../src/slack/handlers/vote";
 import { encodeDayRef } from "../../../src/slack/ids";
 import { EPHEMERAL } from "../../../src/slack/messages";
-import { RecordingSlack, makeDeps } from "../helpers/slack";
 import { newRepo, resetDb, seedGame, weatherOf } from "../helpers/db";
 import { act, idle } from "../helpers/game";
+import { RecordingSlack, makeDeps } from "../helpers/slack";
 
 beforeEach(resetDb);
 
@@ -100,7 +100,9 @@ describe("投票", () => {
     expect(await repo.getVotes(gameId, 1)).toEqual([{ voterId: "U1", targetId: "U3" }]);
 
     const updates = slack.updates.filter((u) => u.ts === eveningTs);
-    const texts = updates.map((u) => u.blocks?.map((b) => (b.type === "context" && b.elements[0] && "text" in b.elements[0] ? b.elements[0].text : "")).join(""));
+    const texts = updates.map((u) =>
+      u.blocks?.map((b) => (b.type === "context" && b.elements[0] && "text" in b.elements[0] ? b.elements[0].text : "")).join(""),
+    );
     // 投票できるのは U1〜U3 の3人（U4 はその日に咬まれた）
     expect(texts.every((t) => t?.includes("投票済み 1 / 3人"))).toBe(true);
     expect(updates).toHaveLength(2);

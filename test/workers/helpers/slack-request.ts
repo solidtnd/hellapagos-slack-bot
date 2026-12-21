@@ -47,11 +47,21 @@ export function buttonPayload(userId: string, actionId: string, value: string) {
 }
 
 /** モーダルの送信（view_submission）。values は block_id → action_id → 選んだ値。 */
-export function submissionPayload(userId: string, callbackId: string, privateMetadata: string, values: Record<string, Record<string, string>>) {
+export function submissionPayload(
+  userId: string,
+  callbackId: string,
+  privateMetadata: string,
+  values: Record<string, Record<string, string>>,
+) {
   const state = Object.fromEntries(
     Object.entries(values).map(([block, actions]) => [
       block,
-      Object.fromEntries(Object.entries(actions).map(([action, value]) => [action, { type: "static_select", selected_option: { text: { type: "plain_text", text: value }, value } }])),
+      Object.fromEntries(
+        Object.entries(actions).map(([action, value]) => [
+          action,
+          { type: "static_select", selected_option: { text: { type: "plain_text", text: value }, value } },
+        ]),
+      ),
     ]),
   );
   return {

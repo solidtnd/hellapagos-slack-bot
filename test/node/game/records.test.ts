@@ -26,16 +26,14 @@ const player = (userId: string) =>
       eliminatedAfter: fc.integer({ min: 0, max: GAME_DAYS }),
       bittenDays: fc.uniqueArray(gameDay, { maxLength: 4 }),
     })
-    .map(
-      ({ joinedDay, status, eliminatedAfter, bittenDays }): PlayerFacts => ({
-        userId,
-        joinedDay,
-        status,
-        // 脱落した人は、参加した日以降に脱落している。
-        eliminatedDay: status === "eliminated" ? Math.min(joinedDay + eliminatedAfter, GAME_DAYS) : null,
-        bittenDays,
-      }),
-    );
+    .map(({ joinedDay, status, eliminatedAfter, bittenDays }): PlayerFacts => ({
+      userId,
+      joinedDay,
+      status,
+      // 脱落した人は、参加した日以降に脱落している。
+      eliminatedDay: status === "eliminated" ? Math.min(joinedDay + eliminatedAfter, GAME_DAYS) : null,
+      bittenDays,
+    }));
 
 const players = fc
   .subarray(IDS)
@@ -43,8 +41,7 @@ const players = fc
   .map((ps): PlayerFacts[] => ps);
 
 /** 前の日までに脱落していない、参加済みの住人か。 */
-const isSurvivorOn = (p: PlayerFacts, day: number) =>
-  p.joinedDay <= day && !(p.status === "eliminated" && p.eliminatedDay! < day);
+const isSurvivorOn = (p: PlayerFacts, day: number) => p.joinedDay <= day && !(p.status === "eliminated" && p.eliminatedDay! < day);
 
 describe("その日の生存者", () => {
   it("参加済みで前の日までに脱落していない人を、元の順番のまま選ぶ", async () => {

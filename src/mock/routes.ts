@@ -5,19 +5,19 @@
 
 import { EVENING_HOUR, fixedClock, isBusinessDay, jstDate, jstDateTime, MORNING_HOUR, nextJobTime } from "../calendar";
 import { Repository } from "../db/repository";
+import { createDeps } from "../deps";
 import type { AppEnv } from "../env";
 import { ACTION_KINDS, MAX_WOOD_EXTRA, type ActionKind, type WoodExtra } from "../game/constants";
-import { createDeps } from "../deps";
+import { currentStock } from "../game/records";
 import { runJobAt } from "../jobs/advance";
 import { handleActionButton, handleWoodSubmit } from "../slack/handlers/action";
 import { handleVoteButton, handleVoteSubmit } from "../slack/handlers/vote";
 import { ACTION_IDS, MODAL_IDS } from "../slack/ids";
-import { currentStock } from "../game/records";
 import { readMockNow, writeMockNow } from "./clock";
 import { actDummies, addDummies, voteDummies, type DummyChoice } from "./dummies";
+import PAGE_JS from "./page.client.js" with { type: "text" };
 import PAGE_CSS from "./page.css" with { type: "text" };
 import PAGE_HTML from "./page.html" with { type: "text" };
-import PAGE_JS from "./page.client.js" with { type: "text" };
 import { MockSlack, mockTriggerId } from "./slack";
 import { ensureMockTables, resetAll } from "./store";
 import { FIXED_USERS, isDummy, mockUserName } from "./users";
@@ -84,7 +84,14 @@ async function state(env: AppEnv, now: Date, userId: string): Promise<Json> {
     dummies = records!.players.filter((p) => isDummy(p.userId)).map((p) => p.userId);
     const name = (id: string) => records!.players.find((p) => p.userId === id)?.displayName ?? mockUserName(id);
     debug = {
-      game: { id: game.id, status: game.status, outcome: game.outcome, currentDay: game.currentDay, startedOn: game.startedOn, endedOn: game.endedOn },
+      game: {
+        id: game.id,
+        status: game.status,
+        outcome: game.outcome,
+        currentDay: game.currentDay,
+        startedOn: game.startedOn,
+        endedOn: game.endedOn,
+      },
       weather: game.weather,
       stock: currentStock(records!),
       days: days.map((d) => ({ day: d.day, date: d.date, phase: d.phase, voteKind: d.voteKind, eliminateCount: d.eliminateCount })),
@@ -149,7 +156,8 @@ export async function handleMock(request: Request, env: AppEnv): Promise<Respons
     }
     if (request.method !== "POST") return json({ error: "Not Found" }, 404);
     // text/plain などは、ブラウザが事前の確認なしに他のサイトから送れる。JSON に限り、開いた別のページからの操作を CORS で止める
-    if (!request.headers.get("content-type")?.startsWith("application/json")) throw new BadRequest("Content-Type は application/json にする");
+    if (!request.headers.get("content-type")?.startsWith("application/json"))
+      throw new BadRequest("Content-Type は application/json にする");
     const body = (await request.json().catch(() => ({}))) as Json;
     const deps = makeMockDeps(env, now);
 

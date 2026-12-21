@@ -4,9 +4,9 @@ import { runMorning } from "../../../src/jobs/morning";
 import { handleActionButton, handleWoodSubmit } from "../../../src/slack/handlers/action";
 import { ACTION_IDS, encodeDayRef } from "../../../src/slack/ids";
 import { EPHEMERAL } from "../../../src/slack/messages";
-import { RecordingSlack, makeDeps, rngOf } from "../helpers/slack";
 import { newRepo, resetDb, seedGame } from "../helpers/db";
 import { act } from "../helpers/game";
+import { RecordingSlack, makeDeps, rngOf } from "../helpers/slack";
 
 beforeEach(resetDb);
 

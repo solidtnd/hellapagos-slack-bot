@@ -10,7 +10,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "types": "cf workers types",
-    "typecheck": "cf workers types && tsc --noEmit"
+    "typecheck": "cf workers types && tsc --noEmit",
+    "format": "prettier --write ."
   },
   "dependencies": {
     "@holiday-jp/holiday_jp": "2.5.2",
@@ -18,9 +19,15 @@
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "1.13.0",
+    "@eslint/js": "10.0.1",
     "cf": "1.2.0",
+    "eslint": "10.17.0",
+    "eslint-config-prettier": "10.2.0",
     "fast-check": "5.0.1",
+    "prettier": "3.10.3",
+    "prettier-plugin-organize-imports": "4.3.0",
     "typescript": "6.0.3",
+    "typescript-eslint": "8.76.0",
     "vitest": "5.1.2",
     "wrangler": "4.176.0"
   }

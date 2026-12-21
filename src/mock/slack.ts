@@ -24,7 +24,15 @@ export class MockSlack implements SlackPort {
     const ts = `${Math.floor(Date.parse(this.nowIso()) / 1000)}.${crypto.randomUUID().slice(0, 8)}`;
     await this.db
       .prepare("INSERT INTO mock_posts (ts, channel, thread_ts, user_id, text, blocks, at) VALUES (?, ?, ?, ?, ?, ?, ?)")
-      .bind(ts, args.channel, args.threadTs ?? null, args.userId ?? null, args.text, args.blocks ? JSON.stringify(args.blocks) : null, this.nowIso())
+      .bind(
+        ts,
+        args.channel,
+        args.threadTs ?? null,
+        args.userId ?? null,
+        args.text,
+        args.blocks ? JSON.stringify(args.blocks) : null,
+        this.nowIso(),
+      )
       .run();
     return ts;
   }

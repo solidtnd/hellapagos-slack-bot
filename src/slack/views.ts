@@ -109,9 +109,7 @@ export function voteResultView(records: GameRecords, dayRow: Day, votes: readonl
     0,
     { int: () => 0 },
   );
-  const eliminatedIds = new Set(
-    candidates.filter((p) => p.status === "eliminated" && p.eliminatedDay === day).map((p) => p.userId),
-  );
+  const eliminatedIds = new Set(candidates.filter((p) => p.status === "eliminated" && p.eliminatedDay === day).map((p) => p.userId));
   const eliminatedCounts = [...eliminatedIds].map((id) => counts.get(id) ?? 0);
   const survivorCounts = candidates.filter((p) => !eliminatedIds.has(p.userId)).map((p) => counts.get(p.userId) ?? 0);
   const tieBroken =

@@ -6,11 +6,11 @@ import { isBusinessDay, jstDate } from "../calendar";
 import type { Day, Game } from "../db/repository";
 import type { Deps } from "../deps";
 import { GAME_DAYS } from "../game/constants";
+import { stockBeforeConsumption, validVotes } from "../game/records";
 import { consume } from "../game/state";
 import { canEscape } from "../game/survival";
 import { tallyVotes } from "../game/vote";
 import { createWeatherSequence } from "../game/weather";
-import { stockBeforeConsumption, validVotes } from "../game/records";
 import { postPending, postedBefore } from "./post";
 import { runOnce, type JobReport } from "./run";
 
@@ -48,7 +48,10 @@ async function advanceMorning(deps: Deps, today: string): Promise<void> {
       await tally(deps, game, day, today);
       return;
     case "closed":
-      await runOnce(deps, [repo.insertJobRun(game.id, day.day, "advance", deps.clock.now().toISOString()), ...advanceStatements(deps, game, day, today)]);
+      await runOnce(deps, [
+        repo.insertJobRun(game.id, day.day, "advance", deps.clock.now().toISOString()),
+        ...advanceStatements(deps, game, day, today),
+      ]);
       return;
     case "action":
     case "closing":

@@ -110,7 +110,11 @@ describe("アクションの batch", () => {
     ]);
     const records = await repo.loadRecords(gameId);
     expect(records?.players).toHaveLength(2);
-    const stock = deriveStock(records!.players.length, records!.actions.map((a) => ({ food: a.foodDelta, water: a.waterDelta, wood: a.woodDelta })), []);
+    const stock = deriveStock(
+      records!.players.length,
+      records!.actions.map((a) => ({ food: a.foodDelta, water: a.waterDelta, wood: a.woodDelta })),
+      [],
+    );
     expect({ food: stock.food, water: stock.water }).toEqual({ food: 4, water: 4 });
   });
 });
@@ -133,7 +137,11 @@ describe("記録の読み戻し", () => {
       woodDelta: 0,
     })),
     fc
-      .record({ kind: fc.constant("wood" as const), woodExtra: fc.constantFrom(0, 1, 2, 3, 4, 5) as fc.Arbitrary<WoodExtra>, bitten: fc.boolean() })
+      .record({
+        kind: fc.constant("wood" as const),
+        woodExtra: fc.constantFrom(0, 1, 2, 3, 4, 5) as fc.Arbitrary<WoodExtra>,
+        bitten: fc.boolean(),
+      })
       .map((a) => ({ ...a, foodDelta: 0, waterDelta: 0, woodDelta: a.bitten ? 1 : 1 + a.woodExtra })),
   );
   const actions = fc
@@ -153,9 +161,9 @@ describe("記録の読み戻し", () => {
 
         const records = (await repo.loadRecords(gameId))!;
         expect(records.actions).toEqual(written.map((a) => ({ ...a, gameId, day: 1 })));
-        expect(records.players.map((p) => ({ userId: p.userId, joinedDay: p.joinedDay, status: p.status, bittenDays: p.bittenDays }))).toEqual(
-          written.map((a) => ({ userId: a.userId, joinedDay: 1, status: "alive", bittenDays: a.bitten ? [1] : [] })),
-        );
+        expect(
+          records.players.map((p) => ({ userId: p.userId, joinedDay: p.joinedDay, status: p.status, bittenDays: p.bittenDays })),
+        ).toEqual(written.map((a) => ({ userId: a.userId, joinedDay: 1, status: "alive", bittenDays: a.bitten ? [1] : [] })));
         expect(records.consumptions).toEqual([{ day: 1, survivors }]);
       }),
       { numRuns: 30 },

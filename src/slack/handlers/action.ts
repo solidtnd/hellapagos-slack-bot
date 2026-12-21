@@ -6,11 +6,11 @@ import type { Day, Game, NewAction, Player } from "../../db/repository";
 import type { Deps } from "../../deps";
 import { rollAction } from "../../game/actions";
 import { LAST_JOIN_DAY, MAX_WOOD_EXTRA, SUPPLY_PER_PLAYER, type ActionKind, type WoodExtra } from "../../game/constants";
+import { isSickOn } from "../../game/records";
 import { woodModal } from "../blocks/modals";
 import { morningMessage } from "../blocks/morning";
 import { fishText, joinedText, waterText, woodText } from "../blocks/thread";
 import { ACTION_IDS } from "../ids";
-import { isSickOn } from "../../game/records";
 import { EPHEMERAL } from "../messages";
 import { morningView } from "../views";
 import { currentDayOf, tell } from "./common";
@@ -28,7 +28,11 @@ const KIND_BY_ACTION_ID: Record<string, ActionKind> = {
  * 行動できるかを確かめる。だめなら本人に理由を伝えて null を返す。
  * 返す player は、未登録なら null。
  */
-async function checkCanAct(deps: Deps, userId: string, encodedRef: string): Promise<{ game: Game; day: Day; player: Player | null } | null> {
+async function checkCanAct(
+  deps: Deps,
+  userId: string,
+  encodedRef: string,
+): Promise<{ game: Game; day: Day; player: Player | null } | null> {
   const current = await currentDayOf(deps, userId, encodedRef);
   if (!current) return null;
   const { game, day } = current;

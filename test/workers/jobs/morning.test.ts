@@ -3,9 +3,9 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { runEvening } from "../../../src/jobs/evening";
 import { runMorning } from "../../../src/jobs/morning";
 import { runOnce } from "../../../src/jobs/run";
-import { RecordingSlack, makeDeps, rngOf } from "../helpers/slack";
 import { newRepo, resetDb, seedGame, weatherOf } from "../helpers/db";
 import { act, idle } from "../helpers/game";
+import { RecordingSlack, makeDeps, rngOf } from "../helpers/slack";
 
 beforeEach(resetDb);
 
@@ -45,7 +45,11 @@ describe("朝の処理", () => {
     // 1日目: U1、U2 の持ち込み 4 に釣りと水汲みで1ずつ足し、2人分を消費して、食料3、水3。
     // 2日目: U3 が参加して 5 になり、3人分を消費して、食料2、水2。
     // 3日目: 誰も増やさないので、食料2、水2 < 3人。
-    const gameId = await seedGame(repo, "2026-12-14", weatherOf({ 1: { water: 1, hurricane: false }, 2: { water: 0, hurricane: false }, 3: { water: 0, hurricane: false } }));
+    const gameId = await seedGame(
+      repo,
+      "2026-12-14",
+      weatherOf({ 1: { water: 1, hurricane: false }, 2: { water: 0, hurricane: false }, 3: { water: 0, hurricane: false } }),
+    );
     await runMorning(makeDeps("2026-12-14", 9, undefined, slack));
     await act(repo, gameId, 1, "U1", { kind: "fish", foodDelta: 1, waterDelta: 0, woodDelta: 0 });
     await act(repo, gameId, 1, "U2", { kind: "water", foodDelta: 0, waterDelta: 1, woodDelta: 0 });
@@ -74,7 +78,10 @@ describe("朝の処理", () => {
       { day: 3, survivors: 2 },
     ]);
     expect(await repo.getDay(gameId, 4)).toMatchObject({ date: "2026-12-17", phase: "action" });
-    expect(slack.channelTexts().slice(-2)).toEqual([`🏝 ヘルパゴス 第${gameId}ゲーム ─ 3日目の投票の結果`, `🏝 ヘルパゴス 第${gameId}ゲーム ─ 4日目の朝`]);
+    expect(slack.channelTexts().slice(-2)).toEqual([
+      `🏝 ヘルパゴス 第${gameId}ゲーム ─ 3日目の投票の結果`,
+      `🏝 ヘルパゴス 第${gameId}ゲーム ─ 4日目の朝`,
+    ]);
 
     // 集計後に、夕方の投稿が投票ボタンのない形に書き換えられる
     const updated = slack.updates.find((u) => u.ts === evening.ts);
@@ -222,6 +229,9 @@ describe("朝の処理", () => {
     await runMorning(makeDeps("2026-12-15", 9, undefined, slack));
     const next = await repo.getActiveGame();
     expect(next?.id).toBe(gameId + 1);
-    expect(slack.channelTexts().slice(-2)).toEqual([`🏝 ヘルパゴス 第${gameId}ゲーム ─ 終了`, `🏝 ヘルパゴス 第${next!.id}ゲーム ─ 1日目の朝`]);
+    expect(slack.channelTexts().slice(-2)).toEqual([
+      `🏝 ヘルパゴス 第${gameId}ゲーム ─ 終了`,
+      `🏝 ヘルパゴス 第${next!.id}ゲーム ─ 1日目の朝`,
+    ]);
   });
 });
