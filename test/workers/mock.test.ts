@@ -169,4 +169,32 @@ describe("モックの API", () => {
     await startAt("2030-01-08", 9);
     expect((await state()).debug?.game.id).toBe(1);
   });
+
+  // text/plain などの POST は、ブラウザが事前の確認なしに他のサイトから送れる。JSON に限ると、他のサイトからは CORS で止まる
+  it("Content-Type が JSON でない POST は 400 になり、何も変えない", async () => {
+    await startAt();
+    const res = await worker.fetch(
+      new Request("http://localhost/mock/api/reset", { method: "POST", body: "{}", headers: { "content-type": "text/plain" } }),
+      mockEnv,
+      createExecutionContext(),
+    );
+    expect(res.status).toBe(400);
+    expect((await state()).debug?.game.id).toBe(1);
+  });
+
+  // 攻撃者のドメインを 127.0.0.1 に向け直す（DNS リバインディング）と、ブラウザは同じオリジンとして JSON の POST も送れる
+  it("localhost と 127.0.0.1 以外のホスト名で来たリクエストは 403 になり、何も変えない", async () => {
+    await startAt();
+    const res = await worker.fetch(
+      new Request("http://evil.example:8787/mock/api/reset", { method: "POST", body: "{}", headers: { "content-type": "application/json" } }),
+      mockEnv,
+      createExecutionContext(),
+    );
+    expect(res.status).toBe(403);
+    const page = await worker.fetch(new Request("http://evil.example:8787/mock"), mockEnv, createExecutionContext());
+    expect(page.status).toBe(403);
+    expect((await state()).debug?.game.id).toBe(1);
+    const local = await worker.fetch(new Request("http://127.0.0.1:8787/mock/api/state"), mockEnv, createExecutionContext());
+    expect(local.status).toBe(200);
+  });
 });

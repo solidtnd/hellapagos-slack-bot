@@ -130,8 +130,10 @@ function dummyChoice(body: Json): DummyChoice {
 }
 
 export async function handleMock(request: Request, env: AppEnv): Promise<Response> {
-  await ensureMockTables(env.DB);
   const url = new URL(request.url);
+  // 攻撃者のドメインを 127.0.0.1 に向け直されると（DNS リバインディング）、ブラウザは同じオリジンとして扱い、CORS では止まらない
+  if (url.hostname !== "localhost" && url.hostname !== "127.0.0.1") return json({ error: "Forbidden" }, 403);
+  await ensureMockTables(env.DB);
   const path = url.pathname.replace(/\/+$/, "") || "/";
 
   if (request.method === "GET") {
@@ -146,6 +148,8 @@ export async function handleMock(request: Request, env: AppEnv): Promise<Respons
       return json(await state(env, now, url.searchParams.get("user") ?? FIXED_USERS[0]!.id));
     }
     if (request.method !== "POST") return json({ error: "Not Found" }, 404);
+    // text/plain などは、ブラウザが事前の確認なしに他のサイトから送れる。JSON に限り、開いた別のページからの操作を CORS で止める
+    if (!request.headers.get("content-type")?.startsWith("application/json")) throw new BadRequest("Content-Type は application/json にする");
     const body = (await request.json().catch(() => ({}))) as Json;
     const deps = makeMockDeps(env, now);
 
