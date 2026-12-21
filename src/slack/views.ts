@@ -119,7 +119,6 @@ export function voteResultView(records: GameRecords, dayRow: Day, votes: readonl
   return {
     gameId: records.game.id,
     day,
-    kind: dayRow.voteKind ?? "shortage",
     rows: candidates
       .map((p) => ({ name: p.displayName, count: counts.get(p.userId) ?? 0, eliminated: eliminatedIds.has(p.userId) }))
       .sort((a, b) => b.count - a.count),

@@ -18,7 +18,7 @@ export function woodModal(ref: DayRef): ModalView {
     submit: plain("伐採する"),
     close: plain("やめる"),
     blocks: [
-      context("確実に木材を1得る。さらに追加で挑戦すると、咬まれなければ追加の本数も得る。咬まれると追加分はなく、翌日は行動できない。"),
+      context("確実に木材を1本得る。さらに追加で挑戦すると、🐍 ヘビに咬まれなければ追加の本数も得る。咬まれると追加分はなく、翌日はアクションできない。"),
       {
         type: "input",
         block_id: INPUT_IDS.woodExtra.block,
@@ -44,7 +44,7 @@ export function voteModal(ref: DayRef, candidates: { userId: string; name: strin
       {
         type: "input",
         block_id: INPUT_IDS.voteTarget.block,
-        label: plain("島を去る人を1人選ぶ"),
+        label: plain("犠牲になる人を1人選ぶ"),
         element: {
           type: "static_select",
           action_id: INPUT_IDS.voteTarget.action,

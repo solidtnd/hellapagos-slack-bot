@@ -4,7 +4,7 @@ import type { VoteKind } from "../../game/survival";
 import { ACTION_IDS, encodeDayRef } from "../ids";
 import { ACTION_LABEL, ICON, MORNING_TIME } from "../messages";
 import type { Block, Message } from "../port";
-import { button, context, divider, gameTitle, header, section, stockLine } from "./parts";
+import { button, context, divider, header, postTitle, section, stockLine } from "./parts";
 
 export type AutoActionView = { name: string; kind: ActionKind; food: number; water: number; wood: number };
 
@@ -67,8 +67,8 @@ function resultBlocks(view: EveningView): Block[] {
     case "vote": {
       const reason =
         r.kind === "hurricane"
-          ? `⛈ 嵐が来た！ いかだに乗れるのは ${r.survivors - r.eliminate}人だけ。*${r.eliminate}人が島に残ることになる。*`
-          : `⚠️ ${shortageOf(r.stock, r.survivors)}が足りない！ *${r.eliminate}人が島を去ることになる。*`;
+          ? `⛈ 嵐が来た！ いかだに乗れるのは ${r.survivors - r.eliminate}人だけ。*${r.eliminate}人が犠牲になる。*`
+          : `⚠️ ${shortageOf(r.stock, r.survivors)}が足りない！ *${r.eliminate}人が犠牲になる。*`;
       const blocks: Block[] = [section(`*夕方の在庫:* ${stockLine(r.stock)}\n生存者 ${r.survivors}人`), section(reason)];
       if (r.open) {
         blocks.push(
@@ -85,11 +85,12 @@ function resultBlocks(view: EveningView): Block[] {
 
 /** 夕方の投稿。DB から読める情報だけで組み立て、何度でも作り直す。 */
 export function eveningMessage(view: EveningView): Message {
-  const blocks: Block[] = [header(`${gameTitle(view.gameId)} ─ ${view.day}日目の夕方`)];
+  const title = postTitle(view.gameId, `${view.day}日目の夕方`);
+  const blocks: Block[] = [header(title)];
   if (view.autoActions.length > 0) {
     const lines = view.autoActions.map((a) => `• ${a.name}さん: ${ACTION_LABEL[a.kind]} ${delta(a)}`);
-    blocks.push(section(`*行動しなかった ${view.autoActions.length}人の分を、bot が代わりに行った:*\n${lines.join("\n")}`));
+    blocks.push(section(`*アクションしなかった ${view.autoActions.length}人の分を、bot が代行した:*\n${lines.join("\n")}`));
   }
   blocks.push(divider, ...resultBlocks(view));
-  return { text: `${gameTitle(view.gameId)} ${view.day}日目の夕方`, blocks };
+  return { text: title, blocks };
 }

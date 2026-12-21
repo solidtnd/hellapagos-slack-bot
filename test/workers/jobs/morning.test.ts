@@ -18,7 +18,7 @@ describe("朝の処理", () => {
     expect(game?.startedOn).toBe("2026-12-14");
     const day = await deps.repo.getDay(game!.id, 1);
     expect(day).toMatchObject({ date: "2026-12-14", phase: "action", morningTs: deps.slack.posts[0]!.ts });
-    expect(deps.slack.channelTexts()).toEqual([`🏝 ヘルパゴス 第${game!.id}ゲーム 1日目の朝`]);
+    expect(deps.slack.channelTexts()).toEqual([`🏝 ヘルパゴス 第${game!.id}ゲーム ─ 1日目の朝`]);
   });
 
   it.each(["2026-12-19", "2027-01-11", "2026-12-30"])("休業日（%s）の朝と夕方: 何も書かず、何も投稿しない", async (date) => {
@@ -67,7 +67,7 @@ describe("朝の処理", () => {
       { day: 2, survivors: 2 },
     ]);
     expect(await repo.getDay(gameId, 3)).toMatchObject({ date: "2026-12-16", phase: "action" });
-    expect(slack.channelTexts().slice(-2)).toEqual([`🏝 ヘルパゴス 第${gameId}ゲーム 2日目の投票の結果`, `🏝 ヘルパゴス 第${gameId}ゲーム 3日目の朝`]);
+    expect(slack.channelTexts().slice(-2)).toEqual([`🏝 ヘルパゴス 第${gameId}ゲーム ─ 2日目の投票の結果`, `🏝 ヘルパゴス 第${gameId}ゲーム ─ 3日目の朝`]);
 
     // 集計後に、夕方の投稿が投票ボタンのない形に書き換えられる
     const updated = slack.updates.find((u) => u.ts === evening.ts);
@@ -97,8 +97,8 @@ describe("朝の処理", () => {
     expect((await repo.getPlayer(gameId, "U2"))?.status).toBe("eliminated");
     expect((await repo.getPlayer(gameId, "U3"))?.status).toBe("eliminated");
     expect(slack.channelTexts().slice(-2)).toEqual([
-      `🏝 ヘルパゴス 第${gameId}ゲーム 1日目の投票の結果`,
-      `🏝 ヘルパゴス 第${gameId}ゲーム 終了`,
+      `🏝 ヘルパゴス 第${gameId}ゲーム ─ 1日目の投票の結果`,
+      `🏝 ヘルパゴス 第${gameId}ゲーム ─ 終了`,
     ]);
     expect(await repo.getActiveGame()).toBeNull();
 
@@ -170,7 +170,7 @@ describe("朝の処理", () => {
     slack.fail = () => false;
     await runMorning(makeDeps("2026-12-15", 9, undefined, slack));
     expect((await repo.getDay(gameId, 1))?.phase).toBe("vote");
-    expect(slack.channelTexts().at(-1)).toBe(`🏝 ヘルパゴス 第${gameId}ゲーム 1日目の夕方`);
+    expect(slack.channelTexts().at(-1)).toBe(`🏝 ヘルパゴス 第${gameId}ゲーム ─ 1日目の夕方`);
 
     // 二重実行: 夕方の投稿は出たばかりで、まだ誰も投票できていない
     await runMorning(makeDeps("2026-12-15", 9, undefined, slack));
@@ -196,7 +196,7 @@ describe("朝の処理", () => {
     slack.fail = () => false;
     await runMorning(makeDeps("2026-12-15", 9, undefined, slack));
     expect(await repo.getActiveGame()).toBeNull();
-    expect(slack.channelTexts().at(-1)).toBe(`🏝 ヘルパゴス 第${gameId}ゲーム 終了`);
+    expect(slack.channelTexts().at(-1)).toBe(`🏝 ヘルパゴス 第${gameId}ゲーム ─ 終了`);
     expect(slack.channelTexts().filter((t) => t.includes("投票の結果"))).toHaveLength(1);
   });
 
@@ -215,6 +215,6 @@ describe("朝の処理", () => {
     await runMorning(makeDeps("2026-12-15", 9, undefined, slack));
     const next = await repo.getActiveGame();
     expect(next?.id).toBe(gameId + 1);
-    expect(slack.channelTexts().slice(-2)).toEqual([`🏝 ヘルパゴス 第${gameId}ゲーム 終了`, `🏝 ヘルパゴス 第${next!.id}ゲーム 1日目の朝`]);
+    expect(slack.channelTexts().slice(-2)).toEqual([`🏝 ヘルパゴス 第${gameId}ゲーム ─ 終了`, `🏝 ヘルパゴス 第${next!.id}ゲーム ─ 1日目の朝`]);
   });
 });

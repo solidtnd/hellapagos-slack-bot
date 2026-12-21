@@ -74,7 +74,7 @@ describe("モックの API", () => {
     const s = await state();
     expect(s.nowLabel).toContain("2030/01/08");
     const titles = s.posts.map((p) => p.text);
-    expect(titles).toEqual(["🏝 ヘルパゴス 第1ゲーム 1日目の朝", "🏝 ヘルパゴス 第1ゲーム 1日目の夕方", "🏝 ヘルパゴス 第1ゲーム 2日目の朝"]);
+    expect(titles).toEqual(["🏝 ヘルパゴス 第1ゲーム ─ 1日目の朝", "🏝 ヘルパゴス 第1ゲーム ─ 1日目の夕方", "🏝 ヘルパゴス 第1ゲーム ─ 2日目の朝"]);
     // スレッドには、流れ着いたことと釣りの結果が3人分
     expect(s.posts[0]!.replies).toHaveLength(6);
   });
@@ -101,9 +101,9 @@ describe("モックの API", () => {
 
     const kai = (await state("U_KAI")).posts;
     expect(kai.map((p) => [p.text, p.ephemeral])).toEqual([
-      ["🏝 ヘルパゴス 第1ゲーム 1日目の朝", false],
-      ["今日はもう行動済みです。また明日！", true],
-      ["🏝 ヘルパゴス 第1ゲーム 1日目の夕方", false],
+      ["🏝 ヘルパゴス 第1ゲーム ─ 1日目の朝", false],
+      ["今日はもうアクション済みです。また明日！", true],
+      ["🏝 ヘルパゴス 第1ゲーム ─ 1日目の夕方", false],
     ]);
     expect((await state("U_AOI")).posts.filter((p) => p.ephemeral)).toEqual([]);
   });

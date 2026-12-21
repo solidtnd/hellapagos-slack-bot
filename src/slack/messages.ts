@@ -9,7 +9,7 @@ export const MORNING_TIME = `${MORNING_HOUR}:00`;
 export const EVENING_TIME = `${EVENING_HOUR}:00`;
 
 export const ICON = {
-  food: "🍖",
+  food: "🐟",
   water: "💧",
   wood: "🪵",
   raft: "🛶",
@@ -22,7 +22,7 @@ export function weatherLabel(weather: Weather): string {
   if (weather.hurricane) {
     return `⛈ *嵐が来る！* 夕方に出航。乗れるのは、席と ${ICON.food}×2・${ICON.water}×2 がそろった人数まで ─ ${water}`;
   }
-  const name = { 0: "☀️ 快晴", 1: "🌤 晴れ時々くもり", 2: "🌦 にわか雨", 3: "🌧 雨" }[weather.water];
+  const name = { 0: "☀️ 快晴", 1: "🌦 小雨", 2: "🌧 雨", 3: "☔ 大雨" }[weather.water];
   return `${name} ─ ${water}`;
 }
 
@@ -39,9 +39,9 @@ export function woodChoiceLabel(extra: number): string {
 
 /** 本人だけに見えるメッセージ。 */
 export const EPHEMERAL = {
-  alreadyActed: "今日はもう行動済みです。また明日！",
+  alreadyActed: "今日はもうアクション済みです。また明日！",
   closed: "今日のアクションの受付は終了しました。",
-  sick: `${ICON.sick} ヘビに咬まれた毒が残っていて、今日は行動できません。投票には参加できます。`,
+  sick: `${ICON.sick} ヘビに咬まれた毒が残っていて、今日はアクションできません。投票には参加できます。`,
   eliminated: "あなたはこのゲームから脱落しています。次のゲームから参加できます。",
   escaped: "あなたはもう島を脱出しています。",
   lateJoin: "途中参加は6日目までです。次のゲームから参加してください。",

@@ -89,7 +89,7 @@ describe("朝の投稿", () => {
     });
     // 朝は1人分の持ち込み（食料2、水2）、今は2人分（食料3、水4）と釣りの 3
     const text = textOf(morningMessage(morningView(r, 2, true)));
-    expect(text).toContain("🍖 食料 *6* （朝から+4）");
+    expect(text).toContain("🐟 食料 *6* （朝から+4）");
     expect(text).toContain("💧 水 *4* （朝から+2）");
     expect(text).toContain("👥 生存者 *2人*");
   });
@@ -114,7 +114,7 @@ describe("朝の投稿", () => {
       ],
     });
     // 持ち込みの食料3、1日目の代行の 3、2日目の U1 の 1。2日目の代行の 2 は含めない
-    expect(textOf(morningMessage(morningView(r, 2, false)))).toContain("🍖 食料 *7* （朝から+1）");
+    expect(textOf(morningMessage(morningView(r, 2, false)))).toContain("🐟 食料 *7* （朝から+1）");
   });
 
     it("朝から変わっていない数には、朝の数を添えない", () => {
@@ -124,8 +124,8 @@ describe("朝の投稿", () => {
 
   it("今夜の消費に足りない分を出す", () => {
     const text = textOf(morningMessage(morningView(fiveDayRecords(), 5, true)));
-    expect(text).toContain("*夕方の消費:* 🍖-3・💧-3　⚠️ 足りない（🍖あと 2、💧あと 3）");
-    expect(text).toContain("*脱出の条件:* 🛶3席・🍖6・💧6 が必要（夕方の消費の分を含む）");
+    expect(text).toContain("*夕方の消費:* 🐟-3・💧-3　⚠️ 足りない（🐟あと 2、💧あと 3）");
+    expect(text).toContain("*脱出の条件:* 🛶3席・🐟6・💧6 が必要（夕方の消費の分を含む）");
   });
 
   it("嵐の日は、消費の代わりに乗れる人数を出す", () => {
@@ -235,9 +235,9 @@ describe("結果の投稿", () => {
 });
 
 describe("スレッドの書き込み", () => {
-  it("嵐の日に咬まれたときは「明日は行動できない」を出さない", () => {
-    expect(woodText("A", 2, 1, true, true)).toContain("明日は行動できない");
-    expect(woodText("A", 2, 1, true, false)).not.toContain("明日は行動できない");
+  it("嵐の日に咬まれたときは「明日はアクションできない」を出さない", () => {
+    expect(woodText("A", 2, 1, true, true)).toContain("明日はアクションできない");
+    expect(woodText("A", 2, 1, true, false)).not.toContain("明日はアクションできない");
   });
 });
 

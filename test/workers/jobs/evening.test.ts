@@ -43,7 +43,7 @@ describe("夕方の処理", () => {
     const morning = await repo.getDay(gameId, 2);
     const update = slack.updates.find((u) => u.ts === morning?.morningTs);
     expect(update?.blocks?.some((b) => b.type === "actions")).toBe(false);
-    expect(slack.channelTexts().at(-1)).toBe(`🏝 ヘルパゴス 第${gameId}ゲーム 2日目の夕方`);
+    expect(slack.channelTexts().at(-1)).toBe(`🏝 ヘルパゴス 第${gameId}ゲーム ─ 2日目の夕方`);
   });
 
   it("代行は1人ずつ、前の人の代行を含めた在庫を見て選ぶ: 不足が埋まった後は等確率に戻る", async () => {
@@ -87,8 +87,8 @@ describe("夕方の処理", () => {
     expect(update).toContain("U1");
     expect(update).not.toContain("まだ誰も流れ着いていない");
     expect(slack.channelTexts().slice(-2)).toEqual([
-      `🏝 ヘルパゴス 第${gameId}ゲーム 1日目の夕方`,
-      `🏝 ヘルパゴス 第${gameId}ゲーム 終了`,
+      `🏝 ヘルパゴス 第${gameId}ゲーム ─ 1日目の夕方`,
+      `🏝 ヘルパゴス 第${gameId}ゲーム ─ 終了`,
     ]);
   });
 
@@ -106,9 +106,9 @@ describe("夕方の処理", () => {
     expect((await repo.getPlayers(gameId)).map((p) => p.status)).toEqual(["escaped", "escaped"]);
     expect((await repo.loadRecords(gameId))!.consumptions).toEqual([{ day: 1, survivors: 2 }]);
     expect((await repo.getDay(gameId, 1))?.phase).toBe("closed");
-    const evening = slack.posts.find((p) => p.text === `🏝 ヘルパゴス 第${gameId}ゲーム 1日目の夕方`);
+    const evening = slack.posts.find((p) => p.text === `🏝 ヘルパゴス 第${gameId}ゲーム ─ 1日目の夕方`);
     expect(JSON.stringify(evening)).toContain("嵐が来た！ 2人全員がいかだに乗って出航した。");
-    expect(slack.channelTexts().at(-1)).toBe(`🏝 ヘルパゴス 第${gameId}ゲーム 終了`);
+    expect(slack.channelTexts().at(-1)).toBe(`🏝 ヘルパゴス 第${gameId}ゲーム ─ 終了`);
   });
 
   it("嵐で全員敗北: 全員が脱落（その日）になり、ゲームが終わる", async () => {
@@ -125,7 +125,7 @@ describe("夕方の処理", () => {
       ["eliminated", 1],
       ["eliminated", 1],
     ]);
-    expect(slack.channelTexts().at(-1)).toBe(`🏝 ヘルパゴス 第${gameId}ゲーム 終了`);
+    expect(slack.channelTexts().at(-1)).toBe(`🏝 ヘルパゴス 第${gameId}ゲーム ─ 終了`);
   });
 
   it("全滅: 食料か水が0なら、全員が脱落になり、ゲームが終わる", async () => {
@@ -211,7 +211,7 @@ describe("夕方の処理", () => {
     await act(repo, gameId, 1, "U1");
     await runEvening(makeDeps(DATES[0]!, 17, undefined, slack));
     expect((await repo.getDay(gameId, 1))?.phase).toBe("action");
-    expect(slack.channelTexts()).toEqual([`🏝 ヘルパゴス 第${gameId}ゲーム 1日目の朝`]);
+    expect(slack.channelTexts()).toEqual([`🏝 ヘルパゴス 第${gameId}ゲーム ─ 1日目の朝`]);
   });
 
   it("夕方に出し直した朝の投稿は、同じ定時刻にもう一度動いた夕方の処理では判定に使わず、次の夕方に判定する", async () => {

@@ -247,7 +247,7 @@
     html += "<dt>ゲーム</dt><dd>第" + g.id + "ゲーム " + g.currentDay + "日目</dd>";
     html += "<dt>段階</dt><dd>" + esc(PHASES[phase] || "-") + (phase ? " <code>" + esc(phase) + "</code>" : "") + "</dd>";
     if (g.status === "finished") html += "<dt>結果</dt><dd>" + esc(OUTCOMES[g.outcome] || g.outcome) + " <code>" + esc(g.outcome) + "</code></dd>";
-    html += "<dt>在庫</dt><dd>🍖" + d.stock.food + " 💧" + d.stock.water + " 🪵" + d.stock.wood + "（いかだ " + d.stock.rafts + "席）</dd>";
+    html += "<dt>在庫</dt><dd>🐟" + d.stock.food + " 💧" + d.stock.water + " 🪵" + d.stock.wood + "（いかだ " + d.stock.rafts + "席）</dd>";
     html += '<dt>天気</dt><dd><ol class="weather" aria-label="日ごとの天気">' + d.weather.map(function (w, i) {
       var current = i + 1 === g.currentDay ? ' aria-current="date"' : "";
       return "<li" + current + "><b>" + (i + 1) + "</b>" + (w.hurricane ? "⛈" : "💧" + w.water) + "</li>";

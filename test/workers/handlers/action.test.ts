@@ -39,7 +39,7 @@ describe("アクションボタン", () => {
     expect(player).toMatchObject({ displayName: "Aさん本人", joinedDay: 1, status: "alive" });
     const morningTs = (await repo.getDay(gameId, 1))?.morningTs;
     const thread = slack.posts.filter((p) => p.threadTs === morningTs).map((p) => p.text);
-    expect(thread).toEqual(["🛶 Aさん本人さんが島に流れ着いた！（🍖+2 💧+2）", "🎣 Aさん本人さんは釣りで 🍖+2"]);
+    expect(thread).toEqual(["🌊 Aさん本人さんが島に流れ着いた！（🐟+2 💧+2）", "🎣 Aさん本人さんは釣りで 🐟+2"]);
   });
 
   it("行動のたびに、朝の投稿を今の在庫で書き換える（ボタンは残す）", async () => {
@@ -51,7 +51,7 @@ describe("アクションボタン", () => {
     const update = slack.updates.at(-1)!;
     expect(update.ts).toBe(morningTs);
     const texts = JSON.stringify(update.blocks);
-    expect(texts).toContain("🍖 食料 *4* （朝から+4）");
+    expect(texts).toContain("🐟 食料 *4* （朝から+4）");
     expect(texts).toContain("💧 水 *2* （朝から+2）");
     expect(update.blocks?.some((b) => b.type === "actions")).toBe(true);
   });
@@ -72,7 +72,7 @@ describe("アクションボタン", () => {
     const { slack, gameId } = await startGame();
     await handleActionButton(makeDeps(DATES[0]!, 10, rngOf([0]), slack), press(gameId, 1, "fish", "U1"));
     await handleActionButton(makeDeps(DATES[0]!, 10, rngOf([0]), slack), press(gameId, 1, "water", "U2"));
-    expect(slack.posts.map((p) => p.text)).toContain("🛶 name-U2さんが島に流れ着いた！（🍖+1 💧+2）");
+    expect(slack.posts.map((p) => p.text)).toContain("🌊 name-U2さんが島に流れ着いた！（🐟+1 💧+2）");
   });
 
   it("同じ日の2回目のボタン: 本人に「行動済み」と伝え、在庫は変わらない", async () => {
@@ -196,6 +196,6 @@ describe("アクションボタン", () => {
     const records = (await repo.loadRecords(gameId))!;
     expect(records.actions[0]).toMatchObject({ kind: "wood", woodExtra: 2, bitten: true, woodDelta: 1 });
     expect((await repo.getPlayer(gameId, "U1"))?.bittenDays).toEqual([1]);
-    expect(slack.posts.at(-1)?.text).toBe("🐍 name-U1さんは伐採で追加2本に挑戦… ヘビに咬まれた！ 🪵+1（明日は行動できない）");
+    expect(slack.posts.at(-1)?.text).toBe("🐍 name-U1さんは伐採で追加2本に挑戦… ヘビに咬まれた！ 🪵+1（明日はアクションできない）");
   });
 });

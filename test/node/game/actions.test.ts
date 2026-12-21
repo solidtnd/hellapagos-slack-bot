@@ -76,7 +76,7 @@ describe("代行", () => {
     return Array.from({ length: size! }, (_, r) => chooseAutoAction(s, n, w, fixedRng(r)));
   }
 
-  /** 嵐でない日は消費（🍖と💧を1人1ずつ）、嵐の日は出航（席と、🍖と💧を1人2ずつ）に足りない物資を集める行動。 */
+  /** 嵐でない日は消費（🐟と💧を1人1ずつ）、嵐の日は出航（席と、🐟と💧を1人2ずつ）に足りない物資を集める行動。 */
   function shortages(s: Stock, n: number, w: Weather): ActionKind[] {
     const perPerson = w.hurricane ? 2 : 1;
     const short: Record<ActionKind, boolean> = {

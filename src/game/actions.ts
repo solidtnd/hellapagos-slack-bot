@@ -28,7 +28,7 @@ export function gatherWood(extra: WoodExtra, rng: Rng): { wood: number; bitten: 
 
 /**
  * 夕方に足りない物資を集める行動。
- * 嵐でない日は消費（🍖と💧を1人1ずつ）、嵐の日は出航（席と、🍖と💧を1人2ずつ）に対して足りないものを返す。
+ * 嵐でない日は消費（🐟と💧を1人1ずつ）、嵐の日は出航（席と、🐟と💧を1人2ずつ）に対して足りないものを返す。
  */
 function shortageActions(stock: Stock, survivors: number, hurricane: boolean): ActionKind[] {
   const perPerson = hurricane ? 2 : 1;

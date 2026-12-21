@@ -35,7 +35,7 @@ export function button(actionId: string, text: string, value: string, style?: Bu
   return { type: "button", action_id: actionId, text: plain(text), value, ...(style ? { style } : {}) };
 }
 
-/** 「🍖 食料 34   💧 水 41   🛶 いかだ 4席（🪵 3/6）」 */
+/** 「🐟 食料 34   💧 水 41   🛶 いかだ 4席（🪵 3/6）」 */
 export function stockLine(stock: Stock): string {
   return `${ICON.food} 食料 ${stock.food}   ${ICON.water} 水 ${stock.water}   ${ICON.raft} いかだ ${stock.rafts}席（${ICON.wood} ${stock.woodProgress}/${WOOD_PER_SEAT}）`;
 }
@@ -50,6 +50,7 @@ export function eliminatedNames(list: readonly { name: string; day: number }[]):
   return list.length === 0 ? "なし" : list.map((p) => `${p.name}さん（${p.day}日目）`).join(", ");
 }
 
-export function gameTitle(gameId: number): string {
-  return `🏝 ヘルパゴス 第${gameId}ゲーム`;
+/** 投稿の見出し。通知の本文にも同じものを使う。「🏝 ヘルパゴス 第3ゲーム ─ 5日目の朝」 */
+export function postTitle(gameId: number, label: string): string {
+  return `🏝 ヘルパゴス 第${gameId}ゲーム ─ ${label}`;
 }

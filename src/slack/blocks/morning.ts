@@ -5,7 +5,7 @@ import type { Weather } from "../../game/weather";
 import { ACTION_IDS, encodeDayRef } from "../ids";
 import { ACTION_LABEL, EVENING_TIME, ICON, weatherLabel } from "../messages";
 import type { Block, Message } from "../port";
-import { button, context, divider, eliminatedNames, fields, gameTitle, header, section } from "./parts";
+import { button, context, divider, eliminatedNames, fields, header, postTitle, section } from "./parts";
 
 export type MorningView = {
   gameId: number;
@@ -71,7 +71,7 @@ function outlook(view: MorningView): string {
 function rosterText(view: MorningView): string {
   const alive = view.alive.map((p) => `${p.name}さん${p.sick ? ICON.sick : ""}`).join(", ");
   const lines = [`*生存者:* ${alive}`, `*脱落者:* ${eliminatedNames(view.eliminated)}`];
-  if (view.alive.some((p) => p.sick)) lines.push(`${ICON.sick} はヘビの毒で今日は行動できない`);
+  if (view.alive.some((p) => p.sick)) lines.push(`${ICON.sick} はヘビの毒で今日はアクションできない`);
   return lines.join("\n");
 }
 
@@ -80,7 +80,8 @@ export function morningMessage(view: MorningView): Message {
   const ref = encodeDayRef({ gameId: view.gameId, day: view.day });
   const joinNote = view.day <= LAST_JOIN_DAY ? `途中参加は ${LAST_JOIN_DAY}日目まで（ボタンを押すと参加）` : "途中参加は締め切りました";
 
-  const blocks: Block[] = [header(`${gameTitle(view.gameId)} ─ ${view.day}日目`), section(weatherLabel(view.weather)), divider];
+  const title = postTitle(view.gameId, `${view.day}日目の朝`);
+  const blocks: Block[] = [header(title), section(weatherLabel(view.weather)), divider];
   if (view.alive.length === 0) {
     blocks.push(section("まだ誰も島に流れ着いていない。"));
   } else {
@@ -102,5 +103,5 @@ export function morningMessage(view: MorningView): Message {
   } else {
     blocks.push(context("🔒 今日のアクションの受付は終了しました"));
   }
-  return { text: `${gameTitle(view.gameId)} ${view.day}日目の朝`, blocks };
+  return { text: title, blocks };
 }
