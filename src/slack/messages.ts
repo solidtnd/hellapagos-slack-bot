@@ -17,6 +17,15 @@ export const ICON = {
   people: "👥",
 } as const;
 
+/**
+ * 本文に入れる人の呼び名。「Aさん」。
+ * 表示名は利用者が自由に付けるので、& < > を実体参照にする。そのままだと <!channel> が全体へのメンションに、
+ * <https://…|…> がリンクになる。plain_text（モーダルの選択肢など）では実体参照がそのまま見えるので使わない。
+ */
+export function san(name: string): string {
+  return `${name.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}さん`;
+}
+
 export function weatherLabel(weather: Weather): string {
   const water = weather.water === 0 ? "水汲みでは水が得られない" : `水汲みで ${ICON.water}+${weather.water}`;
   if (weather.hurricane) {
@@ -53,5 +62,5 @@ export const EPHEMERAL = {
   cannotVoteEliminated: "脱落した人は投票できません。",
   cannotVoteSick: `${ICON.sick} 今日ヘビに咬まれたので、今日の投票には参加できません。`,
   invalidTarget: "その人には投票できません。もう一度選んでください。",
-  voted: (name: string) => `${name}さんに投票しました（翌営業日の ${MORNING_TIME} まで変更できます）。`,
+  voted: (name: string) => `${san(name)}に投票しました（翌営業日の ${MORNING_TIME} まで変更できます）。`,
 } as const;

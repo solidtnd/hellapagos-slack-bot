@@ -2,7 +2,7 @@ import type { ActionKind } from "../../game/constants";
 import type { Stock } from "../../game/state";
 import type { VoteKind } from "../../game/survival";
 import { ACTION_IDS, encodeDayRef } from "../ids";
-import { ACTION_LABEL, ICON, MORNING_TIME } from "../messages";
+import { ACTION_LABEL, ICON, MORNING_TIME, san } from "../messages";
 import type { Block, Message } from "../port";
 import { button, context, divider, header, postTitle, section, stockLine } from "./parts";
 
@@ -88,7 +88,7 @@ export function eveningMessage(view: EveningView): Message {
   const title = postTitle(view.gameId, `${view.day}日目の夕方`);
   const blocks: Block[] = [header(title)];
   if (view.autoActions.length > 0) {
-    const lines = view.autoActions.map((a) => `• ${a.name}さん: ${ACTION_LABEL[a.kind]} ${delta(a)}`);
+    const lines = view.autoActions.map((a) => `• ${san(a.name)}: ${ACTION_LABEL[a.kind]} ${delta(a)}`);
     blocks.push(section(`*アクションしなかった ${view.autoActions.length}人の分を、bot が代行した:*\n${lines.join("\n")}`));
   }
   blocks.push(divider, ...resultBlocks(view));

@@ -1,5 +1,5 @@
 import type { GameOutcome } from "../../db/repository";
-import { ICON, MORNING_TIME } from "../messages";
+import { ICON, MORNING_TIME, san } from "../messages";
 import type { Block, Message } from "../port";
 import { context, divider, eliminatedNames, header, names, postTitle, section } from "./parts";
 
@@ -15,7 +15,7 @@ export type VoteResultView = {
 /** 投票の結果。誰が誰に投票したかは出さない。 */
 export function voteResultMessage(view: VoteResultView): Message {
   const shown = view.rows.filter((r) => r.count > 0 || r.eliminated).sort((a, b) => b.count - a.count);
-  const lines = shown.map((r) => `${r.eliminated ? "❌" : "　"} ${r.name}さん ${r.count}票`);
+  const lines = shown.map((r) => `${r.eliminated ? "❌" : "　"} ${san(r.name)} ${r.count}票`);
   const title = postTitle(view.gameId, `${view.day}日目の投票の結果`);
   const blocks: Block[] = [
     header(title),

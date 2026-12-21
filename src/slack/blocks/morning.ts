@@ -3,7 +3,7 @@ import type { Stock } from "../../game/state";
 import { hurricaneCapacity } from "../../game/survival";
 import type { Weather } from "../../game/weather";
 import { ACTION_IDS, encodeDayRef } from "../ids";
-import { ACTION_LABEL, EVENING_TIME, ICON, weatherLabel } from "../messages";
+import { ACTION_LABEL, EVENING_TIME, ICON, san, weatherLabel } from "../messages";
 import type { Block, Message } from "../port";
 import { button, context, divider, eliminatedNames, fields, header, postTitle, section } from "./parts";
 
@@ -69,7 +69,7 @@ function outlook(view: MorningView): string {
 }
 
 function rosterText(view: MorningView): string {
-  const alive = view.alive.map((p) => `${p.name}さん${p.sick ? ICON.sick : ""}`).join(", ");
+  const alive = view.alive.map((p) => `${san(p.name)}${p.sick ? ICON.sick : ""}`).join(", ");
   const lines = [`*生存者:* ${alive}`, `*脱落者:* ${eliminatedNames(view.eliminated)}`];
   if (view.alive.some((p) => p.sick)) lines.push(`${ICON.sick} はヘビの毒で今日はアクションできない`);
   return lines.join("\n");

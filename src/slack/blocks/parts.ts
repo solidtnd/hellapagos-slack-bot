@@ -1,6 +1,6 @@
 import { WOOD_PER_SEAT } from "../../game/constants";
 import type { Stock } from "../../game/state";
-import { ICON } from "../messages";
+import { ICON, san } from "../messages";
 import type { ContextBlock, DividerBlock, HeaderBlock, MrkdwnTextField, PlainTextField, SectionBlock } from "slack-edge";
 import type { ButtonElement } from "../port";
 
@@ -42,12 +42,12 @@ export function stockLine(stock: Stock): string {
 
 /** 名前の一覧。空なら「なし」。 */
 export function names(list: readonly string[]): string {
-  return list.length === 0 ? "なし" : list.map((n) => `${n}さん`).join(", ");
+  return list.length === 0 ? "なし" : list.map(san).join(", ");
 }
 
 /** 脱落者の一覧。「Aさん（3日目）, Bさん（4日目）」。空なら「なし」。 */
 export function eliminatedNames(list: readonly { name: string; day: number }[]): string {
-  return list.length === 0 ? "なし" : list.map((p) => `${p.name}さん（${p.day}日目）`).join(", ");
+  return list.length === 0 ? "なし" : list.map((p) => `${san(p.name)}（${p.day}日目）`).join(", ");
 }
 
 /** 投稿の見出し。通知の本文にも同じものを使う。「🏝 ヘルパゴス 第3ゲーム ─ 5日目の朝」 */

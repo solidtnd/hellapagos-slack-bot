@@ -16,8 +16,10 @@
   function esc(s) {
     return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
+  // mrkdwn の本文は & < > が実体参照になっている（名前など）。Slack と同じく戻してから HTML 用にエスケープする
   function mrkdwn(s) {
-    return esc(s).replace(/\*([^*\n]+)\*/g, "<strong>$1</strong>").replace(/\n/g, "<br>");
+    var text = String(s).replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+    return esc(text).replace(/\*([^*\n]+)\*/g, "<strong>$1</strong>").replace(/\n/g, "<br>");
   }
   function el(tag, cls, html) {
     var e = document.createElement(tag);
