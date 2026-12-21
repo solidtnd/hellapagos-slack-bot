@@ -18,5 +18,13 @@
     },
     "types": ["@cloudflare/vitest-plugin/types"]
   },
-  "include": ["src/**/*.ts", "test/**/*.ts", "vitest.config.ts", "cloudflare.config.ts", "eslint.config.ts", ".cloudflare/types"]
+  "include": [
+    "src/**/*.ts",
+    "test/**/*.ts",
+    "e2e/**/*.ts",
+    "vitest.config.ts",
+    "cloudflare.config.ts",
+    "eslint.config.ts",
+    ".cloudflare/types"
+  ]
 }

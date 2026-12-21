@@ -9,6 +9,7 @@
     "deploy:prod": "cf d1 migrations apply 2695333a-8493-4352-a0e6-9c68fe8a1df7 && cf deploy --mode production",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:e2e": "playwright test --config e2e/playwright.config.ts",
     "types": "cf workers types",
     "typecheck": "cf workers types && tsc --noEmit",
     "lint": "eslint .",
