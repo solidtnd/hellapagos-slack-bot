@@ -78,7 +78,7 @@ export async function handleVoteSubmit(deps: Deps, input: VoteSubmitInput): Prom
   }
   await tell(deps, input.userId, EPHEMERAL.voted(target.displayName));
 
-  // 「投票済み k / m 人」を DB から作り直して更新する
+  // 「投票済み k / m人」を DB から作り直して更新する
   if (day.eveningTs) {
     const [records, votes, latestDay] = await Promise.all([
       deps.repo.loadRecords(game.id),

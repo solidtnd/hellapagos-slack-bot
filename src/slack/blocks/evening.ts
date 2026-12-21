@@ -69,14 +69,14 @@ function resultBlocks(view: EveningView): Block[] {
         r.kind === "hurricane"
           ? `⛈ 嵐が来た！ いかだに乗れるのは ${r.survivors - r.eliminate}人だけ。*${r.eliminate}人が犠牲になる。*`
           : `⚠️ ${shortageOf(r.stock, r.survivors)}が足りない！ *${r.eliminate}人が犠牲になる。*`;
-      const blocks: Block[] = [section(`*夕方の在庫:* ${stockLine(r.stock)}\n生存者 ${r.survivors}人`), section(reason)];
+      const blocks: Block[] = [section(`*夕方の在庫:* ${stockLine(r.stock)}\n生存者 ${r.survivors}`), section(reason)];
       if (r.open) {
         blocks.push(
           { type: "actions", elements: [button(ACTION_IDS.vote, "🗳 投票する", encodeDayRef({ gameId: view.gameId, day: view.day }), "danger")] },
-          context(`投票済み ${r.voted} / ${r.eligible} 人 ／ 締め切りは翌営業日の ${MORNING_TIME} ／ 投票先は公開されません`),
+          context(`投票済み ${r.voted} / ${r.eligible}人 ／ 締め切りは翌営業日の ${MORNING_TIME} ／ 投票先は公開されません`),
         );
       } else {
-        blocks.push(context(`🔒 投票締め切り（投票 ${r.voted} / ${r.eligible} 人）`));
+        blocks.push(context(`🔒 投票締め切り（投票 ${r.voted} / ${r.eligible}人）`));
       }
       return blocks;
     }

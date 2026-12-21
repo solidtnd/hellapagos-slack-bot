@@ -102,7 +102,7 @@ describe("投票", () => {
     const updates = slack.updates.filter((u) => u.ts === eveningTs);
     const texts = updates.map((u) => u.blocks?.map((b) => (b.type === "context" && b.elements[0] && "text" in b.elements[0] ? b.elements[0].text : "")).join(""));
     // 投票できるのは U1〜U3 の3人（U4 はその日に咬まれた）
-    expect(texts.every((t) => t?.includes("投票済み 1 / 3 人"))).toBe(true);
+    expect(texts.every((t) => t?.includes("投票済み 1 / 3人"))).toBe(true);
     expect(updates).toHaveLength(2);
   });
 

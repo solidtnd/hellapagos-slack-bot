@@ -93,7 +93,7 @@ describe("朝の投稿", () => {
     const text = textOf(morningMessage(morningView(r, 2, true)));
     expect(text).toContain("🐟 食料 *7* （朝から+5）");
     expect(text).toContain("💧 水 *4* （朝から+2）");
-    expect(text).toContain("👥 生存者 *2人*");
+    expect(text).toContain("👥 生存者 *2*");
   });
 
   it("いかだは、次の席までの進みと、朝から増えた木材を1つの括弧にまとめる", () => {
@@ -102,7 +102,7 @@ describe("朝の投稿", () => {
       players: [player("U1", "A")],
       actions: [action("U1", 1, { kind: "wood", foodDelta: 0, woodDelta: 4 }), action("U1", 2, { kind: "wood", foodDelta: 0, woodDelta: 5 })],
     });
-    expect(textOf(morningMessage(morningView(r, 2, true)))).toContain("🛶 いかだ *1席* （🪵 3/6、朝から+5本）");
+    expect(textOf(morningMessage(morningView(r, 2, true)))).toContain("🛶 いかだの席 *1* （🪵 3/6、朝から+5本）");
   });
 
   it("その日の代行は在庫に含めない（前の日までの代行は含める）", () => {
@@ -127,7 +127,7 @@ describe("朝の投稿", () => {
   it("今夜の消費に足りない分を出す", () => {
     const text = textOf(morningMessage(morningView(fiveDayRecords(), 5, true)));
     expect(text).toContain("*夕方の消費:* 🐟-3・💧-3　⚠️ 足りない（🐟あと 2、💧あと 3）");
-    expect(text).toContain("*脱出の条件:* 🛶3席・🐟6・💧6 が必要（夕方の消費の分を含む）");
+    expect(text).toContain("*脱出に必要:* いかだの席 3・食料 6・水 6");
   });
 
   it("嵐の日は、消費の代わりに乗れる人数を出す", () => {
@@ -172,7 +172,7 @@ describe("夕方の投稿", () => {
     expect(buttonsOf(message)).toHaveLength(0);
   });
 
-  it("不足の投票: 投票ボタンと「投票済み k / m 人」がある", () => {
+  it("不足の投票: 投票ボタンと「投票済み k / m人」がある", () => {
     const view = eveningView(base(), dayRow(2, { phase: "vote", voteKind: "shortage", eliminateCount: 1 }), [
       { voterId: "U1", targetId: "U2" },
       // その日に咬まれた人の票は数えない
@@ -180,7 +180,7 @@ describe("夕方の投稿", () => {
     ]);
     const message = eveningMessage(view);
     expect(textOf(message)).toMatchSnapshot();
-    expect(textOf(message)).toContain("投票済み 1 / 2 人");
+    expect(textOf(message)).toContain("投票済み 1 / 2人");
     const [vote] = buttonsOf(message);
     expect(decodeDayRef(vote?.value)).toEqual({ gameId: 3, day: 2 });
   });
@@ -240,6 +240,10 @@ describe("スレッドの書き込み", () => {
   it("嵐の日に咬まれたときは「明日はアクションできない」を出さない", () => {
     expect(woodText("A", 2, 1, true, true)).toContain("明日はアクションできない");
     expect(woodText("A", 2, 1, true, false)).not.toContain("明日はアクションできない");
+  });
+
+  it("快晴で水が得られなかったときも、誰が水汲みに行ったかを書く", () => {
+    expect(waterText("A", 0)).toBe("💧 Aさんが水汲みに行った… 快晴で水は得られなかった");
   });
 });
 

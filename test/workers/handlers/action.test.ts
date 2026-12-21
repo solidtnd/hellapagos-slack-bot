@@ -39,7 +39,7 @@ describe("アクションボタン", () => {
     expect(player).toMatchObject({ displayName: "Aさん本人", joinedDay: 1, status: "alive" });
     const morningTs = (await repo.getDay(gameId, 1))?.morningTs;
     const thread = slack.posts.filter((p) => p.threadTs === morningTs).map((p) => p.text);
-    expect(thread).toEqual(["🌊 Aさん本人さんが島に流れ着いた！（🐟+2 💧+2）", "🎣 Aさん本人さんは釣りで 🐟+2"]);
+    expect(thread).toEqual(["🌊 Aさん本人さんが島に流れ着いた！（🐟+2 💧+2）", "🎣 Aさん本人さんが釣りで 🐟+2"]);
   });
 
   it("行動のたびに、朝の投稿を今の在庫で書き換える（ボタンは残す）", async () => {
@@ -196,6 +196,6 @@ describe("アクションボタン", () => {
     const records = (await repo.loadRecords(gameId))!;
     expect(records.actions[0]).toMatchObject({ kind: "wood", woodExtra: 2, bitten: true, woodDelta: 1 });
     expect((await repo.getPlayer(gameId, "U1"))?.bittenDays).toEqual([1]);
-    expect(slack.posts.at(-1)?.text).toBe("🐍 name-U1さんは伐採で追加2本に挑戦… ヘビに咬まれた！ 🪵+1（明日はアクションできない）");
+    expect(slack.posts.at(-1)?.text).toBe("🐍 name-U1さんが伐採で追加2本に挑戦… ヘビに咬まれた！ 🪵+1（明日はアクションできない）");
   });
 });

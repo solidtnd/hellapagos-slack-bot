@@ -89,7 +89,7 @@ describe("モックの API", () => {
     const modal = (await state("U_HARU")).modal!;
     await call("submit", { userId: "U_HARU", callbackId: modal.callback_id, privateMetadata: modal.private_metadata, extra: 0 });
     expect((await state("U_HARU")).modal).toBeNull();
-    expect((await state()).posts[0]!.replies.map((r) => r.text)).toContain("🪓 はるさんは伐採で 🪵+1");
+    expect((await state()).posts[0]!.replies.map((r) => r.text)).toContain("🪓 はるさんが伐採で 🪵+1");
   });
 
   it("本人だけのメッセージは、そのユーザーの投稿の流れにだけ、送った順の位置で含まれる", async () => {

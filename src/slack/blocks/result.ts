@@ -51,7 +51,7 @@ export function gameResultMessage(view: GameResultView): Message {
   if (view.outcome !== "no_players") {
     blocks.push(
       section(`*脱出した人:* ${names(view.escaped)}\n*脱落者:* ${eliminatedNames(view.eliminated)}`),
-      section(`かかった日数: ${view.days}日 ／ いかだ: ${view.rafts}席`),
+      section(`かかった日数: ${view.days} ／ いかだの席: ${view.rafts}`),
     );
   }
   blocks.push(divider, context(`次のゲームは翌営業日の ${MORNING_TIME} から始まります。`));
