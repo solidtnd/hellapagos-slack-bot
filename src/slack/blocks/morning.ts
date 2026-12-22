@@ -38,11 +38,12 @@ const paren = (...notes: string[]): string => {
   return text === "" ? "" : ` （${text}）`;
 };
 
+/** 在庫の欄。絵文字が何を表すかをここで分かるようにするため、食料と水にも言葉を付ける。 */
 const stockFields = (view: MorningView): Block => {
   const { stock, morningStock: m } = view;
   return fields([
-    `${ICON.food} 食料 *${stock.food}*${paren(sinceMorning(stock.food, m.food))}`,
-    `${ICON.water} 水 *${stock.water}*${paren(sinceMorning(stock.water, m.water))}`,
+    `${ICON.food} 食料 *×${stock.food}*${paren(sinceMorning(stock.food, m.food))}`,
+    `${ICON.water} 水 *×${stock.water}*${paren(sinceMorning(stock.water, m.water))}`,
     `${ICON.raft} いかだの席 *${stock.rafts}*${paren(`${ICON.wood} ${stock.woodProgress}/${WOOD_PER_SEAT}`, sinceMorning(stock.wood, m.wood, "本"))}`,
     `${ICON.people} 生存者 *${view.alive.length}*`,
   ]);
@@ -67,7 +68,7 @@ const outlook = (view: MorningView): string => {
   const mark = short.length === 0 ? "✅ 足りている" : `⚠️ 足りない（${short.join("、")}）`;
   return [
     `*夕方の消費:* ${ICON.food}-${s}・${ICON.water}-${s}${GAP}${mark}`,
-    `*脱出に必要:* いかだの席 ${s}・食料 ${s * 2}・水 ${s * 2}`,
+    `*脱出に必要:* ${ICON.raft} いかだの席 ${s}・${ICON.food}×${s * 2}・${ICON.water}×${s * 2}`,
   ].join("\n");
 };
 

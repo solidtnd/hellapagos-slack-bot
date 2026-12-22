@@ -57,7 +57,9 @@ const resultBlocks = (view: EveningView): Block[] => {
       return [section("6日目まで、誰も島に流れ着かなかった。このゲームは参加者なしで終わった。")];
     case "consume":
       return [
-        section(`${r.survivors}人が ${ICON.food}1 と ${ICON.water}1 ずつ消費した。\n*消費後の在庫:* ${stockLine(r.stockAfter)}`),
+        section(
+          `${r.survivors}人分を消費した（${ICON.food}-${r.survivors}・${ICON.water}-${r.survivors}）。\n*消費後の在庫:* ${stockLine(r.stockAfter)}`,
+        ),
         ...(r.escaped ? [section(`${ICON.raft} *いかだの席も、航海の水と食料もそろった！ 全員で島を脱出する！*`)] : []),
       ];
     case "escape":
@@ -71,7 +73,7 @@ const resultBlocks = (view: EveningView): Block[] => {
         r.kind === "hurricane"
           ? `⛈ 嵐が来た！ いかだに乗れるのは ${r.survivors - r.eliminate}人だけ。*${r.eliminate}人が犠牲になる。*`
           : `⚠️ ${shortageOf(r.stock, r.survivors)}が足りない！ *${r.eliminate}人が犠牲になる。*`;
-      const blocks: Block[] = [section(`*夕方の在庫:* ${stockLine(r.stock)}\n生存者 ${r.survivors}`), section(reason)];
+      const blocks: Block[] = [section(`*夕方の在庫:* ${stockLine(r.stock)}\n${ICON.people} 生存者 ${r.survivors}`), section(reason)];
       if (r.open) {
         blocks.push(
           {

@@ -8,6 +8,11 @@ import type { Weather } from "@/game/weather";
 export const MORNING_TIME = `${MORNING_HOUR}:00`;
 export const EVENING_TIME = `${EVENING_HOUR}:00`;
 
+/**
+ * 絵文字。物資（食料、水、木材）の数は、絵文字に記号と数を続けて書く。
+ * 在庫や必要な数は「🐟×5」、増えた分は「🐟+2」、減る分は「🐟-3」。
+ * いかだの席と人数は「🛶 いかだの席 4」のように言葉で書く。「🛶×4」だと、いかだが4つあるように読めるため。
+ */
 export const ICON = {
   food: "🐟",
   water: "💧",
