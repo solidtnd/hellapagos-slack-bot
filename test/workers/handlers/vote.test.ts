@@ -35,14 +35,14 @@ const lastEphemeral = (slack: RecordingSlack, user: string) => {
 };
 
 describe("投票", () => {
-  it("投票ボタン: 自分以外の生存者が並び、前回の投票先が初期値になる", async () => {
+  it("投票ボタン: 自分も含めた生存者が参加した順に並び、前回の投票先が初期値になる", async () => {
     const { repo, slack, gameId, deps, ref } = await voteDay();
     await repo.upsertVote(gameId, 1, "U1", "U3", "t");
     await handleVoteButton(deps, { userId: "U1", value: ref, triggerId: "trig" });
     const view = slack.modals.at(-1)?.view;
     const input = view?.blocks.find((b) => b.type === "input");
     if (input?.type !== "input" || input.element.type !== "static_select") throw new Error("セレクトメニューがない");
-    expect(input.element.options?.map((o) => o.value)).toEqual(["U2", "U3", "U4"]);
+    expect(input.element.options?.map((o) => o.value)).toEqual(["U1", "U2", "U3", "U4"]);
     expect(input.element.initial_option?.value).toBe("U3");
   });
 
@@ -81,10 +81,19 @@ describe("投票", () => {
     expect(await repo.getVotes(gameId, 2)).toEqual([{ voterId: "U2", targetId: "U3" }]);
   });
 
-  it("自分自身や脱落者を投票先にした送信は保存されない", async () => {
+  it("自分にも投票でき、翌朝の集計で数えられる", async () => {
     const { repo, slack, gameId, deps, ref } = await voteDay();
     await handleVoteSubmit(deps, { userId: "U1", privateMetadata: ref, targetId: "U1" });
-    expect(lastEphemeral(slack, "U1")).toBe(EPHEMERAL.invalidTarget);
+    expect(lastEphemeral(slack, "U1")).toBe(EPHEMERAL.voted("U1"));
+    expect(await repo.getVotes(gameId, 1)).toEqual([{ voterId: "U1", targetId: "U1" }]);
+
+    await runMorning(makeDeps("2026-12-15", 9, undefined, slack));
+    expect((await repo.getPlayer(gameId, "U1"))?.status).toBe("eliminated");
+    expect(JSON.stringify(slack.posts)).toContain("❌ U1さん 1票");
+  });
+
+  it("脱落者を投票先にした送信は保存されない", async () => {
+    const { repo, slack, gameId, deps, ref } = await voteDay();
     await repo.batch(repo.eliminatePlayers(gameId, ["U3"], 1));
     await handleVoteSubmit(deps, { userId: "U1", privateMetadata: ref, targetId: "U3" });
     expect(lastEphemeral(slack, "U1")).toBe(EPHEMERAL.invalidTarget);

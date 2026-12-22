@@ -101,13 +101,13 @@ describe("数える票", () => {
     maxLength: 12,
   });
 
-  it("投票できる人から、その日の生存者のうち自分以外への票だけを、元の順番のまま数える", async () => {
+  it("投票できる人から、その日の生存者（自分も含む）への票だけを、元の順番のまま数える", async () => {
     await fc.assert(
       fc.property(players, gameDay, ballots, (ps, day, bs) => {
         const voters = eligibleVoters(ps, day).map((p) => p.userId);
         const targets = survivorsOnDay(ps, day).map((p) => p.userId);
         const expected = bs
-          .filter((b) => voters.includes(b.voterId) && targets.includes(b.targetId) && b.voterId !== b.targetId)
+          .filter((b) => voters.includes(b.voterId) && targets.includes(b.targetId))
           .map((b) => ({ voter: b.voterId, target: b.targetId }));
         expect(validVotes(ps, day, bs)).toEqual(expected);
       }),

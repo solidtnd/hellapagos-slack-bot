@@ -81,7 +81,7 @@ export const actDummies = async (deps: MockDeps, choice: DummyChoice): Promise<D
   return { done: ready.length, skipped: tally(reasons) };
 };
 
-/** 投票できるダミー全員に投票させる。target が "random" なら、自分以外の生存者からランダムに選ぶ。 */
+/** 投票できるダミー全員に投票させる。target が "random" なら、自分も含めた生存者からランダムに選ぶ。 */
 export const voteDummies = async (deps: MockDeps, target: string): Promise<DummyResult> => {
   const game = await deps.repo.getActiveGame();
   if (!game) return NO_GAME;
@@ -96,15 +96,13 @@ export const voteDummies = async (deps: MockDeps, target: string): Promise<Dummy
     if (!open) return "投票の受付中ではない";
     // その日に咬まれた人は投票できない（前の日に咬まれた人はできる）
     if (isBittenOn(p, day)) return "今日ヘビに咬まれた";
-    if (alive.length < 2) return "投票先がいない";
     return null;
   };
   const reasons = dummies.map(reasonOf);
   const voters = dummies.filter((_, i) => reasons[i] === null);
   const ref = encodeDayRef({ gameId: game.id, day });
   for (const voter of voters) {
-    const others = alive.filter((p) => p.userId !== voter.userId);
-    const chosen = others.find((p) => p.userId === target) ?? others[deps.rng.int(others.length)]!;
+    const chosen = alive.find((p) => p.userId === target) ?? alive[deps.rng.int(alive.length)]!;
     await handleVoteSubmit(deps, { userId: voter.userId, privateMetadata: ref, targetId: chosen.userId });
   }
   return { done: voters.length, skipped: tally(reasons) };

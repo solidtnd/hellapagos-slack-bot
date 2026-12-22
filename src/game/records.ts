@@ -84,7 +84,7 @@ export const eligibleVoters = <P extends PlayerFacts>(players: readonly P[], day
 };
 
 /**
- * day 日目の投票のうち、数える票: 投票できる人から、その日の生存者のうち自分以外への票。
+ * day 日目の投票のうち、数える票: 投票できる人から、その日の生存者（自分も含む）への票。
  * 集計の前でも後でも、同じ票を返す。
  */
 export const validVotes = (
@@ -94,7 +94,5 @@ export const validVotes = (
 ): Vote[] => {
   const voterIds = new Set(eligibleVoters(players, day).map((p) => p.userId));
   const targetIds = new Set(survivorsOnDay(players, day).map((p) => p.userId));
-  return votes
-    .filter((v) => voterIds.has(v.voterId) && targetIds.has(v.targetId) && v.voterId !== v.targetId)
-    .map((v) => ({ voter: v.voterId, target: v.targetId }));
+  return votes.filter((v) => voterIds.has(v.voterId) && targetIds.has(v.targetId)).map((v) => ({ voter: v.voterId, target: v.targetId }));
 };

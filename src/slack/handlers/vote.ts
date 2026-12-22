@@ -52,15 +52,13 @@ const checkCanVote = async (deps: Deps, userId: string, encodedRef: string): Pro
   return { game, day, voter };
 };
 
-/** 投票ボタン: 自分以外の生存者を並べたモーダルを開く。投票済みなら前回の投票先を初期値にする。 */
+/** 投票ボタン: 自分も含めた生存者を、参加した順に並べたモーダルを開く。投票済みなら前回の投票先を初期値にする。 */
 export const handleVoteButton = async (deps: Deps, input: VoteButtonInput): Promise<void> => {
   const checked = await checkCanVote(deps, input.userId, input.value);
   if (!checked) return;
   const { game, day } = checked;
   const players = await deps.repo.getPlayers(game.id);
-  const candidates = players
-    .filter((p) => p.status === "alive" && p.userId !== input.userId)
-    .map((p) => ({ userId: p.userId, name: p.displayName }));
+  const candidates = players.filter((p) => p.status === "alive").map((p) => ({ userId: p.userId, name: p.displayName }));
   const current = await deps.repo.getVote(game.id, day.day, input.userId);
   await deps.slack.openModal({
     triggerId: input.triggerId,
@@ -75,7 +73,7 @@ export const handleVoteSubmit = async (deps: Deps, input: VoteSubmitInput): Prom
   const { game, day } = checked;
 
   const target = await deps.repo.getPlayer(game.id, input.targetId);
-  if (target?.status !== "alive" || target.userId === input.userId) {
+  if (target?.status !== "alive") {
     await tell(deps, input.userId, EPHEMERAL.invalidTarget);
     return;
   }

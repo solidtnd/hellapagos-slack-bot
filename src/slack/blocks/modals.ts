@@ -31,7 +31,7 @@ export const woodModal = (ref: DayRef): ModalView => {
   };
 };
 
-/** 投票のモーダル。自分以外の生存者から1人選ぶ。 */
+/** 投票のモーダル。自分も含めた生存者から1人選ぶ。 */
 export const voteModal = (ref: DayRef, candidates: { userId: string; name: string }[], currentTargetId: string | null): ModalView => {
   const options: OptionObject[] = candidates.map((c) => ({ text: plain(`${c.name}さん`), value: c.userId }));
   const initial = options.find((o) => o.value === currentTargetId);
