@@ -196,6 +196,6 @@ describe("アクションボタン", () => {
     const records = (await repo.loadRecords(gameId))!;
     expect(records.actions[0]).toMatchObject({ kind: "wood", woodExtra: 2, bitten: true, woodDelta: 1 });
     expect((await repo.getPlayer(gameId, "U1"))?.bittenDays).toEqual([1]);
-    expect(slack.posts.at(-1)?.text).toBe("🐍 name-U1さんが伐採で追加2本に挑戦… ヘビに咬まれた！ 🪵+1（明日はアクションできない）");
+    expect(slack.posts.at(-1)?.text).toBe("🐍 name-U1さんが伐採で追加2本に挑戦… ヘビに咬まれた！ 🪵+1（明日の夕方まで動けない）");
   });
 });
