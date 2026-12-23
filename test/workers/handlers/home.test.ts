@@ -1,5 +1,4 @@
 import { handleHome } from "@/slack/handlers/home";
-import { HOME_SCREENS } from "@/slack/ids";
 import { newRepo, resetDb, seedGame } from "@test/workers/helpers/db";
 import { act } from "@test/workers/helpers/game";
 import { makeDeps } from "@test/workers/helpers/slack";
@@ -29,11 +28,18 @@ describe("App Home の表示", () => {
     expect(u3).toContain("あなたの記録はまだありません");
   });
 
-  it("どの画面も、終わったゲームの記録から作れる", async () => {
+  it.each([
+    ["summary", "🏝 みんなの記録"],
+    ["ranking", "🏆 ランキング"],
+    ["me", "🙋 あなたの記録"],
+    ["trends", "📊 傾向"],
+    ["games", "📜 過去のゲーム"],
+  ])("%s を求められたら「%s」の画面を出す", async (screen, title) => {
     await finishedGame();
     const deps = makeDeps("2026-12-15", 9);
-    for (const screen of HOME_SCREENS) await handleHome(deps, { userId: "U1", screen });
-    expect(new Set(deps.slack.homes.map((h) => JSON.stringify(h.view))).size).toBe(HOME_SCREENS.length);
+    await handleHome(deps, { userId: "U1", screen });
+    const headers = deps.slack.homes[0]!.view.blocks.filter((b) => b.type === "header");
+    expect(headers[0]?.text.text).toBe(title);
   });
 
   it("終わったゲームがなければ、どの画面を求められても短い文だけを出す", async () => {

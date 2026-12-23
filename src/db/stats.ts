@@ -127,7 +127,8 @@ const GAMES = `
  * 投票で脱落したか。住人の status は投票と全滅を区別しないが、投票のあった日にだけ vote_kind が入り、
  * 全滅と嵐での全員敗北は投票なしで終わるので、脱落した日の vote_kind で見分けられる。
  */
-const VOTED_OUT = "SUM(p.status = 'eliminated' AND d.vote_kind IS NOT NULL) AS voted_out";
+const IS_VOTED_OUT = "p.status = 'eliminated' AND d.vote_kind IS NOT NULL";
+const VOTED_OUT = `SUM(${IS_VOTED_OUT}) AS voted_out`;
 
 /** SQLite では MAX が1つだけのとき、集約していない列（表示名）は、その最大値の行の値になる。 */
 const PEOPLE = `
@@ -212,5 +213,5 @@ const TREND_VOTED_OUT = `
   SELECT p.eliminated_day AS day, COUNT(*) AS n
   FROM games g CROSS JOIN players p ON p.game_id = g.id
     CROSS JOIN days d ON d.game_id = p.game_id AND d.day = p.eliminated_day
-  WHERE g.status = 'finished' AND p.status = 'eliminated' AND d.vote_kind IS NOT NULL
+  WHERE g.status = 'finished' AND ${IS_VOTED_OUT}
   GROUP BY day ORDER BY day`;

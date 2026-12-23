@@ -86,6 +86,7 @@ describe("対象のゲーム", () => {
           ballots: [
             ["U1", "U2"],
             ["U2", "U3"],
+            ["U3", "U1"],
           ],
           eliminated: ["U2"],
         },
