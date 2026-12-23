@@ -1,4 +1,6 @@
-import { WOOD_PER_SEAT, type ActionKind } from "@/game/constants";
+import type { ActionKind } from "@/game/constants";
+import type { GameOutcome } from "@/game/records";
+import { raftSeats } from "@/game/state";
 import type { GameBest, GameStats, MyStats, PersonStats, Trends } from "@/game/stats";
 
 type Row = Record<string, unknown>;
@@ -20,7 +22,7 @@ export class StatsRepository {
     const { results } = await this.db.prepare(GAMES).all<Row>();
     return results.map((r) => ({
       id: r.id as number,
-      outcome: r.outcome as GameStats["outcome"],
+      outcome: r.outcome as GameOutcome,
       days: r.current_day as number,
       startedOn: r.started_on as string,
       endedOn: r.ended_on as string,
@@ -29,7 +31,7 @@ export class StatsRepository {
       food: r.food as number,
       water: r.water as number,
       wood: r.wood as number,
-      rafts: Math.floor((r.wood as number) / WOOD_PER_SEAT),
+      rafts: raftSeats(r.wood as number),
     }));
   }
 

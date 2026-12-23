@@ -4,6 +4,7 @@
  */
 
 import type { ActionKind } from "./constants";
+import type { GameOutcome } from "./records";
 
 /** 1ゲーム、または1回の投票での記録と、そのゲーム。 */
 export interface GameBest {
@@ -46,7 +47,7 @@ export interface MyStats {
 /** 1つの終わったゲーム。物資は bot の代行の分も含む。 */
 export interface GameStats {
   id: number;
-  outcome: "escaped" | "all_dead" | "hurricane_lost" | "no_players";
+  outcome: GameOutcome;
   /** 最後の日（かかった日数）。 */
   days: number;
   startedOn: string;
@@ -173,7 +174,7 @@ export interface Summary {
 
 /** 終わったゲーム全部の記録。games は1つ以上。 */
 export const summarizeGames = (games: readonly GameStats[]): Summary => {
-  const count = (outcome: GameStats["outcome"]) => games.filter((g) => g.outcome === outcome).length;
+  const count = (outcome: GameOutcome) => games.filter((g) => g.outcome === outcome).length;
   const sum = (key: "players" | "escaped" | "food" | "water" | "wood") => games.reduce((total, g) => total + g[key], 0);
   const escapeDays = games.filter((g) => g.outcome === "escaped").map((g) => g.days);
   return {

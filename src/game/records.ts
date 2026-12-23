@@ -8,6 +8,7 @@ import { deriveStock, type ActionDelta, type Stock } from "./state";
 import type { Vote } from "./vote";
 
 export type PlayerStatus = "alive" | "eliminated" | "escaped";
+export type GameOutcome = "escaped" | "all_dead" | "hurricane_lost" | "no_players";
 
 /** 判定に使う住人の項目。 */
 export interface PlayerFacts {

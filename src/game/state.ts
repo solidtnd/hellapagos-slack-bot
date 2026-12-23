@@ -18,8 +18,11 @@ export const startingSupply = (n: number): { food: number; water: number } => {
   return { food: n * SUPPLY_PER_PLAYER.food, water: n * SUPPLY_PER_PLAYER.water };
 };
 
+/** その木材で用意できる、いかだの席の数。 */
+export const raftSeats = (wood: number): number => Math.floor(wood / WOOD_PER_SEAT);
+
 const withWood = (food: number, water: number, wood: number): Stock => {
-  return { food, water, wood, rafts: Math.floor(wood / WOOD_PER_SEAT), woodProgress: wood % WOOD_PER_SEAT };
+  return { food, water, wood, rafts: raftSeats(wood), woodProgress: wood % WOOD_PER_SEAT };
 };
 
 /**
