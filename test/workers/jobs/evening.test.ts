@@ -90,6 +90,7 @@ describe("夕方の処理", () => {
       `🏝 ヘルパゴス 第${gameId}ゲーム ─ 1日目の夕方`,
       `🏝 ヘルパゴス 第${gameId}ゲーム ─ 終了`,
     ]);
+    expect(JSON.stringify(slack.posts.at(-1)?.blocks)).toContain("<slack://app?team=T1&id=A1&tab=home|");
   });
 
   it("嵐の日の脱出: 嵐の判定で全員が乗れると、消費して全員が escaped になり、嵐の脱出として投稿される", async () => {

@@ -44,8 +44,8 @@ const OUTCOME_TEXT: Record<GameOutcome, string> = {
   no_players: "🏝 *参加者なし* 誰も島に流れ着かなかった。",
 };
 
-/** ゲームの結果。 */
-export const gameResultMessage = (view: GameResultView): Message => {
+/** ゲームの結果。homeUrl は、記録ページ（App Home）を開くリンク。 */
+export const gameResultMessage = (view: GameResultView, homeUrl: string): Message => {
   const title = postTitle(view.gameId, "終了");
   const blocks: Block[] = [header(title), section(OUTCOME_TEXT[view.outcome])];
   if (view.outcome !== "no_players") {
@@ -54,6 +54,6 @@ export const gameResultMessage = (view: GameResultView): Message => {
       section(`かかった日数: ${view.days} ／ いかだの席: ${view.rafts}`),
     );
   }
-  blocks.push(divider, context(`次のゲームは翌営業日の ${MORNING_TIME} から始まります。`));
+  blocks.push(divider, section(`🏆 <${homeUrl}|これまでの記録を見る>`), context(`次のゲームは翌営業日の ${MORNING_TIME} から始まります。`));
   return { text: title, blocks };
 };

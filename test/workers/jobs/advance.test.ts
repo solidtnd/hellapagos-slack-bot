@@ -16,7 +16,15 @@ const recorder = () => {
   const makeDeps = (clock: Clock): TestDeps => {
     const slack = new RecordingSlack();
     slack.now = clock.now();
-    const deps = { repo: new Repository(env.DB), stats: new StatsRepository(env.DB), slack, clock, rng: zeroRng, channelId: "C1" };
+    const deps = {
+      repo: new Repository(env.DB),
+      stats: new StatsRepository(env.DB),
+      slack,
+      clock,
+      rng: zeroRng,
+      channelId: "C1",
+      homeUrl: "slack://app",
+    };
     made.push(deps);
     return deps;
   };

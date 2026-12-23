@@ -74,5 +74,13 @@ export type TestDeps = Deps & { slack: RecordingSlack };
 export const makeDeps = (date: string, hour: number, rng: Rng = zeroRng, slack = new RecordingSlack()): TestDeps => {
   const clock = fixedClock(jstDateTime(date, hour));
   slack.now = clock.now();
-  return { repo: new Repository(env.DB), stats: new StatsRepository(env.DB), slack, clock, rng, channelId: "C1" };
+  return {
+    repo: new Repository(env.DB),
+    stats: new StatsRepository(env.DB),
+    slack,
+    clock,
+    rng,
+    channelId: "C1",
+    homeUrl: "slack://app?team=T1&id=A1&tab=home",
+  };
 };

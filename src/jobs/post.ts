@@ -36,7 +36,7 @@ export const postPending = async (deps: Deps): Promise<void> => {
  * 日ごとに 夕方の投稿 → 投票の結果、最後に ゲームの結果 → 朝の投稿。
  */
 const postGame = async (deps: Deps, game: Game): Promise<void> => {
-  const { repo, slack, channelId } = deps;
+  const { repo, slack, channelId, homeUrl } = deps;
   const days = await repo.getDays(game.id);
   let records: GameRecords | null = null;
   const load = async () => (records ??= (await repo.loadRecords(game.id))!);
@@ -68,7 +68,7 @@ const postGame = async (deps: Deps, game: Game): Promise<void> => {
   }
 
   if (game.status === "finished" && game.resultTs === null) {
-    const { ts } = await slack.postMessage({ channel: channelId, ...gameResultMessage(gameResultView(await load())) });
+    const { ts } = await slack.postMessage({ channel: channelId, ...gameResultMessage(gameResultView(await load()), homeUrl) });
     await repo.setResultTs(game.id, ts);
   }
 

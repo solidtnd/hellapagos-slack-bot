@@ -12,6 +12,8 @@ import type { Button } from "slack-edge";
 import { describe, expect, it } from "vitest";
 import { action, dayRow, game, player, records, weather } from "./fixtures";
 
+const HOME_URL = "slack://app?team=T1&id=A1&tab=home";
+
 /** 投稿のテキスト部分をつなげる（表示の確認用）。 */
 const textOf = (message: Message): string => {
   return (message.blocks ?? [])
@@ -237,7 +239,7 @@ describe("結果の投稿", () => {
             ],
       actions: [action("U1", 1, { kind: "wood", foodDelta: 0, woodDelta: 7 })],
     });
-    expect(textOf(gameResultMessage(gameResultView(r)))).toMatchSnapshot();
+    expect(textOf(gameResultMessage(gameResultView(r), HOME_URL))).toMatchSnapshot();
   });
 });
 
@@ -318,6 +320,7 @@ describe("名前の表示", () => {
                 players: [player("U1", RAW, { status: "escaped" }), player("U2", RAW, { status: "eliminated", eliminatedDay: 4 })],
               }),
             ),
+            HOME_URL,
           ),
         ),
     ],

@@ -17,9 +17,19 @@ export interface Deps {
   rng: Rng;
   /** 投稿先のチャンネル ID。 */
   channelId: string;
+  /** このアプリの App Home を開くリンク。 */
+  homeUrl: string;
 }
 
 /** 本番とモックの deps。違うのは SlackPort と時計だけ。 */
 export const createDeps = <S extends SlackPort>(env: AppEnv, clock: Clock, slack: S): Deps & { slack: S } => {
-  return { repo: new Repository(env.DB), stats: new StatsRepository(env.DB), slack, clock, rng: cryptoRng, channelId: env.CHANNEL_ID };
+  return {
+    repo: new Repository(env.DB),
+    stats: new StatsRepository(env.DB),
+    slack,
+    clock,
+    rng: cryptoRng,
+    channelId: env.CHANNEL_ID,
+    homeUrl: `slack://app?team=${env.TEAM_ID}&id=${env.APP_ID}&tab=home`,
+  };
 };
