@@ -5,12 +5,23 @@ export const ACTION_IDS = {
   water: "action_water",
   wood: "action_wood",
   vote: "vote_open",
+  homeHelp: "home_help",
 } as const;
 
 export const MODAL_IDS = {
   wood: "wood_modal",
   vote: "vote_modal",
+  homeHelp: "home_help_modal",
 } as const;
+
+/** App Home の画面。切り替えボタンの value にも、並べる順にも使う。 */
+export const HOME_SCREENS = ["summary", "ranking", "me", "trends", "games"] as const;
+export type HomeScreen = (typeof HOME_SCREENS)[number];
+
+/** 切り替えボタンの action_id。同じブロックの中では重ねられないので、画面ごとに変える。 */
+export const homeActionId = (screen: HomeScreen): string => {
+  return `home_${screen}`;
+};
 
 /** モーダルの入力の block_id と action_id。 */
 export const INPUT_IDS = {

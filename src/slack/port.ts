@@ -5,12 +5,21 @@
 
 // ---- Block Kit（型だけを slack-edge から借りる。Slack の仕様どおりに組めているかを型で確かめるため） ----
 
-import type { AnyMessageBlock, ModalView as SlackModalView } from "slack-edge";
+import type { AnyHomeTabBlock, AnyMessageBlock, DataVisualizationBlock, ModalView as SlackModalView } from "slack-edge";
 
 export type { AnyMessageBlock as Block, Button as ButtonElement, PlainTextOption as OptionObject } from "slack-edge";
 
 /** モーダル。ハンドラーが送信を受け取るので、callback_id と private_metadata を必ず持たせる。 */
 export type ModalView = SlackModalView & { callback_id: string; private_metadata: string };
+
+/** App Home に置けるブロック。Slack ではグラフも置けるが、slack-edge の型には入っていないので足す。 */
+export type HomeBlock = AnyHomeTabBlock | DataVisualizationBlock;
+
+/** App Home の表示。 */
+export interface HomeView {
+  type: "home";
+  blocks: HomeBlock[];
+}
 
 /** 投稿の本文。text は通知とブロックを表示できない環境のための代わりの文。 */
 export interface Message {
