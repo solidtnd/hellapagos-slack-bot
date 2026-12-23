@@ -11,7 +11,7 @@ export const fishText = (name: string, food: number): string => {
 };
 
 export const waterText = (name: string, water: number): string => {
-  return water === 0 ? `💧 ${san(name)}が水汲みに行った… 快晴で水は得られなかった` : `💧 ${san(name)}が水汲みで ${ICON.water}+${water}`;
+  return water === 0 ? `🪣 ${san(name)}が水汲みに行った… 快晴で水は得られなかった` : `🪣 ${san(name)}が水汲みで ${ICON.water}+${water}`;
 };
 
 /**

@@ -42,7 +42,7 @@ export const weatherLabel = (weather: Weather): string => {
 
 export const ACTION_LABEL: Record<ActionKind, string> = {
   fish: "🎣 釣り",
-  water: "💧 水汲み",
+  water: "🪣 水汲み",
   wood: "🪓 伐採",
 };
 
