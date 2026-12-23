@@ -51,6 +51,15 @@ describe("WebApiSlack", () => {
     expect(JSON.parse(call!.params.view!)).toEqual(view);
   });
 
+  it("publishHome: 指定した人のホームを置き換える", async () => {
+    api = stubSlackApi();
+    const view = { type: "home" as const, blocks };
+    await new WebApiSlack("xoxb-test").publishHome({ userId: "U1", view });
+    const [call] = api.of("views.publish");
+    expect(call?.params.user_id).toBe("U1");
+    expect(JSON.parse(call!.params.view!)).toEqual(view);
+  });
+
   it("getUserName: 表示名があれば表示名", async () => {
     api = stubSlackApi({ "users.info": { user: { real_name: "山田 太郎", profile: { display_name: "taro", real_name: "山田 太郎" } } } });
     expect(await new WebApiSlack("xoxb-test").getUserName("U1")).toBe("taro");

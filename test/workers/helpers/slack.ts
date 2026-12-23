@@ -3,7 +3,7 @@ import { Repository } from "@/db/repository";
 import { StatsRepository } from "@/db/stats";
 import type { Deps } from "@/deps";
 import type { Rng } from "@/game/random";
-import type { Message, ModalView, SlackPort } from "@/slack/port";
+import type { HomeView, Message, ModalView, SlackPort } from "@/slack/port";
 import { env } from "cloudflare:workers";
 
 export type Post = { ts: string; channel: string; threadTs?: string } & Message;
@@ -14,6 +14,7 @@ export class RecordingSlack implements SlackPort {
   updates: ({ channel: string; ts: string } & Message)[] = [];
   ephemerals: ({ channel: string; user: string } & Message)[] = [];
   modals: { triggerId: string; view: ModalView }[] = [];
+  homes: { userId: string; view: HomeView }[] = [];
   names = new Map<string, string>();
   fail: (message: Message & { threadTs?: string }) => boolean = () => false;
   /** 投稿した時刻。makeDeps が、その deps の時計に合わせる */
@@ -40,6 +41,11 @@ export class RecordingSlack implements SlackPort {
 
   openModal(args: { triggerId: string; view: ModalView }): Promise<void> {
     this.modals.push(args);
+    return Promise.resolve();
+  }
+
+  publishHome(args: { userId: string; view: HomeView }): Promise<void> {
+    this.homes.push(args);
     return Promise.resolve();
   }
 

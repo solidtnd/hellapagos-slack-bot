@@ -36,6 +36,8 @@ export interface SlackPort {
   postEphemeral(args: { channel: string; user: string } & Message): Promise<void>;
   /** モーダルを開く（views.open）。 */
   openModal(args: { triggerId: string; view: ModalView }): Promise<void>;
+  /** 指定した人の App Home を置き換える（views.publish）。 */
+  publishHome(args: { userId: string; view: HomeView }): Promise<void>;
   /** 表示名を取得する（users.info）。優先順は表示名 → 氏名。 */
   getUserName(userId: string): Promise<string>;
 }

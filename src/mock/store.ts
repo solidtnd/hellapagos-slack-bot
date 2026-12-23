@@ -21,6 +21,10 @@ const MOCK_TABLES = [
      user_id  TEXT PRIMARY KEY,
      view     TEXT NOT NULL
    )`,
+  `CREATE TABLE IF NOT EXISTS mock_homes (
+     user_id  TEXT PRIMARY KEY,
+     view     TEXT NOT NULL
+   )`,
   CLOCK_TABLE,
 ];
 
@@ -33,7 +37,7 @@ export const ensureMockTables = async (db: D1Database): Promise<void> => {
 
 /** ゲームのテーブルとモック用のテーブルの全行を消す。ゲームの番号も1から振り直す。 */
 export const resetAll = async (db: D1Database): Promise<void> => {
-  const tables = [...GAME_TABLES, "mock_posts", "mock_modals", "mock_clock"];
+  const tables = [...GAME_TABLES, "mock_posts", "mock_modals", "mock_homes", "mock_clock"];
   await db.batch([
     ...tables.map((t) => db.prepare(`DELETE FROM ${t}`)),
     db.prepare("DELETE FROM sqlite_sequence WHERE name IN ('games', 'mock_posts')"),

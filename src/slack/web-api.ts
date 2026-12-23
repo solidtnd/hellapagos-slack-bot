@@ -1,5 +1,5 @@
-import { SlackAPIClient } from "slack-edge";
-import type { Message, ModalView, SlackPort } from "./port";
+import { SlackAPIClient, type HomeTabView } from "slack-edge";
+import type { HomeView, Message, ModalView, SlackPort } from "./port";
 
 /** SlackPort を、本物の Slack Web API で実装する。Slack が ok: false を返すと、SlackAPIError が投げられる。 */
 export class WebApiSlack implements SlackPort {
@@ -30,6 +30,11 @@ export class WebApiSlack implements SlackPort {
 
   async openModal(args: { triggerId: string; view: ModalView }): Promise<void> {
     await this.client.views.open({ trigger_id: args.triggerId, view: args.view });
+  }
+
+  async publishHome(args: { userId: string; view: HomeView }): Promise<void> {
+    // slack-edge の型は App Home のグラフを認めていないので、送る直前のここだけで型を合わせる
+    await this.client.views.publish({ user_id: args.userId, view: args.view as HomeTabView });
   }
 
   /** 表示名、なければ氏名。 */

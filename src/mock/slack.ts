@@ -1,4 +1,4 @@
-import type { Message, ModalView, SlackPort } from "@/slack/port";
+import type { HomeView, Message, ModalView, SlackPort } from "@/slack/port";
 import { mockUserName } from "./users";
 
 /** モックの trigger_id。誰がモーダルを開いたかを中に持たせる。 */
@@ -56,6 +56,13 @@ export class MockSlack implements SlackPort {
     await this.db
       .prepare("INSERT INTO mock_modals (user_id, view) VALUES (?, ?) ON CONFLICT (user_id) DO UPDATE SET view = excluded.view")
       .bind(userOfTrigger(args.triggerId), JSON.stringify(args.view))
+      .run();
+  }
+
+  async publishHome(args: { userId: string; view: HomeView }): Promise<void> {
+    await this.db
+      .prepare("INSERT INTO mock_homes (user_id, view) VALUES (?, ?) ON CONFLICT (user_id) DO UPDATE SET view = excluded.view")
+      .bind(args.userId, JSON.stringify(args.view))
       .run();
   }
 

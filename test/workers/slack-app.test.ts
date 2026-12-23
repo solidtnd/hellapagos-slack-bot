@@ -1,12 +1,12 @@
 import { runEvening } from "@/jobs/evening";
 import { runMorning } from "@/jobs/morning";
-import { ACTION_IDS, encodeDayRef, INPUT_IDS, MODAL_IDS } from "@/slack/ids";
+import { ACTION_IDS, encodeDayRef, homeActionId, INPUT_IDS, MODAL_IDS } from "@/slack/ids";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { newRepo, resetDb, seedGame, weatherOf } from "./helpers/db";
 import { act, idle } from "./helpers/game";
 import { makeDeps, RecordingSlack } from "./helpers/slack";
 import { stubSlackApi } from "./helpers/slack-api";
-import { buttonPayload, send, slackRequest, submissionPayload } from "./helpers/slack-request";
+import { buttonPayload, eventRequest, homeOpenedPayload, send, slackRequest, submissionPayload } from "./helpers/slack-request";
 
 beforeEach(resetDb);
 
@@ -96,5 +96,71 @@ describe("/slack/events", () => {
   it("GET /slack/events は 404", async () => {
     api = stubSlackApi();
     expect((await send(new Request("http://localhost/slack/events"))).status).toBe(404);
+  });
+});
+
+describe("App Home", () => {
+  /** 表示中の画面（primary の切り替えボタン）の value。 */
+  const shownScreen = (viewJson: string): string | undefined => {
+    const view = JSON.parse(viewJson) as { type: string; blocks: { type: string; elements?: { style?: string; value: string }[] }[] };
+    expect(view.type).toBe("home");
+    return view.blocks.find((b) => b.type === "actions")?.elements?.find((e) => e.style === "primary")?.value;
+  };
+
+  const finishedGame = async () => {
+    const repo = newRepo();
+    const gameId = await seedGame(repo);
+    await act(repo, gameId, 1, "U1");
+    await repo.batch([repo.escapeAllAlive(gameId), repo.finishGame(gameId, "escaped", "2026-12-14")]);
+  };
+
+  it("ホームを開くと、開いた人のホームに「みんなの記録」を出す", async () => {
+    await finishedGame();
+    api = stubSlackApi();
+
+    const res = await send(await eventRequest(homeOpenedPayload("U1", "home")));
+
+    expect(res.status).toBe(200);
+    expect(api.calls.map((c) => c.method)).toEqual(["views.publish"]);
+    expect(api.calls[0]?.params.user_id).toBe("U1");
+    expect(shownScreen(api.calls[0]!.params.view!)).toBe("summary");
+  });
+
+  it("メッセージのタブを開いたときは、何もしない", async () => {
+    await finishedGame();
+    api = stubSlackApi();
+    expect((await send(await eventRequest(homeOpenedPayload("U1", "messages")))).status).toBe(200);
+    expect(api.calls).toEqual([]);
+  });
+
+  it("署名が合わないイベントは 401 で、Slack を呼ばない", async () => {
+    await finishedGame();
+    api = stubSlackApi();
+    expect((await send(await eventRequest(homeOpenedPayload("U1", "home"), "wrong-secret"))).status).toBe(401);
+    expect(api.calls).toEqual([]);
+  });
+
+  it("イベントの送り先を登録するときの確認（url_verification）に、challenge の値を返す", async () => {
+    api = stubSlackApi();
+    const res = await send(await eventRequest({ type: "url_verification", token: "t", challenge: "abc123" }));
+    expect(res.status).toBe(200);
+    expect(await res.text()).toContain("abc123");
+  });
+
+  it("切り替えボタンを押すと、押した人のホームをその画面にする", async () => {
+    await finishedGame();
+    api = stubSlackApi();
+    await send(await slackRequest(buttonPayload("U2", homeActionId("games"), "games")));
+    expect(api.calls.map((c) => c.method)).toEqual(["views.publish"]);
+    expect(api.calls[0]?.params.user_id).toBe("U2");
+    expect(shownScreen(api.calls[0]!.params.view!)).toBe("games");
+  });
+
+  it("「説明を見る」を押すと、押した人の trigger_id でモーダルを開き、ホームは変えない", async () => {
+    api = stubSlackApi();
+    await send(await slackRequest(buttonPayload("U1", ACTION_IDS.homeHelp, "help")));
+    expect(api.calls.map((c) => c.method)).toEqual(["views.open"]);
+    expect(api.calls[0]?.params.trigger_id).toBe("trig-U1");
+    expect(JSON.parse(api.calls[0]!.params.view!)).toMatchObject({ callback_id: MODAL_IDS.homeHelp });
   });
 });

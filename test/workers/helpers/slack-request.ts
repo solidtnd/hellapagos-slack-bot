@@ -9,19 +9,40 @@ const hmacHex = async (secret: string, data: string): Promise<string> => {
   return [...new Uint8Array(signature)].map((b) => b.toString(16).padStart(2, "0")).join("");
 };
 
-/** Slack が Interactivity で送るのと同じ形の、署名付きリクエスト。secret を変えると、署名が合わないリクエストになる。 */
-export const slackRequest = async (payload: unknown, secret = env.SLACK_SIGNING_SECRET): Promise<Request> => {
-  const body = `payload=${encodeURIComponent(JSON.stringify(payload))}`;
+const signedRequest = async (body: string, contentType: string, secret: string): Promise<Request> => {
   const timestamp = String(Math.floor(Date.now() / 1000));
   return new Request("http://localhost/slack/events", {
     method: "POST",
     headers: {
-      "content-type": "application/x-www-form-urlencoded",
+      "content-type": contentType,
       "x-slack-request-timestamp": timestamp,
       "x-slack-signature": `v0=${await hmacHex(secret, `v0:${timestamp}:${body}`)}`,
     },
     body,
   });
+};
+
+/** Slack が Interactivity で送るのと同じ形の、署名付きリクエスト。secret を変えると、署名が合わないリクエストになる。 */
+export const slackRequest = (payload: unknown, secret = env.SLACK_SIGNING_SECRET): Promise<Request> => {
+  return signedRequest(`payload=${encodeURIComponent(JSON.stringify(payload))}`, "application/x-www-form-urlencoded", secret);
+};
+
+/** Slack が Events API で送るのと同じ形の、署名付きリクエスト。ボタンと違い、JSON で届く。 */
+export const eventRequest = (payload: unknown, secret = env.SLACK_SIGNING_SECRET): Promise<Request> => {
+  return signedRequest(JSON.stringify(payload), "application/json", secret);
+};
+
+/** App Home を開いたイベント。 */
+export const homeOpenedPayload = (userId: string, tab: "home" | "messages") => {
+  return {
+    type: "event_callback",
+    token: "t",
+    team_id: "T1",
+    api_app_id: "A1",
+    event_id: "Ev1",
+    event_time: 1,
+    event: { type: "app_home_opened", user: userId, channel: "D1", tab, event_ts: "1" },
+  };
 };
 
 /** Worker の fetch に渡し、後から動く処理（waitUntil）が終わるまで待つ。 */
