@@ -1,5 +1,6 @@
 import { type Clock, jstDateTime } from "@/calendar";
 import { Repository } from "@/db/repository";
+import { StatsRepository } from "@/db/stats";
 import { advanceAndRun } from "@/jobs/advance";
 import { ensureClockTable, readMockNow, writeMockNow } from "@/mock/clock";
 import { resetDb } from "@test/workers/helpers/db";
@@ -15,7 +16,7 @@ const recorder = () => {
   const makeDeps = (clock: Clock): TestDeps => {
     const slack = new RecordingSlack();
     slack.now = clock.now();
-    const deps = { repo: new Repository(env.DB), slack, clock, rng: zeroRng, channelId: "C1" };
+    const deps = { repo: new Repository(env.DB), stats: new StatsRepository(env.DB), slack, clock, rng: zeroRng, channelId: "C1" };
     made.push(deps);
     return deps;
   };

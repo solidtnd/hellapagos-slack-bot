@@ -1,5 +1,6 @@
 import { fixedClock, jstDateTime } from "@/calendar";
 import { Repository } from "@/db/repository";
+import { StatsRepository } from "@/db/stats";
 import type { Deps } from "@/deps";
 import type { Rng } from "@/game/random";
 import type { Message, ModalView, SlackPort } from "@/slack/port";
@@ -67,5 +68,5 @@ export type TestDeps = Deps & { slack: RecordingSlack };
 export const makeDeps = (date: string, hour: number, rng: Rng = zeroRng, slack = new RecordingSlack()): TestDeps => {
   const clock = fixedClock(jstDateTime(date, hour));
   slack.now = clock.now();
-  return { repo: new Repository(env.DB), slack, clock, rng, channelId: "C1" };
+  return { repo: new Repository(env.DB), stats: new StatsRepository(env.DB), slack, clock, rng, channelId: "C1" };
 };
