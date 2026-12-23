@@ -2,10 +2,12 @@ import { Repository } from "@/db/repository";
 import type { AppEnv } from "@/env";
 import worker from "@/index";
 import { ensureClockTable, readMockNow, writeMockNow } from "@/mock/clock";
+import { homeActionId } from "@/slack/ids";
 import { createExecutionContext, createScheduledController } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { resetDb } from "./helpers/db";
+import { newRepo, resetDb, seedGame } from "./helpers/db";
+import { act } from "./helpers/game";
 import { stubSlackApi } from "./helpers/slack-api";
 
 beforeEach(resetDb);
@@ -85,5 +87,37 @@ describe("fetch()", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toContain("text/html");
     expect(await res.text()).toContain("ヘルパゴス モック");
+  });
+});
+
+describe("モックの App Home", () => {
+  const post = async (path: string, body: unknown) => {
+    const request = new Request(`http://localhost/mock/api/${path}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    expect((await worker.fetch(request, mockEnv, createExecutionContext())).status).toBe(200);
+  };
+  const homeOf = async (userId: string): Promise<string> => {
+    const res = await worker.fetch(new Request(`http://localhost/mock/api/state?user=${userId}`), mockEnv, createExecutionContext());
+    return JSON.stringify((await res.json<{ home: unknown }>()).home);
+  };
+
+  it("開いた人のホームだけができ、切り替えボタンで画面が変わり、初期化で消える", async () => {
+    const repo = newRepo();
+    const gameId = await seedGame(repo);
+    await act(repo, gameId, 1, "U_AOI");
+    await repo.batch([repo.escapeAllAlive(gameId), repo.finishGame(gameId, "escaped", "2026-12-14")]);
+
+    await post("home", { userId: "U_AOI" });
+    expect(await homeOf("U_AOI")).toContain("🏝 みんなの記録");
+    expect(await homeOf("U_HARU")).toBe("null");
+
+    await post("action", { userId: "U_AOI", actionId: homeActionId("games"), value: "games" });
+    expect(await homeOf("U_AOI")).toContain("📜 過去のゲーム");
+
+    await post("reset", {});
+    expect(await homeOf("U_AOI")).toBe("null");
   });
 });

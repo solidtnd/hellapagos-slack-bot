@@ -376,6 +376,13 @@ main {
   overflow-y: auto;
   padding: var(--sp-2) 0 var(--sp-6);
 }
+.home {
+  overflow-y: auto;
+  padding: var(--sp-4) var(--sp-5) var(--sp-6);
+}
+.slack a {
+  color: var(--accent);
+}
 .empty {
   max-width: 32em;
   margin: var(--sp-6) auto;
@@ -458,6 +465,44 @@ main {
   flex-wrap: wrap;
   gap: var(--sp-2);
   margin: var(--sp-2) 0 var(--sp-1);
+}
+.blk-table {
+  overflow-x: auto;
+  margin: var(--sp-2) 0;
+}
+.blk-table caption {
+  text-align: left;
+  color: var(--muted);
+}
+.blk-table th,
+.blk-table td {
+  white-space: nowrap;
+}
+.blk-chart {
+  margin: var(--sp-3) 0;
+}
+.blk-chart dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--sp-1) var(--sp-3);
+  margin-top: var(--sp-1);
+  font-size: var(--fs-sm);
+}
+.blk-chart dd {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 4em;
+  align-items: center;
+  gap: var(--sp-2);
+  font-variant-numeric: tabular-nums;
+}
+.blk-chart .track {
+  height: 10px;
+}
+.blk-chart .track i {
+  display: block;
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: var(--accent);
 }
 .blk-unknown {
   color: var(--danger);
@@ -684,6 +729,7 @@ table.mini td {
     border-bottom: 1px solid var(--line);
   }
   .channel-head,
+  .home,
   .post {
     padding-left: var(--sp-4);
     padding-right: var(--sp-4);

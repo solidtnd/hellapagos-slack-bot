@@ -2,7 +2,7 @@
 
 無人島サバイバルゲーム「ヘルパゴス」を、Slack のチャンネルで毎営業日1日ずつ遊ぶための bot です。Cloudflare Workers と D1 で動かします。
 
-Slack のボタンとモーダルは `/slack/events` で受け取り（Interactivity）、定時処理は Cron Triggers で動かします。ローカルでは、Slack につながずにモック画面でゲームを通しで遊べます。
+Slack のボタンとモーダル、App Home（終わったゲームの記録ページ）を開いたイベントは `/slack/events` で受け取り、定時処理は Cron Triggers で動かします。ローカルでは、Slack につながずにモック画面でゲームを通しで遊べます。
 
 ## 準備
 
@@ -26,6 +26,7 @@ npm run dev
 | 操作                     | 内容                                                                                                       |
 | ------------------------ | ---------------------------------------------------------------------------------------------------------- |
 | 操作するユーザー（上部） | ボタンを押す人を切り替える。固定のユーザーは5人                                                            |
+| App Home を開く          | 選んだユーザーの App Home（終わったゲームの記録ページ）を、チャンネルの場所に出す。もう一度押すと戻る      |
 | 時刻 → 次の定時へ進む    | 次の営業日の 9:00 か 17:00 まで時刻を進め、その時刻の定時処理（朝の処理か夕方の処理）を実行する            |
 | 時刻 → この日時へ進む    | 指定した日付の 9:00 か 17:00 へ進む（先へだけ進める）。休業日を指定すると、定時処理は何もしない            |
 | 時刻 → 同じ時刻で再実行  | 今の時刻の定時処理をもう一度実行する。二重実行で状態が壊れないことを確かめる                               |
@@ -59,6 +60,8 @@ npx cf workers secrets update SLACK_BOT_TOKEN --worker hellapagos-dev --type sec
 npx cf workers secrets update SLACK_SIGNING_SECRET --worker hellapagos-dev --type secret_text
 # 本番は --worker hellapagos で、本番用のアプリの値を登録する
 ```
+
+記録ページを表示するには、アプリの設定で App Home のホームタブを有効にし、Event Subscriptions の Request URL（Worker の URL + `/slack/events`）と、bot のイベント `app_home_opened` を登録します。
 
 bot はチャンネルに招待しないと投稿できません（`/invite @hellapagos-dev`、`/invite @hellapagos`）。
 

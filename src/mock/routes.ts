@@ -11,8 +11,9 @@ import { ACTION_KINDS, MAX_WOOD_EXTRA, type ActionKind, type WoodExtra } from "@
 import { currentStock } from "@/game/records";
 import { runJobAt } from "@/jobs/advance";
 import { handleActionButton, handleWoodSubmit } from "@/slack/handlers/action";
+import { handleHome, handleHomeHelp } from "@/slack/handlers/home";
 import { handleVoteButton, handleVoteSubmit } from "@/slack/handlers/vote";
-import { ACTION_IDS, MODAL_IDS } from "@/slack/ids";
+import { ACTION_IDS, HOME_SCREENS, homeActionId, MODAL_IDS } from "@/slack/ids";
 import { readMockNow, writeMockNow } from "./clock";
 import { actDummies, addDummies, voteDummies, type DummyChoice } from "./dummies";
 import PAGE_JS from "./page.client.js" with { type: "text" };
@@ -52,12 +53,13 @@ const JST_LABEL = new Intl.DateTimeFormat("ja-JP", {
 const state = async (env: AppEnv, now: Date, userId: string): Promise<Json> => {
   const db = env.DB;
   const repo = new Repository(db);
-  const [posts, modal] = await Promise.all([
+  const [posts, modal, home] = await Promise.all([
     db
       .prepare("SELECT ts, thread_ts, user_id, text, blocks, edited, at FROM mock_posts WHERE user_id IS NULL OR user_id = ? ORDER BY id")
       .bind(userId)
       .all<Json>(),
     db.prepare("SELECT view FROM mock_modals WHERE user_id = ?").bind(userId).first<{ view: string }>(),
+    db.prepare("SELECT view FROM mock_homes WHERE user_id = ?").bind(userId).first<{ view: string }>(),
   ]);
 
   const parse = (p: Json) => ({
@@ -118,6 +120,7 @@ const state = async (env: AppEnv, now: Date, userId: string): Promise<Json> => {
     users: [...FIXED_USERS, ...dummies.map((id) => ({ id, name: mockUserName(id), dummy: true }))],
     posts: top,
     modal: modal ? JSON.parse(modal.view) : null,
+    home: home ? JSON.parse(home.view) : null,
     debug,
   };
 };
@@ -166,9 +169,15 @@ export const handleMock = async (request: Request, env: AppEnv): Promise<Respons
         const userId = str(body, "userId");
         const input = { userId, actionId: str(body, "actionId"), value: str(body, "value"), triggerId: mockTriggerId(userId) };
         if (input.actionId === ACTION_IDS.vote) await handleVoteButton(deps, input);
+        else if (input.actionId === ACTION_IDS.homeHelp) await handleHomeHelp(deps, input);
+        else if (HOME_SCREENS.some((s) => homeActionId(s) === input.actionId)) await handleHome(deps, { userId, screen: input.value });
         else await handleActionButton(deps, input);
         return json({ ok: true });
       }
+      case "/mock/api/home":
+        // Slack が app_home_opened を送るのと同じく、開くたびに最初の画面に戻る
+        await handleHome(deps, { userId: str(body, "userId"), screen: HOME_SCREENS[0] });
+        return json({ ok: true });
       case "/mock/api/submit": {
         const userId = str(body, "userId");
         const callbackId = str(body, "callbackId");

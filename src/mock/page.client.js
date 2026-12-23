@@ -3,6 +3,10 @@
   "use strict";
   var userSel = document.getElementById("user");
   var feed = document.getElementById("feed");
+  var home = document.getElementById("home");
+  var homeToggle = document.getElementById("homeToggle");
+  var homeOpen = false;
+  var homeKey = "";
   var busy = false;
   var postCount = 0;
   var modalKey = "";
@@ -24,11 +28,22 @@
     return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
   // mrkdwn の本文は & < > が実体参照になっている（名前など）。Slack と同じく戻してから HTML 用にエスケープする
-  function mrkdwn(s) {
-    var text = String(s).replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+  function mrkdwnText(s) {
+    var text = s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
     return esc(text)
       .replace(/\*([^*\n]+)\*/g, "<strong>$1</strong>")
       .replace(/\n/g, "<br>");
+  }
+  // 実体参照でない < > はリンク。チャンネル（<#ID>）と App Home（<slack://…|文字>）だけを使っている
+  function mrkdwn(s) {
+    return String(s)
+      .split(/(<[^>]+>)/)
+      .map(function (part) {
+        if (/^<#/.test(part)) return '<a href="#channel" data-open="channel">#hellapagos</a>';
+        var link = /^<slack:[^|]+\|(.+)>$/.exec(part);
+        return link ? '<a href="#home" data-open="home">' + mrkdwnText(link[1]) + "</a>" : mrkdwnText(part);
+      })
+      .join("");
   }
   function el(tag, cls, html) {
     var e = document.createElement(tag);
@@ -151,10 +166,77 @@
           row.appendChild(x);
         });
         container.appendChild(row);
-      } else if (b.type === "input" && ctx && ctx.form) {
+      } else if (b.type === "data_table") container.appendChild(renderTable(b));
+      else if (b.type === "data_visualization") container.appendChild(renderBars(b));
+      else if (b.type === "input" && ctx && ctx.form) {
         renderInput(b, container, ctx.form);
       } else container.appendChild(el("div", "blk-unknown", "未対応のブロック: " + esc(b.type)));
     });
+  }
+
+  // 本物の並べ替えとページ送りは再現せず、全部の行を出す
+  function renderTable(b) {
+    function row(cells, tag) {
+      return (
+        "<tr>" +
+        cells
+          .map(function (c) {
+            return "<" + tag + ">" + esc(c.text) + "</" + tag + ">";
+          })
+          .join("") +
+        "</tr>"
+      );
+    }
+    return el(
+      "div",
+      "blk-table",
+      '<table class="mini"><caption>' +
+        esc(b.caption) +
+        "</caption><thead>" +
+        row(b.rows[0], "th") +
+        "</thead><tbody>" +
+        b.rows
+          .slice(1)
+          .map(function (r) {
+            return row(r, "td");
+          })
+          .join("") +
+        "</tbody></table>",
+    );
+  }
+
+  // 本物は縦の棒グラフ。ここでは値を確かめやすいように、数値付きの横棒で出す
+  function renderBars(b) {
+    var series = b.chart.series[0];
+    var max = Math.max.apply(
+      null,
+      series.data.map(function (d) {
+        return d.value;
+      }),
+    );
+    return el(
+      "div",
+      "blk-chart",
+      "<strong>" +
+        esc(b.title) +
+        "</strong><dl>" +
+        series.data
+          .map(function (d) {
+            var width = max ? (d.value / max) * 100 : 0;
+            return (
+              "<dt>" +
+              esc(d.label) +
+              '</dt><dd><span class="track"><i style="width:' +
+              width +
+              '%"></i></span>' +
+              d.value +
+              esc(series.name) +
+              "</dd>"
+            );
+          })
+          .join("") +
+        "</dl>",
+    );
   }
 
   function renderInput(b, container, form) {
@@ -248,6 +330,27 @@
     if (atBottom || grew) feed.scrollTop = feed.scrollHeight;
   }
 
+  function showHome(open) {
+    homeOpen = open;
+    feed.hidden = open;
+    home.hidden = !open;
+    document.getElementById("channelName").textContent = open ? "App Home" : "# hellapagos";
+    homeToggle.textContent = open ? "チャンネルに戻る" : "App Home を開く";
+  }
+  function openHome() {
+    showHome(true);
+    return run(userName() + "として App Home を開く", "home", { userId: userSel.value });
+  }
+  function renderHome(view) {
+    // 中身が変わらない限り作り直さない（スクロールの位置とフォーカスを保つため）
+    var key = view ? userSel.value + JSON.stringify(view) : "";
+    if (key === homeKey) return;
+    homeKey = key;
+    home.innerHTML = "";
+    home.scrollTop = 0;
+    if (view) renderBlocks(view.blocks, home);
+  }
+
   function closeModal() {
     run("モーダルを閉じる", "close-modal", { userId: userSel.value });
   }
@@ -275,7 +378,8 @@
     var foot = el("footer");
     var close = el("button", "", esc(view.close ? view.close.text : "閉じる"));
     close.onclick = closeModal;
-    var submit = el("button", "primary", esc(view.submit ? view.submit.text : "送信"));
+    foot.appendChild(close);
+    var submit = el("button", "primary", view.submit ? esc(view.submit.text) : "");
     submit.onclick = function () {
       var payload = { userId: userSel.value, callbackId: view.callback_id, privateMetadata: view.private_metadata };
       if (form.wood_extra) payload.extra = Number(form.wood_extra());
@@ -288,8 +392,8 @@
       }
       run(userName() + "として「" + view.title.text + "」を送信", "submit", payload);
     };
-    foot.appendChild(close);
-    foot.appendChild(submit);
+    // 読むだけのモーダルには、送信ボタンがない
+    if (view.submit) foot.appendChild(submit);
     modal.appendChild(foot);
     // Esc で閉じ、Tab でモーダルの外に出ないようにする
     modal.addEventListener("keydown", function (e) {
@@ -312,7 +416,7 @@
     });
     overlay.appendChild(modal);
     root.appendChild(overlay);
-    (body.querySelector("input, select") || submit).focus();
+    (body.querySelector("input, select") || (view.submit ? submit : close)).focus();
   }
 
   function renderDebug(d) {
@@ -414,6 +518,7 @@
         document.getElementById("nextLabel").textContent = s.nextJobLabel;
         renderUsers(s.users);
         renderFeed(s.posts);
+        renderHome(s.home);
         renderModal(s.modal);
         renderDebug(s.debug);
       })
@@ -432,8 +537,20 @@
   userSel.onchange = function () {
     closedThreads = {};
     postCount = 0;
-    refresh();
+    if (homeOpen) openHome();
+    else refresh();
   };
+  homeToggle.onclick = function () {
+    if (homeOpen) showHome(false);
+    else openHome();
+  };
+  document.addEventListener("click", function (e) {
+    var link = e.target.closest("[data-open]");
+    if (!link) return;
+    e.preventDefault();
+    if (link.getAttribute("data-open") === "home") openHome();
+    else showHome(false);
+  });
   document.getElementById("dKind").onchange = syncExtra;
   document.getElementById("next").onclick = function () {
     run("次の定時へ進む", "advance", { mode: "next" });
