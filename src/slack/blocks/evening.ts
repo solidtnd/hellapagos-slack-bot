@@ -71,7 +71,7 @@ const resultBlocks = (view: EveningView): Block[] => {
     case "vote": {
       const reason =
         r.kind === "hurricane"
-          ? `⛈ 嵐が来た！ いかだに乗れるのは ${r.survivors - r.eliminate}人だけ。*${r.eliminate}人が犠牲になる。*`
+          ? `⛈ 嵐が来た！ いかだに乗れるのは ${r.survivors - r.eliminate}人だけ。 *${r.eliminate}人が犠牲になる。*`
           : `⚠️ ${shortageOf(r.stock, r.survivors)}が足りない！ *${r.eliminate}人が犠牲になる。*`;
       const blocks: Block[] = [section(`*夕方の在庫:* ${stockLine(r.stock)}\n${ICON.people} 生存者 ${r.survivors}`), section(reason)];
       if (r.open) {

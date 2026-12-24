@@ -196,6 +196,7 @@ describe("夕方の投稿", () => {
   it("嵐の投票", () => {
     const message = eveningMessage(eveningView(base(), dayRow(2, { phase: "vote", voteKind: "hurricane", eliminateCount: 2 }), []));
     expect(textOf(message)).toMatchSnapshot();
+    expect(textOf(message)).toContain("1人だけ。 *2人が犠牲になる。*");
   });
 
   it("投票を締め切った後には、投票ボタンがない", () => {
