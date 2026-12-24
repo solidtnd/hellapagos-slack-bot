@@ -30,9 +30,12 @@
   // mrkdwn の本文は & < > が実体参照になっている（名前など）。Slack と同じく戻してから HTML 用にエスケープする
   function mrkdwnText(s) {
     var text = s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
-    return esc(text)
-      .replace(/\*([^*\n]+)\*/g, "<strong>$1</strong>")
-      .replace(/\n/g, "<br>");
+    return (
+      esc(text)
+        // Slack と同じく、* の外側が行の端、空白、半角の記号のときだけ太字にする（全角の文字や記号の隣では * のまま）
+        .replace(/(?<![^\s!-/:-@[-`{-~])\*([^*\n]+)\*(?![^\s!-/:-@[-`{-~])/g, "<strong>$1</strong>")
+        .replace(/\n/g, "<br>")
+    );
   }
   // 実体参照でない < > はリンク。チャンネル（<#ID>）と App Home（<slack://…|文字>）だけを使っている
   function mrkdwn(s) {
