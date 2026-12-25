@@ -6,6 +6,9 @@ import { homeActionId } from "@/slack/ids";
 import { createExecutionContext, createScheduledController } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+// 設定ファイルはリポジトリの直下にあり、@/ と @test/ では書けない
+// eslint-disable-next-line no-restricted-imports
+import config from "../../cloudflare.config";
 import { newRepo, resetDb, seedGame } from "./helpers/db";
 import { act } from "./helpers/game";
 import { stubSlackApi } from "./helpers/slack-api";
@@ -21,20 +24,30 @@ const scheduled = async (cron: string, iso: string, e: AppEnv) => {
 };
 
 describe("scheduled()", () => {
-  it("0 0 * * 1-5 で朝の処理、0 8 * * 1-5 で夕方の処理が動く（時刻は scheduledTime から作る）", async () => {
+  it("開発用の設定の cron は月〜金の指定で、scheduled() が処理できる", async () => {
+    const { worker: settings } = config({ mode: "development", isPreview: false });
+    const schedules = settings.triggers.map((t) => t.schedule);
+    expect(schedules).toHaveLength(1);
+    // Cloudflare の曜日の番号は 1 が日曜なので、1-5 と書くと日〜木になる
+    expect(schedules[0]).toMatch(/ MON-FRI$/);
+    await scheduled(schedules[0]!, "2026-12-14T00:00:00Z", mockEnv);
+    expect(await new Repository(env.DB).getActiveGame()).not.toBeNull();
+  });
+
+  it("0 0 * * MON-FRI で朝の処理、0 8 * * MON-FRI で夕方の処理が動く（時刻は scheduledTime から作る）", async () => {
     const repo = new Repository(env.DB);
     // 2026-12-14（月）の 9:00 と 17:00（日本時間）。テストを実行する日に左右されない
-    await scheduled("0 0 * * 1-5", "2026-12-14T00:00:00Z", mockEnv);
+    await scheduled("0 0 * * MON-FRI", "2026-12-14T00:00:00Z", mockEnv);
     const game = await repo.getActiveGame();
     expect(game?.startedOn).toBe("2026-12-14");
     expect((await repo.getDay(game!.id, 1))?.morningTs).not.toBeNull();
 
-    await scheduled("0 8 * * 1-5", "2026-12-14T08:00:00Z", mockEnv);
+    await scheduled("0 8 * * MON-FRI", "2026-12-14T08:00:00Z", mockEnv);
     expect((await repo.getDay(game!.id, 1))?.phase).toBe("closed");
   });
 
   it("休業日の scheduledTime なら何もしない", async () => {
-    await scheduled("0 0 * * 1-5", "2026-12-29T00:00:00Z", mockEnv);
+    await scheduled("0 0 * * MON-FRI", "2026-12-29T00:00:00Z", mockEnv);
     expect(await new Repository(env.DB).getActiveGame()).toBeNull();
   });
 
@@ -44,21 +57,21 @@ describe("scheduled()", () => {
 
     it("朝の投稿を、Slack API でボットトークンを使ってチャンネルに出す", async () => {
       api = stubSlackApi();
-      await scheduled("0 0 * * 1-5", "2026-12-14T00:00:00Z", prodEnv);
+      await scheduled("0 0 * * MON-FRI", "2026-12-14T00:00:00Z", prodEnv);
       const [post] = api.of("chat.postMessage");
       expect(post?.authorization).toBe(`Bearer ${env.SLACK_BOT_TOKEN}`);
       expect(post?.params.channel).toBe(env.CHANNEL_ID);
       expect(post?.params.text).toContain("1日目");
     });
 
-    it("dev の cron（0 0-9 * * 1-5）は、仮の時刻を次の定時へ進めて、その定時の処理を Slack API で出す", async () => {
+    it("dev の cron（0 0-9 * * MON-FRI）は、仮の時刻を次の定時へ進めて、その定時の処理を Slack API で出す", async () => {
       api = stubSlackApi();
-      await scheduled("0 0-9 * * 1-5", "2026-12-14T00:00:00Z", prodEnv);
+      await scheduled("0 0-9 * * MON-FRI", "2026-12-14T00:00:00Z", prodEnv);
       expect(await readMockNow(env.DB, new Date())).toEqual(new Date("2026-12-14T00:00:00Z"));
       expect(api.of("chat.postMessage")[0]?.params.text).toContain("1日目");
 
       // 1時間後の起動では、同じ日の 17:00 の夕方の処理になる
-      await scheduled("0 0-9 * * 1-5", "2026-12-14T01:00:00Z", prodEnv);
+      await scheduled("0 0-9 * * MON-FRI", "2026-12-14T01:00:00Z", prodEnv);
       expect(await readMockNow(env.DB, new Date())).toEqual(new Date("2026-12-14T08:00:00Z"));
     });
   });
@@ -66,7 +79,7 @@ describe("scheduled()", () => {
   it("本番の cron は、仮の時刻を使わず予定時刻で動く", async () => {
     await ensureClockTable(env.DB);
     await writeMockNow(env.DB, new Date("2027-01-12T00:00:00Z"));
-    await scheduled("0 0 * * 1-5", "2026-12-14T00:00:00Z", mockEnv);
+    await scheduled("0 0 * * MON-FRI", "2026-12-14T00:00:00Z", mockEnv);
     expect((await new Repository(env.DB).getActiveGame())?.startedOn).toBe("2026-12-14");
     expect(await readMockNow(env.DB, new Date())).toEqual(new Date("2027-01-12T00:00:00Z"));
   });

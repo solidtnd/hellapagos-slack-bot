@@ -14,12 +14,12 @@ import { WebApiSlack } from "./slack/web-api";
 
 /** cron の文字列で、朝の処理か夕方の処理かを選ぶ（cloudflare.config.ts の triggers と合わせる）。 */
 const JOBS: Record<string, (deps: Deps) => Promise<JobReport>> = {
-  "0 0 * * 1-5": runMorning, // 日本時間 9:00
-  "0 8 * * 1-5": runEvening, // 日本時間 17:00
+  "0 0 * * MON-FRI": runMorning, // 日本時間 9:00
+  "0 8 * * MON-FRI": runEvening, // 日本時間 17:00
 };
 
 /** dev の Worker だけに付ける cron。日本時間の平日 9:00〜18:00 に毎時起動し、仮の時刻を次の定時へ進める。 */
-const DEV_CRON = "0 0-9 * * 1-5";
+const DEV_CRON = "0 0-9 * * MON-FRI";
 
 const isMockEnabled = (env: AppEnv): boolean => {
   return env.MOCK === "1";
