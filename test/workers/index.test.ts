@@ -132,5 +132,7 @@ describe("モックの App Home", () => {
 
     await post("reset", {});
     expect(await homeOf("U_AOI")).toBe("null");
+    // ゲームの番号は1から振り直されるので、保存した集計が残ると、次のゲームの記録として使われてしまう
+    expect(await env.DB.prepare("SELECT id FROM saved_stats").first()).toBeNull();
   });
 });

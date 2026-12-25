@@ -29,7 +29,7 @@ const MOCK_TABLES = [
 ];
 
 /** ゲームのテーブル（初期化で全行を消す）。 */
-const GAME_TABLES = ["votes", "consumptions", "actions", "players", "days", "job_runs", "games"];
+const GAME_TABLES = ["votes", "consumptions", "actions", "players", "days", "job_runs", "games", "saved_stats"];
 
 export const ensureMockTables = async (db: D1Database): Promise<void> => {
   await db.batch(MOCK_TABLES.map((sql) => db.prepare(sql)));

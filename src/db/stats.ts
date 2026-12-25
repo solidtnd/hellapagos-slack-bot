@@ -6,9 +6,18 @@ import type { GameBest, GameStats, MyStats, PersonStats, Trends } from "@/game/s
 type Row = Record<string, unknown>;
 
 /**
- * 終わったゲームの記録の集計（読み取りだけ）。進行中のゲームの情報が漏れないよう、どの SQL も status = 'finished' に限る。
- * 開くたびに集計するので、D1 の1日の読み取り上限に響く。終わったゲームから主キーで引き、結合の順が変わって
- * 表の全体を読まないように CROSS JOIN（SQLite では、書いた順に結合する指定になる）で書く。
+ * 保存する集計のバージョン番号。games()、people()、trends() の返り値の形か、値の求め方（いかだの席数の式など、
+ * ほかのファイルにあるものも含む）を変えたら1つ上げる。
+ * 上げないと、次のゲームが終わるまで、前のコードで保存した集計が使われる。
+ */
+const STATS_VERSION = 1;
+
+/**
+ * 終わったゲームの記録の集計。進行中のゲームの情報が漏れないよう、どの SQL も status = 'finished' に限る。
+ * 全ゲームの集計は読む行が多く、開くたびにすると D1 の1日の読み取り上限に響くので、保存して次のゲームが終わるまで使い回す。
+ * 1人の記録は読む行が少ないので、毎回集計する。
+ * 集計の SQL は、終わったゲームから主キーで引き、結合の順が変わって表の全体を読まないように
+ * CROSS JOIN（SQLite では、書いた順に結合する指定になる）で書く。
  */
 export class StatsRepository {
   constructor(private readonly db: D1Database) {}
@@ -18,7 +27,48 @@ export class StatsRepository {
   }
 
   /** 終わったゲームの全件。新しい順。 */
-  async games(): Promise<GameStats[]> {
+  games(): Promise<GameStats[]> {
+    return this.savedOr("games", () => this.collectGames());
+  }
+
+  /** 終わったゲームに参加したことのある全員。 */
+  people(): Promise<PersonStats[]> {
+    return this.savedOr("people", () => this.collectPeople());
+  }
+
+  trends(): Promise<Trends> {
+    return this.savedOr("trends", () => this.collectTrends());
+  }
+
+  /** 1人の記録。終わったゲームに参加したことがなければ null。 */
+  async person(userId: string): Promise<MyStats | null> {
+    const [games, actions] = await this.db.batch<Row>([this.db.prepare(MY_GAMES).bind(userId), this.db.prepare(MY_ACTIONS).bind(userId)]);
+    const g = games!.results[0]!;
+    const a = actions!.results[0]!;
+    if (g.joined === 0) return null;
+    return {
+      joined: g.joined as number,
+      escaped: g.escaped as number,
+      votedOut: g.voted_out as number,
+      food: a.food as number,
+      water: a.water as number,
+      wood: a.wood as number,
+      bitten: a.bitten as number,
+    };
+  }
+
+  /** 最後に終わったゲームまでの集計が保存されていればそれを返し、なければ集計して保存する。 */
+  private async savedOr<T>(id: string, collect: () => Promise<T>): Promise<T> {
+    // ゲームの番号は集計の前に読む。後に読むと、集計の途中で終わったゲームを含まない結果が、含むものとして残る
+    const saved = await this.db.prepare(SAVED).bind(id, STATS_VERSION).first<{ last_game_id: number; content: string | null }>();
+    const { last_game_id: lastGameId, content } = saved!;
+    if (content !== null) return JSON.parse(content) as T;
+    const result = await collect();
+    await this.db.prepare(SAVE).bind(id, JSON.stringify(result), lastGameId, STATS_VERSION).run();
+    return result;
+  }
+
+  private async collectGames(): Promise<GameStats[]> {
     const { results } = await this.db.prepare(GAMES).all<Row>();
     return results.map((r) => ({
       id: r.id as number,
@@ -35,8 +85,7 @@ export class StatsRepository {
     }));
   }
 
-  /** 終わったゲームに参加したことのある全員。 */
-  async people(): Promise<PersonStats[]> {
+  private async collectPeople(): Promise<PersonStats[]> {
     const [people, actions, firsts, calls] = await this.db.batch<Row>([
       this.db.prepare(PEOPLE),
       this.db.prepare(PEOPLE_ACTIONS),
@@ -67,24 +116,7 @@ export class StatsRepository {
     });
   }
 
-  /** 1人の記録。終わったゲームに参加したことがなければ null。 */
-  async person(userId: string): Promise<MyStats | null> {
-    const [games, actions] = await this.db.batch<Row>([this.db.prepare(MY_GAMES).bind(userId), this.db.prepare(MY_ACTIONS).bind(userId)]);
-    const g = games!.results[0]!;
-    const a = actions!.results[0]!;
-    if (g.joined === 0) return null;
-    return {
-      joined: g.joined as number,
-      escaped: g.escaped as number,
-      votedOut: g.voted_out as number,
-      food: a.food as number,
-      water: a.water as number,
-      wood: a.wood as number,
-      bitten: a.bitten as number,
-    };
-  }
-
-  async trends(): Promise<Trends> {
+  private async collectTrends(): Promise<Trends> {
     const [actions, hurricanes, votedOut] = await this.db.batch<Row>([
       this.db.prepare(TREND_ACTIONS),
       this.db.prepare(TREND_HURRICANES),
@@ -106,6 +138,14 @@ export class StatsRepository {
     };
   }
 }
+
+/** 終わったゲームがなければ、番号は 0 にする。番号の新しい順に探すので、読むのは進行中のゲームを含めて2行まで。 */
+const SAVED = `
+  SELECT l.last_game_id, s.content
+  FROM (SELECT COALESCE((SELECT id FROM games WHERE status = 'finished' ORDER BY id DESC LIMIT 1), 0) AS last_game_id) l
+    LEFT JOIN saved_stats s ON s.id = ? AND s.last_game_id = l.last_game_id AND s.version = ?`;
+
+const SAVE = "INSERT OR REPLACE INTO saved_stats (id, content, last_game_id, version) VALUES (?, ?, ?, ?)";
 
 const GAMES = `
   WITH p AS (

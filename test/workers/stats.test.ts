@@ -94,6 +94,8 @@ describe("対象のゲーム", () => {
       hurricaneDay: 1,
       outcome: null,
     });
+    // 保存した集計が使われると、漏れていても気づけない
+    await env.DB.prepare("DELETE FROM saved_stats").run();
     expect(await read()).toEqual(before);
     expect(await stats().person("U3")).toBeNull();
   });
@@ -338,5 +340,100 @@ describe("傾向", () => {
       { day: 1, count: 2 },
       { day: 3, count: 1 },
     ]);
+  });
+});
+
+describe("集計の保存", () => {
+  const readSaved = async () => {
+    const s = stats();
+    return { games: await s.games(), people: await s.people(), trends: await s.trends() };
+  };
+  /** 投票、嵐、咬まれた伐採があり、記録のない項目が null になる人もいるゲーム。 */
+  const setup: GameSetup = {
+    players: { U1: "A", U2: "B", U3: "C" },
+    actions: [
+      [1, fish("U1", 2)],
+      [1, wood("U2", 3, true)],
+    ],
+    votes: [
+      {
+        day: 1,
+        ballots: [
+          ["U1", "U2"],
+          ["U3", "U2"],
+          ["U2", "U1"],
+        ],
+        eliminated: ["U2"],
+      },
+    ],
+    days: 2,
+    hurricaneDay: 2,
+  };
+  /** どの集計も、し直せば値が変わるように、記録を直接書き換える。 */
+  const rewriteActions = () => env.DB.prepare("UPDATE actions SET kind = 'water', food_delta = 9 WHERE user_id = 'U1'").run();
+
+  it("2回目は保存した集計を返し、本人の記録だけは毎回集計する", async () => {
+    await playGame(newRepo(), setup);
+    const first = await readSaved();
+    expect(first.people.find((p) => p.name === "C")).toMatchObject({ bestFood: null, closestCall: null });
+    expect(first.trends).toMatchObject({ hurricaneDays: [{ day: 2, count: 1 }], votedOutDays: [{ day: 1, count: 1 }] });
+
+    await rewriteActions();
+    expect(await readSaved()).toEqual(first);
+    expect(await stats().person("U1")).toMatchObject({ food: 9 });
+  });
+
+  it("別のゲームが終わると、そのゲームを含めて集計し直す", async () => {
+    const repo = newRepo();
+    const first = await playGame(repo, setup);
+    await readSaved();
+    const second = await playGame(repo, setup);
+
+    const { games, people, trends } = await readSaved();
+    expect(games.map((g) => g.id)).toEqual([second, first]);
+    expect(people.map((p) => p.joined)).toEqual([2, 2, 2]);
+    expect(trends.hurricaneDays).toEqual([{ day: 2, count: 2 }]);
+  });
+
+  it("集計の途中で別のゲームが終わっても、次に読むときに集計し直す", async () => {
+    const repo = newRepo();
+    const first = await playGame(repo, setup);
+    /** 集計の行を読んだ直後に、別のゲームを終わらせる D1。 */
+    const db = {
+      prepare: (sql: string) => {
+        const statement = env.DB.prepare(sql);
+        if (!sql.includes("FROM games g")) return statement;
+        return {
+          all: async () => {
+            const result = await statement.all();
+            await playGame(repo, setup);
+            return result;
+          },
+        };
+      },
+    } as unknown as D1Database;
+    expect((await new StatsRepository(db).games()).map((g) => g.id)).toEqual([first]);
+    expect(await stats().games()).toHaveLength(2);
+  });
+
+  it("次のゲームが始まって行動があっただけでは、集計し直さない", async () => {
+    const repo = newRepo();
+    await playGame(repo, setup);
+    const first = await readSaved();
+    await rewriteActions();
+    await playGame(repo, { ...setup, votes: [], outcome: null });
+    expect(await readSaved()).toEqual(first);
+  });
+
+  it("保存した集計のバージョンが違えば、集計し直して上書きする", async () => {
+    await playGame(newRepo(), setup);
+    const first = await readSaved();
+    const rows = async () => (await env.DB.prepare("SELECT * FROM saved_stats ORDER BY id").all()).results;
+    const saved = await rows();
+    expect(saved.map((r) => r.id)).toEqual(["games", "people", "trends"]);
+
+    await env.DB.prepare("UPDATE saved_stats SET version = version - 1, content = '[]'").run();
+    expect(await readSaved()).toEqual(first);
+    expect(await rows()).toEqual(saved);
   });
 });

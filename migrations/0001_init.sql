@@ -85,3 +85,12 @@ CREATE TABLE job_runs (
   ran_at   TEXT    NOT NULL,
   PRIMARY KEY (game_id, day, step)
 );
+
+-- 記録ページの集計結果（次のゲームが終わるまで使い回す）。
+-- 消しても、次に記録ページが開かれたときに作り直される。
+CREATE TABLE saved_stats (
+  id            TEXT    PRIMARY KEY,  -- 集計の種類（games, people, trends）
+  content       TEXT    NOT NULL,     -- 集計値の JSON
+  last_game_id  INTEGER NOT NULL,     -- 何ゲーム目までの集計か。終わったゲームがなければ 0
+  version       INTEGER NOT NULL      -- 集計の中身のバージョン番号
+);
