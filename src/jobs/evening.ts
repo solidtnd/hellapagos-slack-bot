@@ -7,9 +7,10 @@ import type { Day, Game, NewAction } from "@/db/records";
 import type { Deps } from "@/deps";
 import { chooseAutoAction, rollAction } from "@/game/actions";
 import { LAST_JOIN_DAY } from "@/game/constants";
-import { isSickOn } from "@/game/players";
+import { whyCannotAct } from "@/game/players";
 import { consume, currentStock } from "@/game/stock";
 import { canEscape, evaluateEvening } from "@/game/survival";
+import { weatherOn } from "@/game/weather";
 import { postedBefore, runJob, runOnce, type JobReport } from "./run";
 
 export const runEvening = (deps: Deps): Promise<JobReport> => runJob(deps, advanceEvening);
@@ -32,7 +33,7 @@ const judge = async (deps: Deps, game: Game, day: Day, today: string): Promise<v
   const { repo, rng } = deps;
   const records = await repo.loadRecords(game.id);
   const now = deps.clock.now().toISOString();
-  const weather = game.weather[day.day - 1]!;
+  const weather = weatherOn(game.weather, day.day);
   const statements = [repo.insertJobRun(game.id, day.day, "evening", now)];
 
   // 参加者が0人のとき（evaluateEvening より先に判定する）
@@ -47,11 +48,11 @@ const judge = async (deps: Deps, game: Game, day: Day, today: string): Promise<v
   const stockWith = (autos: readonly NewAction[]) =>
     currentStock({ ...records, actions: [...records.actions, ...autos.map((a) => ({ ...a, day: day.day }))] });
 
-  // 代行: 生存していて、病気でなく（前の日に咬まれていない）、その日にアクションしていない参加者。
+  // 代行: その日にアクションできるのに、していない参加者。
   // 1人ずつ、前の人の代行を含めた在庫を見て選ぶ。全員が同じ不足を見て、同じアクションに偏らないようにするため
   const acted = new Set(records.actions.filter((a) => a.day === day.day).map((a) => a.userId));
   const autos: NewAction[] = [];
-  for (const p of alive.filter((p) => !acted.has(p.userId) && !isSickOn(p, day.day))) {
+  for (const p of alive.filter((p) => whyCannotAct(p, day.day, acted.has(p.userId)) === null)) {
     const kind = chooseAutoAction(stockWith(autos), alive.length, weather, rng);
     autos.push({ userId: p.userId, kind, isAuto: true, ...rollAction(kind, 0, weather, rng), createdAt: now });
   }

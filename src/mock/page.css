@@ -488,12 +488,6 @@ main {
   flex: 2 1 160px;
   min-width: 0;
 }
-.blk-layout > .narrow {
-  flex-grow: 1;
-}
-.blk-layout > .wide {
-  flex: 3 1 320px;
-}
 .blk-table.plain table {
   width: auto;
 }

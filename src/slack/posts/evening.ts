@@ -5,6 +5,8 @@ import { LAST_JOIN_DAY, type ActionKind } from "@/game/constants";
 import { eligibleVoters, survivorsOnDay } from "@/game/players";
 import { stockAfterConsumption, stockBeforeConsumption, type Stock } from "@/game/stock";
 import type { VoteKind } from "@/game/survival";
+import { validVotes } from "@/game/vote";
+import { weatherOn } from "@/game/weather";
 import { button, context, divider, header, section } from "@/slack/blocks";
 import { ACTION_IDS, encodeDayRef } from "@/slack/ids";
 import type { Block, Message } from "@/slack/port";
@@ -48,24 +50,22 @@ const eveningResult = (records: GameRecords, dayRow: Day, votes: readonly VoteRe
   const consumption = records.consumptions.find((c) => c.day === day);
   const endedToday = game.status === "finished" && game.currentDay === day;
 
-  if (dayRow.voteKind !== null && dayRow.eliminateCount !== null) {
-    const eligible = eligibleVoters(players, day);
-    const eligibleIds = new Set(eligible.map((p) => p.userId));
+  if (dayRow.voteKind) {
     return {
       type: "vote",
       kind: dayRow.voteKind,
-      eliminate: dayRow.eliminateCount,
+      eliminate: dayRow.eliminateCount!,
       survivors: survivors.length,
       stock: stockBefore,
-      voted: votes.filter((v) => eligibleIds.has(v.voterId)).length,
-      eligible: eligible.length,
+      voted: validVotes(players, day, votes).length,
+      eligible: eligibleVoters(players, day).length,
       open: dayRow.phase === "vote",
     };
   }
   if (consumption) {
     const stockAfter = stockAfterConsumption(records, day);
     const escaped = endedToday && game.outcome === "escaped";
-    if (escaped && game.weather[day - 1]?.hurricane) {
+    if (escaped && weatherOn(game.weather, day).hurricane) {
       return { type: "escape", survivors: consumption.survivors, stockAfter };
     }
     return { type: "consume", survivors: consumption.survivors, stockAfter, escaped };

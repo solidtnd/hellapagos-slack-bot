@@ -1,9 +1,8 @@
-/** モックの画面に返す状態。選んだユーザーに見える投稿とモーダルと App Home、デバッグ欄に出すゲームの記録。 */
+/** モックの画面に返す状態。選んだユーザーに見える投稿とモーダルと App Home、「ゲームの状態」に出す記録。 */
 
 import { isBusinessDay, jstDate, nextJobTime } from "@/calendar";
-import { Repository } from "@/db/repository";
-import type { AppEnv } from "@/env";
 import { currentStock } from "@/game/stock";
+import type { MockDeps } from "./deps";
 import { FIXED_USERS, isDummy, mockUserName } from "./users";
 
 export type Json = Record<string, unknown>;
@@ -18,9 +17,7 @@ const JST_LABEL = new Intl.DateTimeFormat("ja-JP", {
   minute: "2-digit",
 });
 
-export const mockState = async (env: AppEnv, now: Date, userId: string): Promise<Json> => {
-  const db = env.DB;
-  const repo = new Repository(db);
+export const mockState = async (db: D1Database, { repo, clock }: MockDeps, userId: string): Promise<Json> => {
   const [posts, modal, home] = await Promise.all([
     db
       .prepare("SELECT ts, thread_ts, user_id, text, blocks, edited, at FROM mock_posts WHERE user_id IS NULL OR user_id = ? ORDER BY id")
@@ -79,11 +76,11 @@ export const mockState = async (env: AppEnv, now: Date, userId: string): Promise
     };
   }
 
-  const today = jstDate(now);
+  const now = clock.now();
   return {
     now: now.toISOString(),
     nowLabel: JST_LABEL.format(now),
-    businessDay: isBusinessDay(today),
+    businessDay: isBusinessDay(jstDate(now)),
     nextJobLabel: JST_LABEL.format(nextJobTime(now)),
     users: [...FIXED_USERS, ...dummies.map((id) => ({ id, name: mockUserName(id), dummy: true }))],
     posts: top,

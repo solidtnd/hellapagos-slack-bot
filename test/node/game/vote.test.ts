@@ -10,7 +10,7 @@ const NAMES = ["a", "b", "c", "d", "e", "f"];
 const OUTSIDER = "zzz";
 
 const candidates = fc.uniqueArray(fc.constantFrom(...NAMES), { maxLength: NAMES.length });
-const votes = fc.array(fc.record({ voter: fc.constantFrom(...NAMES, OUTSIDER), target: fc.constantFrom(...NAMES, OUTSIDER) }), {
+const votes = fc.array(fc.record({ voterId: fc.constantFrom(...NAMES, OUTSIDER), targetId: fc.constantFrom(...NAMES, OUTSIDER) }), {
   maxLength: 12,
 });
 const eliminate = fc.integer({ min: 0, max: NAMES.length + 1 });
@@ -41,7 +41,7 @@ describe("投票の集計", () => {
         const { counts } = tally(candidates, votes, eliminate, seededRng(seeds));
         expect([...counts.keys()].sort()).toEqual([...candidates].sort());
         for (const c of candidates) {
-          expect(counts.get(c)).toBe(votes.filter((v) => v.target === c).length);
+          expect(counts.get(c)).toBe(votes.filter((v) => v.targetId === c).length);
         }
       }),
     );
@@ -77,7 +77,7 @@ describe("投票の集計", () => {
     await fc.assert(
       fc.property(input, ({ candidates, votes, eliminate, seeds }) => {
         const { noVotes } = tally(candidates, votes, eliminate, seededRng(seeds));
-        expect(noVotes).toBe(!votes.some((v) => candidates.includes(v.target)));
+        expect(noVotes).toBe(!votes.some((v) => candidates.includes(v.targetId)));
       }),
     );
   });
@@ -103,9 +103,7 @@ describe("数える票", () => {
       fc.property(players, gameDay, ballots, (ps, day, bs) => {
         const voters = eligibleVoters(ps, day).map((p) => p.userId);
         const targets = survivorsOnDay(ps, day).map((p) => p.userId);
-        const expected = bs
-          .filter((b) => voters.includes(b.voterId) && targets.includes(b.targetId))
-          .map((b) => ({ voter: b.voterId, target: b.targetId }));
+        const expected = bs.filter((b) => voters.includes(b.voterId) && targets.includes(b.targetId));
         expect(validVotes(ps, day, bs)).toEqual(expected);
       }),
     );

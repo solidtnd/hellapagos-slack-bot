@@ -4,7 +4,7 @@
  */
 
 import { ACTION_KINDS, LAST_JOIN_DAY, type ActionKind, type WoodExtra } from "@/game/constants";
-import { isBittenOn, isSickOn } from "@/game/players";
+import { whyCannotAct, whyCannotVote } from "@/game/players";
 import { handleActionButton, handleWoodSubmit } from "@/slack/handlers/action";
 import { handleVoteSubmit } from "@/slack/handlers/vote";
 import { ACTION_IDS, encodeDayRef } from "@/slack/ids";
@@ -23,6 +23,11 @@ interface DummyResult {
 }
 
 const NO_GAME: DummyResult = { done: 0, skipped: [{ reason: "進行中のゲームがない", count: 0 }] };
+
+/** 受付中かどうかによらず、対象外になる理由。 */
+const LEFT_REASON = { eliminated: "脱落", escaped: "脱出済み" };
+const CANNOT_ACT_REASON = { ...LEFT_REASON, sick: "ヘビに咬まれて休み", acted: "今日はアクション済み" };
+const CANNOT_VOTE_REASON = { ...LEFT_REASON, bitten: "今日ヘビに咬まれた" };
 
 /** 対象外の理由（対象なら null）を、理由ごとの人数にまとめる。 */
 const tally = (reasons: (string | null)[]): DummyResult["skipped"] => {
@@ -66,12 +71,10 @@ export const actDummies = async (deps: MockDeps, choice: DummyChoice): Promise<D
   const acted = new Set(records.actions.filter((a) => a.day === day).map((a) => a.userId));
   const dummies = records.players.filter((p) => isDummy(p.userId));
   const reasonOf = (p: (typeof dummies)[number]): string | null => {
-    if (p.status === "eliminated") return "脱落";
-    if (p.status === "escaped") return "脱出済み";
+    if (p.status !== "alive") return LEFT_REASON[p.status];
     if (!open) return "アクションの受付中ではない";
-    if (isSickOn(p, day)) return "ヘビに咬まれて休み";
-    if (acted.has(p.userId)) return "今日はアクション済み";
-    return null;
+    const reason = whyCannotAct(p, day, acted.has(p.userId));
+    return reason && CANNOT_ACT_REASON[reason];
   };
   const reasons = dummies.map(reasonOf);
   const ready = dummies.filter((_, i) => reasons[i] === null);
@@ -89,12 +92,10 @@ export const voteDummies = async (deps: MockDeps, target: string): Promise<Dummy
   const dummies = players.filter((p) => isDummy(p.userId));
   const alive = players.filter((p) => p.status === "alive");
   const reasonOf = (p: (typeof dummies)[number]): string | null => {
-    if (p.status === "eliminated") return "脱落";
-    if (p.status === "escaped") return "脱出済み";
+    if (p.status !== "alive") return LEFT_REASON[p.status];
     if (!open) return "投票の受付中ではない";
-    // その日に咬まれた人は投票できない（前の日に咬まれた人はできる）
-    if (isBittenOn(p, day)) return "今日ヘビに咬まれた";
-    return null;
+    const reason = whyCannotVote(p, day);
+    return reason && CANNOT_VOTE_REASON[reason];
   };
   const reasons = dummies.map(reasonOf);
   const voters = dummies.filter((_, i) => reasons[i] === null);

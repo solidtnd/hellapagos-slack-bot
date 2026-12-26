@@ -9,10 +9,11 @@ export interface Stock {
   rafts: number;
   woodProgress: number;
 }
+/** アクションによる増減。 */
 interface ActionDelta {
-  food: number;
-  water: number;
-  wood: number;
+  foodDelta: number;
+  waterDelta: number;
+  woodDelta: number;
 }
 
 /** n 人の参加者が持ち込む物資の合計。 */
@@ -38,9 +39,9 @@ export const deriveStock = (registeredCount: number, actions: readonly ActionDel
   let water = supply.water;
   let wood = 0;
   for (const a of actions) {
-    food += a.food;
-    water += a.water;
-    wood += a.wood;
+    food += a.foodDelta;
+    water += a.waterDelta;
+    wood += a.woodDelta;
   }
   for (const survivors of consumptions) {
     food -= survivors;
@@ -60,20 +61,16 @@ export const consume = (stock: Stock, survivors: number): Stock => {
 export interface StockRecords {
   /** 一度でも登録した参加者（脱落者を含む）。持ち込み物資の人数に数える。 */
   players: readonly { joinedDay: number }[];
-  actions: readonly { day: number; foodDelta: number; waterDelta: number; woodDelta: number }[];
+  actions: readonly ({ day: number } & ActionDelta)[];
   /** 各日の消費で数えた生存者数。 */
   consumptions: readonly { day: number; survivors: number }[];
 }
-
-const toDelta = (a: { foodDelta: number; waterDelta: number; woodDelta: number }): ActionDelta => {
-  return { food: a.foodDelta, water: a.waterDelta, wood: a.woodDelta };
-};
 
 /** throughDay 日目までの登録とアクション、consumedThroughDay 日目までの消費から求めた在庫。 */
 const stockAt = (records: StockRecords, throughDay: number, consumedThroughDay: number): Stock => {
   return deriveStock(
     records.players.filter((p) => p.joinedDay <= throughDay).length,
-    records.actions.filter((a) => a.day <= throughDay).map(toDelta),
+    records.actions.filter((a) => a.day <= throughDay),
     records.consumptions.filter((c) => c.day <= consumedThroughDay).map((c) => c.survivors),
   );
 };

@@ -127,7 +127,7 @@
   }
 
   function renderBlocks(blocks, container, ctx) {
-    (blocks || []).forEach(function (b) {
+    blocks.forEach(function (b) {
       if (b.type === "header") container.appendChild(el("div", "blk-header", esc(b.text.text)));
       else if (b.type === "section" && b.fields)
         container.appendChild(
@@ -177,7 +177,7 @@
         b.rows.forEach(function (r) {
           var line = el("div", "blk-layout");
           r.items.forEach(function (item) {
-            var cell = el("div", item.width || "standard");
+            var cell = el("div");
             renderBlocks([item.block], cell, ctx);
             line.appendChild(cell);
           });
@@ -305,7 +305,7 @@
       container.appendChild(label);
       var sel = el("select");
       sel.id = id;
-      sel.appendChild(el("option", "", esc(elem.placeholder ? elem.placeholder.text : "選ぶ")));
+      sel.appendChild(el("option", "", esc(elem.placeholder.text)));
       sel.firstChild.value = "";
       elem.options.forEach(function (o) {
         var opt = el("option", "", esc(o.text.text));
@@ -413,7 +413,7 @@
     renderBlocks(view.blocks, body, { form: form });
     modal.appendChild(body);
     var foot = el("footer");
-    var close = el("button", "", esc(view.close ? view.close.text : "閉じる"));
+    var close = el("button", "", esc(view.close.text));
     close.onclick = closeModal;
     foot.appendChild(close);
     var submit = el("button", "primary", view.submit ? esc(view.submit.text) : "");
@@ -548,7 +548,8 @@
   }
 
   function refresh() {
-    return api("state?user=" + encodeURIComponent(userSel.value || "U_AOI"))
+    // 最初はまだユーザーの一覧がないので、誰の状態を返すかは Worker に任せる
+    return api("state" + (userSel.value ? "?user=" + encodeURIComponent(userSel.value) : ""))
       .then(function (s) {
         document.getElementById("clock").textContent = s.nowLabel;
         document.getElementById("dayKind").textContent = s.businessDay ? "営業日" : "休業日";

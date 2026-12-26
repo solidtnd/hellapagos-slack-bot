@@ -6,7 +6,8 @@ import type { Day, Game, NewAction, Player } from "@/db/records";
 import type { Deps } from "@/deps";
 import { rollAction } from "@/game/actions";
 import { LAST_JOIN_DAY, MAX_WOOD_EXTRA, SUPPLY_PER_PLAYER, type ActionKind, type WoodExtra } from "@/game/constants";
-import { isSickOn } from "@/game/players";
+import { whyCannotAct } from "@/game/players";
+import { weatherOn } from "@/game/weather";
 import { ACTION_IDS } from "@/slack/ids";
 import { woodModal } from "@/slack/modals";
 import { morningMessage, morningView } from "@/slack/posts/morning";
@@ -32,6 +33,21 @@ const KIND_BY_ACTION_ID: Record<string, ActionKind> = {
   [ACTION_IDS.wood]: "wood",
 };
 
+const CANNOT_ACT_TEXT: Record<NonNullable<ReturnType<typeof whyCannotAct>>, string> = {
+  eliminated: EPHEMERAL.eliminated,
+  escaped: EPHEMERAL.escaped,
+  sick: EPHEMERAL.sick,
+  acted: EPHEMERAL.alreadyActed,
+};
+
+/** アクションを断る文。アクションできるなら null。 */
+const refusalText = (day: Day, player: Player | null, hasActed: boolean): string | null => {
+  if (day.phase !== "action") return EPHEMERAL.closed;
+  if (!player) return day.day > LAST_JOIN_DAY ? EPHEMERAL.lateJoin : null;
+  const reason = whyCannotAct(player, day.day, hasActed);
+  return reason && CANNOT_ACT_TEXT[reason];
+};
+
 /**
  * アクションできるかを確かめる。だめなら本人に理由を伝えて null を返す。
  * 返す player は、未登録なら null。
@@ -44,27 +60,10 @@ const checkCanAct = async (
   const current = await currentDayOf(deps, userId, encodedRef);
   if (!current) return null;
   const { game, day } = current;
-  if (day.phase !== "action") {
-    await tell(deps, userId, EPHEMERAL.closed);
-    return null;
-  }
-  const player = await deps.repo.getPlayer(game.id, userId);
-  if (!player) {
-    if (day.day > LAST_JOIN_DAY) {
-      await tell(deps, userId, EPHEMERAL.lateJoin);
-      return null;
-    }
-  } else if (player.status === "eliminated") {
-    await tell(deps, userId, EPHEMERAL.eliminated);
-    return null;
-  } else if (player.status === "escaped") {
-    await tell(deps, userId, EPHEMERAL.escaped);
-    return null;
-  } else if (isSickOn(player, day.day)) {
-    await tell(deps, userId, EPHEMERAL.sick);
-    return null;
-  } else if (await deps.repo.hasActed(game.id, day.day, userId)) {
-    await tell(deps, userId, EPHEMERAL.alreadyActed);
+  const [player, hasActed] = await Promise.all([deps.repo.getPlayer(game.id, userId), deps.repo.hasActed(game.id, day.day, userId)]);
+  const refusal = refusalText(day, player, hasActed);
+  if (refusal) {
+    await tell(deps, userId, refusal);
     return null;
   }
   return { game, day, player };
@@ -81,7 +80,7 @@ export const handleActionButton = async (deps: Deps, input: ActionButtonInput): 
   const { game, day, player } = checked;
 
   if (kind === "wood") {
-    const { hurricane } = game.weather[day.day - 1]!;
+    const { hurricane } = weatherOn(game.weather, day.day);
     await deps.slack.openModal({ triggerId: input.triggerId, view: woodModal({ gameId: game.id, day: day.day }, hurricane) });
     return;
   }
@@ -100,7 +99,7 @@ export const handleWoodSubmit = async (deps: Deps, input: WoodSubmitInput): Prom
 };
 
 const newAction = (deps: Deps, game: Game, day: Day, userId: string, kind: ActionKind, extra: WoodExtra): NewAction => {
-  const outcome = rollAction(kind, extra, game.weather[day.day - 1]!, deps.rng);
+  const outcome = rollAction(kind, extra, weatherOn(game.weather, day.day), deps.rng);
   return { userId, kind, isAuto: false, ...outcome, createdAt: deps.clock.now().toISOString() };
 };
 
@@ -120,7 +119,7 @@ const record = async (deps: Deps, game: Game, day: Day, player: Player | null, a
   else if (action.kind === "water") lines.push(waterText(name, action.waterDelta));
   else {
     // 嵐の日は次の日が来ないので、「次の営業日の夕方まで動けない」を出さない
-    const showSickNote = !game.weather[day.day - 1]!.hurricane;
+    const showSickNote = !weatherOn(game.weather, day.day).hurricane;
     lines.push(woodText(name, action.woodExtra!, action.woodDelta, action.bitten, showSickNote));
   }
   for (const text of lines) {

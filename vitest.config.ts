@@ -10,6 +10,7 @@ export default defineConfig({
       {
         // 純粋関数: ゲームロジック、日付、Block Kit の組み立て。
         resolve: {
+          // Windows で小文字のドライブ文字（g:）から実行すると、vitest が別のパスとして二重に読み込まれて動かないので、1つに決める。
           alias: { vitest: path.join(process.cwd(), "node_modules/vitest/dist/index.js") },
           // import の @/ と @test/ を tsconfig の paths から解決する。
           tsconfigPaths: true,

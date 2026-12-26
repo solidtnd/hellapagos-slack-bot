@@ -30,11 +30,9 @@ describe("夕方の判定（嵐でない日）", () => {
   it("足りなければ、残る人数がちょうど水と食料で足りるように投票で脱落させる", async () => {
     await fc.assert(
       fc.property(stock, survivors, (s, n) => {
-        const outcome = evaluateEvening(s, n, false);
-        fc.pre(outcome.type === "vote");
-        expect(outcome).toEqual({ type: "vote", kind: "shortage", eliminate: n - Math.min(s.food, s.water) });
-        expect(outcome.eliminate).toBeGreaterThanOrEqual(1);
-        expect(outcome.eliminate).toBeLessThan(n);
+        const fed = Math.min(s.food, s.water);
+        fc.pre(0 < fed && fed < n);
+        expect(evaluateEvening(s, n, false)).toEqual({ type: "vote", kind: "shortage", eliminate: n - fed });
       }),
     );
   });
@@ -43,14 +41,6 @@ describe("夕方の判定（嵐でない日）", () => {
     await fc.assert(
       fc.property(stock, survivors, (s, n) => {
         expect(evaluateEvening(s, n, false).type === "all_dead").toBe(Math.min(s.food, s.water) === 0);
-      }),
-    );
-  });
-
-  it("嵐の日の結果（脱出、嵐で全員敗北）は返さない", async () => {
-    await fc.assert(
-      fc.property(stock, survivors, (s, n) => {
-        expect(["consume", "vote", "all_dead"]).toContain(evaluateEvening(s, n, false).type);
       }),
     );
   });
@@ -92,14 +82,6 @@ describe("脱出の判定", () => {
     await fc.assert(
       fc.property(stock, survivors, (s, n) => {
         expect(canEscape(s, n)).toBe(s.rafts >= n && s.water >= n && s.food >= n);
-      }),
-    );
-  });
-
-  it("生存者が0人なら成立しない", async () => {
-    await fc.assert(
-      fc.property(stock, (s) => {
-        expect(canEscape(s, 0)).toBe(false);
       }),
     );
   });

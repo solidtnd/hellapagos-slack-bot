@@ -4,7 +4,7 @@
 
 import type { Day, Game, Player } from "@/db/records";
 import type { Deps } from "@/deps";
-import { isBittenOn } from "@/game/players";
+import { whyCannotVote } from "@/game/players";
 import { voteModal } from "@/slack/modals";
 import { eveningMessage, eveningView } from "@/slack/posts/evening";
 import { currentDayOf } from "./common";
@@ -21,34 +21,31 @@ interface VoteSubmitInput {
   targetId: string;
 }
 
+const CANNOT_VOTE_TEXT: Record<NonNullable<ReturnType<typeof whyCannotVote>>, string> = {
+  eliminated: EPHEMERAL.cannotVoteEliminated,
+  escaped: EPHEMERAL.cannotVoteEliminated,
+  bitten: EPHEMERAL.cannotVoteSick,
+};
+
+/** 投票を断る文。投票できるなら null。 */
+const refusalText = (day: Day, voter: Player | null): string | null => {
+  if (day.phase === "tallying" || day.phase === "closed") return EPHEMERAL.voteClosed;
+  if (day.phase !== "vote") return EPHEMERAL.notVoting;
+  if (!voter) return EPHEMERAL.cannotVoteUnregistered;
+  const reason = whyCannotVote(voter, day.day);
+  return reason && CANNOT_VOTE_TEXT[reason];
+};
+
 /** 投票できるかを確かめる。だめなら本人に理由を伝えて null を返す。 */
-const checkCanVote = async (deps: Deps, userId: string, encodedRef: string): Promise<{ game: Game; day: Day; voter: Player } | null> => {
+const checkCanVote = async (deps: Deps, userId: string, encodedRef: string): Promise<{ game: Game; day: Day } | null> => {
   const current = await currentDayOf(deps, userId, encodedRef);
   if (!current) return null;
-  const { game, day } = current;
-  if (day.phase === "tallying" || day.phase === "closed") {
-    await tell(deps, userId, EPHEMERAL.voteClosed);
+  const refusal = refusalText(current.day, await deps.repo.getPlayer(current.game.id, userId));
+  if (refusal) {
+    await tell(deps, userId, refusal);
     return null;
   }
-  if (day.phase !== "vote") {
-    await tell(deps, userId, EPHEMERAL.notVoting);
-    return null;
-  }
-  const voter = await deps.repo.getPlayer(game.id, userId);
-  if (!voter) {
-    await tell(deps, userId, EPHEMERAL.cannotVoteUnregistered);
-    return null;
-  }
-  if (voter.status !== "alive") {
-    await tell(deps, userId, EPHEMERAL.cannotVoteEliminated);
-    return null;
-  }
-  // その日に咬まれた人は投票できない（前の日に咬まれた人はできる）
-  if (isBittenOn(voter, day.day)) {
-    await tell(deps, userId, EPHEMERAL.cannotVoteSick);
-    return null;
-  }
-  return { game, day, voter };
+  return current;
 };
 
 /** 投票ボタン: 自分も含めた生存者を、参加した順に並べたモーダルを開く。投票済みなら前回の投票先を初期値にする。 */

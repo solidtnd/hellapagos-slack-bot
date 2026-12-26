@@ -28,8 +28,21 @@ export const isSickOn = (player: PlayerFacts, day: number): boolean => {
 };
 
 /** day 日目に咬まれた参加者か。その日の投票はできない。 */
-export const isBittenOn = (player: PlayerFacts, day: number): boolean => {
+const isBittenOn = (player: PlayerFacts, day: number): boolean => {
   return player.bittenDays.includes(day);
+};
+
+/** 登録済みの参加者が、day 日目にアクションできない理由。できるなら null。 */
+export const whyCannotAct = (player: PlayerFacts, day: number, hasActed: boolean): "eliminated" | "escaped" | "sick" | "acted" | null => {
+  if (player.status !== "alive") return player.status;
+  if (isSickOn(player, day)) return "sick";
+  return hasActed ? "acted" : null;
+};
+
+/** 登録済みの参加者が、今日（day 日目）の投票の受付中に投票できない理由。できるなら null。前の日に咬まれた人は投票できる。 */
+export const whyCannotVote = (player: PlayerFacts, day: number): "eliminated" | "escaped" | "bitten" | null => {
+  if (player.status !== "alive") return player.status;
+  return isBittenOn(player, day) ? "bitten" : null;
 };
 
 /** day 日目に投票できる人: その日の夕方の生存者のうち、その日に咬まれていない人。 */

@@ -10,7 +10,7 @@ import { gameResultMessage, gameResultView } from "@/slack/posts/game-result";
 import { morningMessage, morningView } from "@/slack/posts/morning";
 import { voteResultMessage, voteResultView } from "@/slack/posts/vote-result";
 
-/** 判定が済み、夕方の投稿を出せる phase。 */
+/** 判定が済み、夕方の投稿を出せる phase。朝の投稿が出ていない日は判定しないので、朝の投稿の ts は必ずある。 */
 const JUDGED: ReadonlySet<Day["phase"]> = new Set(["vote", "tallying", "closed"]);
 
 /**
@@ -40,9 +40,7 @@ const postGame = async (deps: Deps, game: Game): Promise<void> => {
     if (JUDGED.has(day.phase) && day.eveningTs === null) {
       const r = await load();
       // 朝の投稿のボタンを外し、受付終了と表示する（何度実行しても結果は同じ）
-      if (day.morningTs) {
-        await slack.update({ channel: channelId, ts: day.morningTs, ...morningMessage(morningView(r, day.day, false)) });
-      }
+      await slack.update({ channel: channelId, ts: day.morningTs!, ...morningMessage(morningView(r, day.day, false)) });
       const votes = day.voteKind ? await loadVotes() : [];
       const { ts } = await slack.postMessage({ channel: channelId, ...eveningMessage(eveningView(r, day, votes)) });
       await repo.setEveningTs(game.id, day.day, ts);
@@ -51,10 +49,8 @@ const postGame = async (deps: Deps, game: Game): Promise<void> => {
     if (day.voteKind && day.phase === "closed" && day.voteResultTs === null) {
       const r = await load();
       const votes = await loadVotes();
-      // 投票の締め切り: 夕方の投稿から投票ボタンを外す
-      if (day.eveningTs) {
-        await slack.update({ channel: channelId, ts: day.eveningTs, ...eveningMessage(eveningView(r, day, votes)) });
-      }
+      // 投票の締め切り: 夕方の投稿から投票ボタンを外す（夕方の投稿が出ていない投票は集計しないので、ts は必ずある）
+      await slack.update({ channel: channelId, ts: day.eveningTs!, ...eveningMessage(eveningView(r, day, votes)) });
       const { ts } = await slack.postMessage({ channel: channelId, ...voteResultMessage(voteResultView(r, day, votes)) });
       await repo.setVoteResultTs(game.id, day.day, ts);
     }

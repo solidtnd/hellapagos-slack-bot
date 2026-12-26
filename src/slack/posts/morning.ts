@@ -5,7 +5,7 @@ import { LAST_JOIN_DAY, VOYAGE_SUPPLY, WOOD_PER_SEAT } from "@/game/constants";
 import { isSickOn, survivorsOnDay } from "@/game/players";
 import { morningStock, stockBeforeConsumption, type Stock } from "@/game/stock";
 import { hurricaneCapacity } from "@/game/survival";
-import type { Weather } from "@/game/weather";
+import { weatherOn, type Weather } from "@/game/weather";
 import { button, context, divider, fields, header, plain, section } from "@/slack/blocks";
 import { ACTION_IDS, encodeDayRef } from "@/slack/ids";
 import type { Block, ButtonElement, Message } from "@/slack/port";
@@ -44,7 +44,7 @@ export const morningView = (records: GameRecords, day: number, open: boolean): M
   return {
     gameId: game.id,
     day,
-    weather: game.weather[day - 1]!,
+    weather: weatherOn(game.weather, day),
     morningStock: morningStock(records, day),
     stock: stockBeforeConsumption({ ...records, actions: records.actions.filter((a) => !(a.day === day && a.isAuto)) }, day),
     alive: alive.map((p) => ({ name: p.displayName, sick: isSickOn(p, day) })),

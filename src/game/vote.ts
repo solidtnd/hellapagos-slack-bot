@@ -2,22 +2,18 @@ import { eligibleVoters, survivorsOnDay, type PlayerFacts } from "./players";
 import type { Rng } from "./random";
 
 export interface Vote {
-  voter: string;
-  target: string;
+  voterId: string;
+  targetId: string;
 }
 
 /**
  * day 日目の投票のうち、数える票: 投票できる人から、その日の生存者（自分も含む）への票。
  * 集計の前でも後でも、同じ票を返す。
  */
-export const validVotes = (
-  players: readonly PlayerFacts[],
-  day: number,
-  votes: readonly { voterId: string; targetId: string }[],
-): Vote[] => {
+export const validVotes = (players: readonly PlayerFacts[], day: number, votes: readonly Vote[]): Vote[] => {
   const voterIds = new Set(eligibleVoters(players, day).map((p) => p.userId));
   const targetIds = new Set(survivorsOnDay(players, day).map((p) => p.userId));
-  return votes.filter((v) => voterIds.has(v.voterId) && targetIds.has(v.targetId)).map((v) => ({ voter: v.voterId, target: v.targetId }));
+  return votes.filter((v) => voterIds.has(v.voterId) && targetIds.has(v.targetId));
 };
 
 interface VoteCount {
@@ -30,9 +26,9 @@ interface VoteCount {
 /** 候補ごとの得票数を数える。候補でない人への票は数えない。 */
 export const countVotes = (candidates: readonly string[], votes: readonly Vote[]): VoteCount => {
   const counts = new Map<string, number>(candidates.map((c) => [c, 0]));
-  for (const { target } of votes) {
-    const current = counts.get(target);
-    if (current !== undefined) counts.set(target, current + 1);
+  for (const { targetId } of votes) {
+    const current = counts.get(targetId);
+    if (current !== undefined) counts.set(targetId, current + 1);
   }
   return { counts, noVotes: [...counts.values()].every((n) => n === 0) };
 };

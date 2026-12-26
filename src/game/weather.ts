@@ -6,6 +6,11 @@ export interface Weather {
   hurricane: boolean;
 }
 
+/** day 日目の天気。weathers は1日目からの並び。 */
+export const weatherOn = (weathers: readonly Weather[], day: number): Weather => {
+  return weathers[day - 1]!;
+};
+
 /** 嵐の日を除いた、1ゲーム分の天気。水 0/1/2/3 が 3/3/3/2 日。 */
 const CALM_DAYS: readonly Weather["water"][] = [0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3];
 const HURRICANE: Weather = { water: 2, hurricane: true };

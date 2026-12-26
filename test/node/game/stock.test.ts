@@ -27,9 +27,9 @@ describe("持ち込み物資", () => {
 
 const registeredCount = fc.integer({ min: 0, max: 30 });
 const delta = fc.record({
-  food: fc.integer({ min: 0, max: 3 }),
-  water: fc.integer({ min: 0, max: 6 }),
-  wood: fc.integer({ min: 0, max: 8 }),
+  foodDelta: fc.integer({ min: 0, max: 3 }),
+  waterDelta: fc.integer({ min: 0, max: 6 }),
+  woodDelta: fc.integer({ min: 0, max: 8 }),
 });
 const actions = fc.array(delta, { maxLength: 40 });
 const consumptions = fc.array(fc.integer({ min: 0, max: 30 }), { maxLength: 12 });
@@ -42,9 +42,9 @@ describe("在庫の導出", () => {
       fc.property(registeredCount, actions, consumptions, (n, as, cs) => {
         const stock = deriveStock(n, as, cs);
         const supply = startingSupply(n);
-        expect(stock.food).toBe(supply.food + sum(as.map((a) => a.food)) - sum(cs));
-        expect(stock.water).toBe(supply.water + sum(as.map((a) => a.water)) - sum(cs));
-        expect(stock.wood).toBe(sum(as.map((a) => a.wood)));
+        expect(stock.food).toBe(supply.food + sum(as.map((a) => a.foodDelta)) - sum(cs));
+        expect(stock.water).toBe(supply.water + sum(as.map((a) => a.waterDelta)) - sum(cs));
+        expect(stock.wood).toBe(sum(as.map((a) => a.woodDelta)));
       }),
     );
   });

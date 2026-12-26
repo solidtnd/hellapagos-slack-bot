@@ -40,12 +40,7 @@ export const evaluateEvening = (stock: Stock, survivors: number, isHurricane: bo
   return { type: "consume", survivors };
 };
 
-/** 消費後の脱出の判定: 席数、水、食料がどれも S 以上。 */
+/** 消費後の脱出の判定: 席数、水、食料がどれも S 以上。survivors ≥ 1 が前提。 */
 export const canEscape = (stockAfterConsumption: Stock, survivors: number): boolean => {
-  return (
-    survivors >= 1 &&
-    stockAfterConsumption.rafts >= survivors &&
-    stockAfterConsumption.water >= survivors &&
-    stockAfterConsumption.food >= survivors
-  );
+  return stockAfterConsumption.rafts >= survivors && stockAfterConsumption.water >= survivors && stockAfterConsumption.food >= survivors;
 };

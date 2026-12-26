@@ -13,7 +13,6 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test --config e2e/playwright.config.ts",
-    "types": "cf workers types",
     "typecheck": "cf workers types && tsc --noEmit",
     "lint": "eslint .",
     "format": "prettier --write .",
