@@ -31,8 +31,15 @@ export const context = (text: string): ContextBlock => {
 
 export const divider: DividerBlock = { type: "divider" };
 
-export const button = (actionId: string, text: string, value: string, style?: ButtonElement["style"]): ButtonElement => {
-  return { type: "button", action_id: actionId, text: plain(text), value, ...(style ? { style } : {}) };
+/** confirm を渡すと、押したときに確認のダイアログが出る。 */
+export const button = (
+  actionId: string,
+  text: string,
+  value: string,
+  style?: ButtonElement["style"],
+  confirm?: ButtonElement["confirm"],
+): ButtonElement => {
+  return { type: "button", action_id: actionId, text: plain(text), value, ...(style ? { style } : {}), ...(confirm ? { confirm } : {}) };
 };
 
 /** 「🐟×34   💧×41   🛶 いかだの席 4（🪵 3/6）」 */

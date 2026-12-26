@@ -2,10 +2,11 @@ import { MAX_WOOD_EXTRA } from "@/game/constants";
 import { encodeDayRef, INPUT_IDS, MODAL_IDS, type DayRef } from "@/slack/ids";
 import { MORNING_TIME, woodChoiceLabel } from "@/slack/messages";
 import type { ModalView, OptionObject } from "@/slack/port";
-import { context, plain } from "./parts";
+import { context, plain, section } from "./parts";
 
-/** 伐採のモーダル。追加の本数を 0〜5 から選ぶ。 */
-export const woodModal = (ref: DayRef): ModalView => {
+/** 伐採のモーダル。追加の本数を 0〜5 から選ぶ。嵐の日は翌日が来ないので、咬まれて失うのは今日の投票だけになる。 */
+export const woodModal = (ref: DayRef, hurricane: boolean): ModalView => {
+  const penalty = hurricane ? "今日の投票ができない" : "今日の投票と、翌営業日のアクションができない";
   const options: OptionObject[] = Array.from({ length: MAX_WOOD_EXTRA + 1 }, (_, extra) => ({
     text: plain(woodChoiceLabel(extra)),
     value: String(extra),
@@ -18,9 +19,7 @@ export const woodModal = (ref: DayRef): ModalView => {
     submit: plain("伐採する"),
     close: plain("やめる"),
     blocks: [
-      context(
-        "確実に木材を1本得る。さらに追加で挑戦すると、🐍 ヘビに咬まれなければ追加の本数も得る。咬まれると追加分はなく、翌日の夕方まで動けない。",
-      ),
+      context(`確実に木材を1本得る。さらに追加で挑戦すると、🐍 ヘビに咬まれなければ追加の本数も得る。咬まれると追加分はなく、${penalty}。`),
       {
         type: "input",
         block_id: INPUT_IDS.woodExtra.block,
@@ -31,10 +30,22 @@ export const woodModal = (ref: DayRef): ModalView => {
   };
 };
 
+export interface VoteModalInput {
+  candidates: { userId: string; name: string }[];
+  voterId: string;
+  /** この投票で脱落する人数。 */
+  eliminate: number;
+  /** 前回の投票先。まだ投票していなければ null。 */
+  currentTargetId: string | null;
+}
+
 /** 投票のモーダル。自分も含めた生存者から1人選ぶ。 */
-export const voteModal = (ref: DayRef, candidates: { userId: string; name: string }[], currentTargetId: string | null): ModalView => {
-  const options: OptionObject[] = candidates.map((c) => ({ text: plain(`${c.name}さん`), value: c.userId }));
-  const initial = options.find((o) => o.value === currentTargetId);
+export const voteModal = (ref: DayRef, input: VoteModalInput): ModalView => {
+  const options: OptionObject[] = input.candidates.map((c) => ({
+    text: plain(`${c.name}さん${c.userId === input.voterId ? "（自分）" : ""}`),
+    value: c.userId,
+  }));
+  const initial = options.find((o) => o.value === input.currentTargetId);
   return {
     type: "modal",
     callback_id: MODAL_IDS.vote,
@@ -43,14 +54,15 @@ export const voteModal = (ref: DayRef, candidates: { userId: string; name: strin
     submit: plain("投票する"),
     close: plain("やめる"),
     blocks: [
+      section(`1人1票で、得票の多い順に ${input.eliminate}人が犠牲になります。同票の場合は抽選で決まります。`),
       {
         type: "input",
         block_id: INPUT_IDS.voteTarget.block,
-        label: plain("犠牲になる人を1人選ぶ"),
+        label: plain("あなたの投票先"),
         element: {
           type: "static_select",
           action_id: INPUT_IDS.voteTarget.action,
-          placeholder: plain("投票先を選ぶ"),
+          placeholder: plain("1人選ぶ"),
           options,
           ...(initial ? { initial_option: initial } : {}),
         },

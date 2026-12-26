@@ -82,7 +82,8 @@ export const handleActionButton = async (deps: Deps, input: ActionButtonInput): 
   const { game, day, player } = checked;
 
   if (kind === "wood") {
-    await deps.slack.openModal({ triggerId: input.triggerId, view: woodModal({ gameId: game.id, day: day.day }) });
+    const { hurricane } = game.weather[day.day - 1]!;
+    await deps.slack.openModal({ triggerId: input.triggerId, view: woodModal({ gameId: game.id, day: day.day }, hurricane) });
     return;
   }
   await record(deps, game, day, player, newAction(deps, game, day, input.userId, kind, 0));

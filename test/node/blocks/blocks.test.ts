@@ -155,6 +155,23 @@ describe("朝の投稿", () => {
     expect(text).not.toContain("夕方の");
   });
 
+  it.each([0, 1, 2, 3] as const)("水汲みのボタンに確認が付くのは、水が得られない日だけ（水%i）", (water) => {
+    const r = records({ game: game({ weather: weather({ 1: { water, hurricane: false } }) }) });
+    const confirmed = buttonsOf(morningMessage(morningView(r, 1, true))).filter((b) => b.confirm);
+    expect(confirmed.map((b) => b.action_id)).toEqual(water === 0 ? ["action_water"] : []);
+  });
+
+  it("アクション済みの人数を出す。病気の人は分母に入れず、前の日のアクションは数えない", () => {
+    const r = fiveDayRecords();
+    // 生存者は A、B（病気）、C。A だけが今日アクションした
+    r.actions = [...r.actions, action("U3", 4), action("U1", 5)];
+    expect(textOf(morningMessage(morningView(r, 5, true)))).toContain("アクション済み 1 / 2人");
+  });
+
+  it("まだ誰もいない日は、アクション済みの人数を出さない", () => {
+    expect(textOf(morningMessage(morningView(records(), 1, true)))).not.toContain("アクション済み");
+  });
+
   it("受付終了の形にはボタンがない", () => {
     expect(buttonsOf(morningMessage(morningView(fiveDayRecords(), 5, false)))).toHaveLength(0);
   });
@@ -348,7 +365,10 @@ describe("名前の表示", () => {
 
   // モーダルの選択肢は plain_text なので、実体参照にすると「&lt;」がそのまま見える
   it("投票のモーダルの選択肢には、名前をそのまま出す", () => {
-    const view = voteModal({ gameId: 3, day: 2 }, [{ userId: "U2", name: RAW }], null);
+    const view = voteModal(
+      { gameId: 3, day: 2 },
+      { candidates: [{ userId: "U2", name: RAW }], voterId: "U1", eliminate: 1, currentTargetId: null },
+    );
     const input = view.blocks.find((b) => b.type === "input");
     if (input?.type !== "input" || input.element.type !== "static_select") throw new Error("セレクトメニューがない");
     expect(input.element.options?.[0]?.text.text).toBe(`${RAW}さん`);
@@ -357,7 +377,7 @@ describe("名前の表示", () => {
 
 describe("モーダル", () => {
   it("伐採: 選択肢は0〜5本で、咬まれる確率を表示する", () => {
-    const view = woodModal({ gameId: 3, day: 2 });
+    const view = woodModal({ gameId: 3, day: 2 }, false);
     const input = view.blocks.find((b) => b.type === "input");
     expect(input?.type === "input" && input.element.type === "radio_buttons" && input.element.options.map((o) => o.text.text)).toEqual([
       "追加0本（安全）",
@@ -373,15 +393,28 @@ describe("モーダル", () => {
   it("投票: 渡した候補が並び、前回の投票先が初期値になる", () => {
     const view = voteModal(
       { gameId: 3, day: 2 },
-      [
-        { userId: "U2", name: "B" },
-        { userId: "U3", name: "C" },
-      ],
-      "U3",
+      {
+        candidates: [
+          { userId: "U2", name: "B" },
+          { userId: "U3", name: "C" },
+        ],
+        voterId: "U2",
+        eliminate: 2,
+        currentTargetId: "U3",
+      },
     );
     const input = view.blocks.find((b) => b.type === "input");
     if (input?.type !== "input" || input.element.type !== "static_select") throw new Error("セレクトメニューがない");
     expect(input.element.options?.map((o) => o.value)).toEqual(["U2", "U3"]);
     expect(input.element.initial_option?.value).toBe("U3");
+    expect(input.element.options?.map((o) => o.text.text)).toEqual(["Bさん（自分）", "Cさん"]);
+    expect(JSON.stringify(view.blocks)).toContain("得票の多い順に 2人が犠牲になります");
+  });
+
+  it("伐採: 咬まれたときにできなくなることを書く。嵐の日は翌日が来ないので、投票だけを書く", () => {
+    const textFor = (hurricane: boolean) => JSON.stringify(woodModal({ gameId: 3, day: 2 }, hurricane).blocks);
+    expect(textFor(false)).toContain("今日の投票と、翌営業日のアクションができない。");
+    expect(textFor(true)).toContain("今日の投票ができない。");
+    expect(textFor(true)).not.toContain("翌営業日");
   });
 });

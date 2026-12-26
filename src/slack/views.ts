@@ -35,14 +35,19 @@ const eliminatedList = (players: readonly Player[], before = Infinity): { name: 
  */
 export const morningView = (records: GameRecords, day: number, open: boolean): MorningView => {
   const { game, players } = records;
+  const alive = survivorsOnDay(players, day);
+  const canAct = alive.filter((p) => !isSickOn(p, day));
+  const actedIds = new Set(records.actions.filter((a) => a.day === day && !a.isAuto).map((a) => a.userId));
   return {
     gameId: game.id,
     day,
     weather: game.weather[day - 1]!,
     morningStock: morningStock(records, day),
     stock: stockBeforeConsumption({ ...records, actions: records.actions.filter((a) => !(a.day === day && a.isAuto)) }, day),
-    alive: survivorsOnDay(players, day).map((p) => ({ name: p.displayName, sick: isSickOn(p, day) })),
+    alive: alive.map((p) => ({ name: p.displayName, sick: isSickOn(p, day) })),
     eliminated: eliminatedList(players, day),
+    canAct: canAct.length,
+    acted: canAct.filter((p) => actedIds.has(p.userId)).length,
     open,
   };
 };

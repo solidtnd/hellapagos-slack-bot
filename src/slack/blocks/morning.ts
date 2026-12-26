@@ -4,8 +4,8 @@ import { hurricaneCapacity } from "@/game/survival";
 import type { Weather } from "@/game/weather";
 import { ACTION_IDS, encodeDayRef } from "@/slack/ids";
 import { ACTION_LABEL, EVENING_TIME, ICON, san, weatherLabel } from "@/slack/messages";
-import type { Block, Message } from "@/slack/port";
-import { button, context, divider, eliminatedNames, fields, header, postTitle, section } from "./parts";
+import type { Block, ButtonElement, Message } from "@/slack/port";
+import { button, context, divider, eliminatedNames, fields, header, plain, postTitle, section } from "./parts";
 
 export interface MorningView {
   gameId: number;
@@ -18,6 +18,9 @@ export interface MorningView {
   /** 生存している住人。sick は前の日に咬まれた人（今日は行動できない）。 */
   alive: { name: string; sick: boolean }[];
   eliminated: { name: string; day: number }[];
+  /** 今日アクションできる人（病気の人を除く生存者）の数と、そのうちアクションを済ませた人の数。 */
+  canAct: number;
+  acted: number;
   /** false なら受付終了の形（ボタンなし）。17:00 に書き換える。 */
   open: boolean;
 }
@@ -79,10 +82,19 @@ const rosterText = (view: MorningView): string => {
   return lines.join("\n");
 };
 
+/** 快晴の日の水汲みは何も得られず、取り消しもできないので、押したときに確かめる。 */
+const NO_WATER_CONFIRM: ButtonElement["confirm"] = {
+  title: plain("水は得られません"),
+  text: plain("今日は快晴なので、水汲みをしても水は得られません。それでも今日のアクションを使いますか？"),
+  confirm: plain("水汲みに行く"),
+  deny: plain("やめる"),
+};
+
 /** 朝の投稿（スレッドの親）。行動のたびと 17:00 に、同じ形で作り直す。 */
 export const morningMessage = (view: MorningView): Message => {
   const ref = encodeDayRef({ gameId: view.gameId, day: view.day });
   const joinNote = view.day <= LAST_JOIN_DAY ? `途中参加は ${LAST_JOIN_DAY}日目まで（ボタンを押すと参加）` : "途中参加は締め切りました";
+  const actedNote = view.canAct > 0 ? `アクション済み ${view.acted} / ${view.canAct}人 ／ ` : "";
 
   const title = postTitle(view.gameId, `${view.day}日目の朝`);
   const blocks: Block[] = [header(title), section(weatherLabel(view.weather)), divider];
@@ -98,11 +110,11 @@ export const morningMessage = (view: MorningView): Message => {
         type: "actions",
         elements: [
           button(ACTION_IDS.fish, ACTION_LABEL.fish, ref),
-          button(ACTION_IDS.water, ACTION_LABEL.water, ref),
+          button(ACTION_IDS.water, ACTION_LABEL.water, ref, undefined, view.weather.water === 0 ? NO_WATER_CONFIRM : undefined),
           button(ACTION_IDS.wood, ACTION_LABEL.wood, ref),
         ],
       },
-      context(`受付は ${EVENING_TIME} まで ／ ${joinNote}`),
+      context(`${actedNote}受付は ${EVENING_TIME} まで ／ ${joinNote}`),
     );
   } else {
     blocks.push(context("🔒 今日のアクションの受付は終了しました"));

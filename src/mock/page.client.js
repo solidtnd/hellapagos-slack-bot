@@ -160,6 +160,8 @@
         b.elements.forEach(function (btn) {
           var x = el("button", btn.style === "danger" ? "danger" : btn.style === "primary" ? "primary" : "", esc(btn.text.text));
           x.onclick = function () {
+            // 本物のダイアログの見た目とボタンの文字は再現せず、ブラウザの確認で代える
+            if (btn.confirm && !confirm(btn.confirm.title.text + "\n\n" + btn.confirm.text.text)) return;
             run(userName() + "として「" + btn.text.text + "」", "action", {
               userId: userSel.value,
               actionId: btn.action_id,

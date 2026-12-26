@@ -62,7 +62,10 @@ export const handleVoteButton = async (deps: Deps, input: VoteButtonInput): Prom
   const current = await deps.repo.getVote(game.id, day.day, input.userId);
   await deps.slack.openModal({
     triggerId: input.triggerId,
-    view: voteModal({ gameId: game.id, day: day.day }, candidates, current?.targetId ?? null),
+    view: voteModal(
+      { gameId: game.id, day: day.day },
+      { candidates, voterId: input.userId, eliminate: day.eliminateCount!, currentTargetId: current?.targetId ?? null },
+    ),
   });
 };
 
