@@ -158,6 +158,17 @@ describe("アクションボタン", () => {
     expect((await repo.loadRecords(gameId)).actions).toEqual([]);
   });
 
+  it("6日目に初めて押した人: 途中参加として登録される", async () => {
+    const { repo, slack, gameId } = await startGame();
+    await act(repo, gameId, 1, "U9", { foodDelta: 20, waterDelta: 20 });
+    for (let i = 0; i < 5; i++) {
+      await runEvening(makeDeps(DATES[i]!, 17, undefined, slack));
+      await runMorning(makeDeps(DATES[i + 1]!, 9, undefined, slack));
+    }
+    await handleActionButton(makeDeps(DATES[5]!, 10, undefined, slack), press(gameId, 6, "fish"));
+    expect(await repo.getPlayer(gameId, "U1")).toMatchObject({ joinedDay: 6, status: "alive" });
+  });
+
   it("7日目に初めて押した人: 本人に「途中参加の期限切れ」と伝える", async () => {
     const { repo, slack, gameId } = await startGame();
     // 6日分を生き延びられるだけの在庫を持たせる
@@ -170,6 +181,27 @@ describe("アクションボタン", () => {
     await handleActionButton(makeDeps(DATES[6]!, 10, undefined, slack), press(gameId, 7, "fish"));
     expect(lastEphemeral(slack)).toBe(EPHEMERAL.lateJoin);
     expect(await repo.getPlayer(gameId, "U1")).toBeNull();
+  });
+
+  it("進行中のゲームがないときのボタン: 終わったゲームの投稿なら「この投稿は終了しています」、そうでなければ「ゲームはありません」と伝える", async () => {
+    const { repo, slack, gameId } = await startGame();
+    await repo.batch([repo.finishGame(gameId, "all_dead", DATES[0]!)]);
+    const deps = makeDeps(DATES[0]!, 18, undefined, slack);
+    await handleActionButton(deps, press(gameId, 1, "fish"));
+    expect(lastEphemeral(slack)).toBe(EPHEMERAL.stale);
+    await handleActionButton(deps, { ...press(gameId, 1, "fish"), value: "" });
+    expect(lastEphemeral(slack)).toBe(EPHEMERAL.noGame);
+    expect(await repo.getPlayer(gameId, "U1")).toBeNull();
+  });
+
+  it("前のゲームで脱落した人も、次のゲームには初めての参加として登録される", async () => {
+    const { repo, slack, gameId } = await startGame();
+    await act(repo, gameId, 1, "U1");
+    await repo.batch([repo.eliminateAllAlive(gameId, 1), repo.finishGame(gameId, "all_dead", DATES[0]!)]);
+    await runMorning(makeDeps(DATES[1]!, 9, undefined, slack));
+    const next = (await repo.getActiveGame())!;
+    await handleActionButton(makeDeps(DATES[1]!, 10, undefined, slack), press(next.id, 1, "fish"));
+    expect(await repo.getPlayer(next.id, "U1")).toMatchObject({ joinedDay: 1, status: "alive" });
   });
 
   it("前の日の投稿のボタン: 本人に「この投稿は終了しています」と伝え、今日のアクションは記録されない", async () => {
@@ -195,6 +227,6 @@ describe("アクションボタン", () => {
     const records = await repo.loadRecords(gameId);
     expect(records.actions[0]).toMatchObject({ kind: "wood", woodExtra: 2, bitten: true, woodDelta: 1 });
     expect((await repo.getPlayer(gameId, "U1"))?.bittenDays).toEqual([1]);
-    expect(slack.posts.at(-1)?.text).toBe("🐍 name-U1さんが伐採で追加2本に挑戦… ヘビに咬まれた！ 🪵+1（明日の夕方まで動けない）");
+    expect(slack.posts.at(-1)?.text).toBe("🐍 name-U1さんが伐採で追加2本に挑戦… ヘビに咬まれた！ 🪵+1（次の営業日の夕方まで動けない）");
   });
 });

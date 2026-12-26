@@ -120,7 +120,7 @@ const record = async (deps: Deps, game: Game, day: Day, player: Player | null, a
   if (action.kind === "fish") lines.push(fishText(name, action.foodDelta));
   else if (action.kind === "water") lines.push(waterText(name, action.waterDelta));
   else {
-    // 嵐の日は翌日が来ないので、「明日の夕方まで動けない」を出さない
+    // 嵐の日は次の日が来ないので、「次の営業日の夕方まで動けない」を出さない
     const showSickNote = !game.weather[day.day - 1]!.hurricane;
     lines.push(woodText(name, action.woodExtra!, action.woodDelta, action.bitten, showSickNote));
   }

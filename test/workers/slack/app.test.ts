@@ -8,6 +8,7 @@ import { act, idle } from "@test/workers/helpers/game";
 import { RecordingSlack } from "@test/workers/helpers/slack";
 import { stubSlackApi } from "@test/workers/helpers/slack-api";
 import { buttonPayload, eventRequest, homeOpenedPayload, send, slackRequest, submissionPayload } from "@test/workers/helpers/slack-request";
+import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 beforeEach(resetDb);
@@ -93,6 +94,15 @@ describe("/slack/events", () => {
     expect(res.status).toBe(401);
     expect(await repo.hasActed(gameId, 1, "U1")).toBe(false);
     expect(api.calls).toEqual([]);
+  });
+
+  it("環境変数に SLACK_APP_TOKEN があっても署名を検証し、合わなければ 401 にする", async () => {
+    const { repo, gameId, ref } = await morning();
+    api = stubSlackApi();
+    const withAppToken = { ...env, MOCK: undefined, SLACK_APP_TOKEN: "xapp-test" };
+    const res = await send(await slackRequest(buttonPayload("U1", ACTION_IDS.fish, ref), "wrong-secret"), withAppToken);
+    expect(res.status).toBe(401);
+    expect(await repo.hasActed(gameId, 1, "U1")).toBe(false);
   });
 
   it("GET /slack/events は 404", async () => {

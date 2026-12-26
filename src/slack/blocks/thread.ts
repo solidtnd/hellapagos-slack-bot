@@ -15,12 +15,12 @@ export const waterText = (name: string, water: number): string => {
 };
 
 /**
- * 伐採の結果。showSickNote が false のとき（嵐の日など、翌日が来ない日）は「明日の夕方まで動けない」を出さない。
+ * 伐採の結果。showSickNote が false のとき（嵐の日など、次の日が来ない日）は「次の営業日の夕方まで動けない」を出さない。
  */
 export const woodText = (name: string, extra: number, wood: number, bitten: boolean, showSickNote: boolean): string => {
   if (extra === 0) return `🪓 ${san(name)}が伐採で ${ICON.wood}+${wood}`;
   if (bitten) {
-    return `🐍 ${san(name)}が伐採で追加${extra}本に挑戦… ヘビに咬まれた！ ${ICON.wood}+${wood}${showSickNote ? "（明日の夕方まで動けない）" : ""}`;
+    return `🐍 ${san(name)}が伐採で追加${extra}本に挑戦… ヘビに咬まれた！ ${ICON.wood}+${wood}${showSickNote ? "（次の営業日の夕方まで動けない）" : ""}`;
   }
   return `🪓 ${san(name)}が伐採で追加${extra}本に挑戦… 成功！ ${ICON.wood}+${wood}`;
 };

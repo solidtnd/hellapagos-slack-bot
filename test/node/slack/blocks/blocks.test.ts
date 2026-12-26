@@ -58,7 +58,7 @@ const fiveDayRecords = () =>
   });
 
 describe("朝の投稿", () => {
-  it("5日目、雨、在庫、病気の人、脱落者あり", () => {
+  it("5日目、大雨、在庫、病気の人、脱落者あり", () => {
     const message = morningMessage(morningView(fiveDayRecords(), 5, true));
     expect(textOf(message)).toMatchSnapshot();
   });
@@ -133,7 +133,7 @@ describe("朝の投稿", () => {
     expect(text).not.toContain("朝から");
   });
 
-  it("今夜の消費に足りない分を出す", () => {
+  it("夕方の消費に足りない分を出す", () => {
     const text = textOf(morningMessage(morningView(fiveDayRecords(), 5, true)));
     expect(text).toContain("*夕方の消費:* 🐟-3・💧-3　⚠️ 足りない（🐟あと 2、💧あと 3）");
     expect(text).toContain("*脱出に必要:* 🛶 いかだの席 3・🐟×6・💧×6");
@@ -217,6 +217,32 @@ describe("夕方の投稿", () => {
     expect(textOf(message)).toContain("1人だけ。 *2人が犠牲になる。*");
   });
 
+  it.each([
+    ["waiting", { currentDay: 1 }, 1, "今日は誰も流れ着かなかった。次の営業日の朝を待とう。"],
+    ["no_players", { status: "finished", outcome: "no_players", currentDay: 6 }, 6, "6日目まで、誰も島に流れ着かなかった。"],
+  ] as const)("参加者がいない日の夕方: %s", (type, state, day, expected) => {
+    const view = eveningView(records({ game: game(state) }), dayRow(day, { phase: "closed" }), []);
+    expect(view.result.type).toBe(type);
+    expect(textOf(eveningMessage(view))).toContain(expected);
+  });
+
+  it.each([
+    ["all_dead", 9, "💀 水が尽きた… 参加者は全滅した。"],
+    ["hurricane_lost", 2, "⛈ 嵐が来た！ いかだに乗れる人がいない… 全員の敗北。"],
+  ] as const)("全員が脱落した日の夕方: %s", (outcome, hurricaneDay, expected) => {
+    const r = records({
+      game: game({ status: "finished", outcome, currentDay: 2, weather: weatherOf({}, hurricaneDay) }),
+      players: ["A", "B"].map((name) => player(name, name, { status: "eliminated", eliminatedDay: 2 })),
+      actions: [action("A", 1, { foodDelta: 3 }), action("B", 1, { kind: "water", foodDelta: 0, waterDelta: -2 })],
+      consumptions: [{ day: 1, survivors: 2 }],
+    });
+    const message = eveningMessage(eveningView(r, dayRow(2, { phase: "closed" }), []));
+    // 食料は 4 + 3 - 2、水は 4 - 2 - 2
+    expect(textOf(message)).toContain("*夕方の在庫:* 🐟×5   💧×0");
+    expect(textOf(message)).toContain(expected);
+    expect(buttonsOf(message)).toHaveLength(0);
+  });
+
   it("投票を締め切った後には、投票ボタンがない", () => {
     const message = eveningMessage(eveningView(base(), dayRow(2, { phase: "closed", voteKind: "shortage", eliminateCount: 1 }), []));
     expect(buttonsOf(message)).toHaveLength(0);
@@ -263,9 +289,9 @@ describe("結果の投稿", () => {
 });
 
 describe("スレッドの書き込み", () => {
-  it("嵐の日に咬まれたときは「明日の夕方まで動けない」を出さない", () => {
-    expect(woodText("A", 2, 1, true, true)).toContain("明日の夕方まで動けない");
-    expect(woodText("A", 2, 1, true, false)).not.toContain("明日の夕方まで動けない");
+  it("嵐の日に咬まれたときは「次の営業日の夕方まで動けない」を出さない", () => {
+    expect(woodText("A", 2, 1, true, true)).toContain("次の営業日の夕方まで動けない");
+    expect(woodText("A", 2, 1, true, false)).not.toContain("次の営業日の夕方まで動けない");
   });
 
   it("快晴で水が得られなかったときも、誰が水汲みに行ったかを書く", () => {

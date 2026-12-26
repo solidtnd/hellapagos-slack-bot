@@ -59,15 +59,16 @@ describe("夕方の処理", () => {
     const slack = new RecordingSlack();
     const gameId = await seedGame(repo);
     await runMorning(makeDeps(DATES[0]!, 9, undefined, slack));
-    // 3人: 持ち込みは食料5、水6。1日目の消費の後は食料2、水3
-    for (const u of ["U1", "U2", "U3"]) await act(repo, gameId, 1, u, idle);
+    // 3人: 持ち込みは食料6、水6。食料だけを1減らし（記録として）、1日目の消費の後を食料2、水3にする
+    await act(repo, gameId, 1, "U1", { ...idle, foodDelta: -1 });
+    for (const u of ["U2", "U3"]) await act(repo, gameId, 1, u, idle);
     await runEvening(makeDeps(DATES[0]!, 17, undefined, slack));
     await runMorning(makeDeps(DATES[1]!, 9, undefined, slack));
 
-    // 2日目: U1 だけアクション。食料 2 < 3 なので、U2 は釣りを選ぶ（fish は 0 → 食料1）。
+    // 2日目: U1 だけアクション。食料 2 < 3 なので、U2 の選択肢は釣りだけ（乱数 2 でも釣り。fish は 0 → 食料1）。
     // 食料が 3 になって足りたので、U3 は3種類から選ぶ（2 → 伐採）
     await act(repo, gameId, 2, "U1", idle);
-    await runEvening(makeDeps(DATES[1]!, 17, rngOf([0, 0, 2]), slack));
+    await runEvening(makeDeps(DATES[1]!, 17, rngOf([2, 0, 2]), slack));
 
     const records = await repo.loadRecords(gameId);
     const autos = records.actions.filter((a) => a.day === 2 && a.isAuto);
@@ -82,7 +83,7 @@ describe("夕方の処理", () => {
     const slack = new RecordingSlack();
     const gameId = await seedGame(repo);
     await runMorning(makeDeps(DATES[0]!, 9, undefined, slack));
-    // 2人: 食料3、水4。木材12で2席。消費後に食料1 < 2 なので、もう少し足す
+    // 2人: 持ち込みは食料4、水4。木材12で2席、釣りで食料7。消費後は食料5、水2で、2人が脱出できる
     await act(repo, gameId, 1, "U1", { kind: "wood", foodDelta: 0, woodDelta: 12, woodExtra: 5 });
     await act(repo, gameId, 1, "U2", { kind: "fish", foodDelta: 3 });
     await runEvening(makeDeps(DATES[0]!, 17, undefined, slack));
@@ -93,7 +94,7 @@ describe("夕方の処理", () => {
     const morning = await repo.getDay(gameId, 1);
     const update = JSON.stringify(slack.updates.find((u) => u.ts === morning?.morningTs));
     expect(update).toContain("U1");
-    expect(update).not.toContain("まだ誰も流れ着いていない");
+    expect(update).not.toContain("まだ誰も島に流れ着いていない");
     expect(slack.channelTexts().slice(-2)).toEqual([
       `🏝 ヘルパゴス 第${gameId}ゲーム ─ 1日目の夕方`,
       `🏝 ヘルパゴス 第${gameId}ゲーム ─ 終了`,

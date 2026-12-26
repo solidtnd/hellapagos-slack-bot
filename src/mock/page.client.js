@@ -14,7 +14,7 @@
   var closedThreads = {};
 
   var PHASES = { action: "アクションの受付中", closing: "受付の締め切り", vote: "投票中", tallying: "集計中", closed: "終了" };
-  var OUTCOMES = { escaped: "脱出", all_dead: "全滅", hurricane_lost: "嵐で取り残された", no_players: "参加者なし" };
+  var OUTCOMES = { escaped: "脱出", all_dead: "全滅", hurricane_lost: "嵐で全員敗北", no_players: "参加者なし" };
   var TIME_FMT = new Intl.DateTimeFormat("ja-JP", {
     timeZone: "Asia/Tokyo",
     month: "numeric",

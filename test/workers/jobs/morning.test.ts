@@ -1,3 +1,4 @@
+import type { Repository } from "@/db/repository";
 import { runEvening } from "@/jobs/evening";
 import { runMorning } from "@/jobs/morning";
 import { runOnce } from "@/jobs/run";
@@ -93,7 +94,7 @@ describe("朝の処理", () => {
   it("嵐の投票: 翌朝、残った人が脱出し、投票の結果、ゲームの結果の順に投稿される。新しいゲームはその朝には始まらない", async () => {
     const repo = newRepo();
     const slack = new RecordingSlack();
-    // 1日目に嵐。木材6で1席、食料と水は十分 → K = 1、3人なので2人を投票で残す
+    // 1日目に嵐。木材6で1席、食料と水は十分 → K = 1、3人なので2人を投票で脱落させる
     const gameId = await seedGame(repo, "2026-12-14", weatherOf({}, 1));
     await runMorning(makeDeps("2026-12-14", 9, undefined, slack));
     await act(repo, gameId, 1, "U1", { kind: "wood", foodDelta: 0, woodDelta: 6, woodExtra: 5 });
@@ -152,6 +153,51 @@ describe("朝の処理", () => {
     await expect(
       runOnce(deps, [env.DB.prepare("INSERT INTO days (game_id, day, date, phase) VALUES (?, 1, '2026-12-14', 'action')").bind(game.id)]),
     ).resolves.toBeUndefined();
+  });
+
+  describe("投票の集計が途中で止まる、重なる", () => {
+    /** 1日目の嵐で投票の日にする。3人のうち U1 だけが乗れる。 */
+    const hurricaneVote = async () => {
+      const repo = newRepo();
+      const slack = new RecordingSlack();
+      const gameId = await seedGame(repo, "2026-12-14", weatherOf({}, 1));
+      await runMorning(makeDeps("2026-12-14", 9, undefined, slack));
+      await act(repo, gameId, 1, "U1", { kind: "wood", foodDelta: 0, woodDelta: 6, woodExtra: 5 });
+      await act(repo, gameId, 1, "U2", idle);
+      await act(repo, gameId, 1, "U3", idle);
+      await runEvening(makeDeps("2026-12-14", 17, undefined, slack));
+      await repo.upsertVote(gameId, 1, "U1", "U2", "t");
+      await repo.upsertVote(gameId, 1, "U2", "U3", "t");
+      return { repo, slack, gameId };
+    };
+
+    const statuses = async (repo: Repository, gameId: number) => (await repo.getPlayers(gameId)).map((p) => p.status);
+
+    it("tallying のまま止まった後に再実行すると、続きから集計される", async () => {
+      const { repo, slack, gameId } = await hurricaneVote();
+      await repo.changePhase(gameId, 1, "vote", "tallying");
+      await runMorning(makeDeps("2026-12-15", 9, undefined, slack));
+      expect(await statuses(repo, gameId)).toEqual(["escaped", "eliminated", "eliminated"]);
+      expect(await gameOf(repo, gameId)).toMatchObject({ status: "finished", outcome: "escaped" });
+    });
+
+    it("同時に2回実行されても、脱落と消費は1回分だけで、新しいゲームは始まらない", async () => {
+      const { repo, slack, gameId } = await hurricaneVote();
+      // 乱数を変えて、2つの処理が別の人を選びうるようにする
+      const run = (roll: number) => runMorning(makeDeps("2026-12-15", 9, rngOf([roll]), slack));
+      await Promise.all([run(0), run(1)]);
+      expect((await statuses(repo, gameId)).filter((s) => s === "eliminated")).toHaveLength(2);
+      expect((await repo.loadRecords(gameId)).consumptions).toEqual([{ day: 1, survivors: 1 }]);
+      expect(await repo.getActiveGame()).toBeNull();
+    });
+  });
+
+  it("ゲームのない朝に同時に2回実行されても、ゲームは1つだけ始まる", async () => {
+    const slack = new RecordingSlack();
+    const run = () => runMorning(makeDeps("2026-12-14", 9, undefined, slack));
+    await Promise.all([run(), run()]);
+    const { results } = await env.DB.prepare("SELECT status, current_day FROM games").all();
+    expect(results).toEqual([{ status: "active", current_day: 1 }]);
   });
 
   it("夕方の処理が1日実行されなかった場合: 翌営業日の朝は新しい日を作らず、その日の夕方に前の日の分が処理される", async () => {

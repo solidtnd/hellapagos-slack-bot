@@ -52,7 +52,7 @@ const resultBlocks = (view: EveningView): Block[] => {
   const r = view.result;
   switch (r.type) {
     case "waiting":
-      return [section("今日は誰も流れ着かなかった。明日の朝を待とう。")];
+      return [section("今日は誰も流れ着かなかった。次の営業日の朝を待とう。")];
     case "no_players":
       return [section(`${LAST_JOIN_DAY}日目まで、誰も島に流れ着かなかった。このゲームは参加者なしで終わった。`)];
     case "consume":

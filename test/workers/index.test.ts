@@ -64,7 +64,7 @@ describe("scheduled()", () => {
       expect(post?.params.text).toContain("1日目");
     });
 
-    it("dev の cron（0 0-9 * * MON-FRI）は、仮の時刻を次の定時へ進めて、その定時処理を Slack API で出す", async () => {
+    it("開発用の cron（0 0-9 * * MON-FRI）は、仮の時刻を次の定時へ進めて、その定時処理を Slack API で出す", async () => {
       api = stubSlackApi();
       await scheduled("0 0-9 * * MON-FRI", "2026-12-14T00:00:00Z", prodEnv);
       expect(await readVirtualNow(env.DB, new Date())).toEqual(new Date("2026-12-14T00:00:00Z"));
@@ -100,6 +100,25 @@ describe("fetch()", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toContain("text/html");
     expect(await res.text()).toContain("ヘルパゴス モック");
+  });
+});
+
+describe("モックの API への、ほかのサイトからの操作", () => {
+  const reset = (host: string, contentType: string) => {
+    const request = new Request(`http://${host}/mock/api/reset`, { method: "POST", headers: { "content-type": contentType }, body: "{}" });
+    return worker.fetch(request, mockEnv, createExecutionContext());
+  };
+
+  it("localhost 以外の名前で届いたリクエストは 403 で、何も変えない", async () => {
+    await seedGame(newRepo());
+    expect((await reset("evil.example", "application/json")).status).toBe(403);
+    expect(await newRepo().getActiveGame()).not.toBeNull();
+  });
+
+  it("Content-Type が application/json でなければ 400 で、何も変えない", async () => {
+    await seedGame(newRepo());
+    expect((await reset("localhost", "text/plain")).status).toBe(400);
+    expect(await newRepo().getActiveGame()).not.toBeNull();
   });
 });
 

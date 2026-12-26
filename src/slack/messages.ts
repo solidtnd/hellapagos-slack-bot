@@ -43,7 +43,7 @@ export const ACTION_LABEL: Record<ActionKind, string> = {
 
 /** 本人だけに見えるメッセージ。 */
 export const EPHEMERAL = {
-  alreadyActed: "今日はもうアクション済みです。また明日！",
+  alreadyActed: "今日はもうアクション済みです。また次の営業日に！",
   closed: "今日のアクションの受付は終了しました。",
   sick: `${ICON.sick} ヘビに咬まれた毒が残っていて、今日はアクションできません。投票には参加できます。`,
   eliminated: "あなたはこのゲームから脱落しています。次のゲームから参加できます。",
