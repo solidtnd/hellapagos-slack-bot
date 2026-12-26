@@ -42,10 +42,12 @@ export const weatherLabel = (weather: Weather): string => {
   return `${name} ─ ${water}`;
 };
 
+export const ACTION_NAME: Record<ActionKind, string> = { fish: "釣り", water: "水汲み", wood: "伐採" };
+
 export const ACTION_LABEL: Record<ActionKind, string> = {
-  fish: "🎣 釣り",
-  water: "🪣 水汲み",
-  wood: "🪓 伐採",
+  fish: `🎣 ${ACTION_NAME.fish}`,
+  water: `🪣 ${ACTION_NAME.water}`,
+  wood: `🪓 ${ACTION_NAME.wood}`,
 };
 
 export const woodChoiceLabel = (extra: number): string => {
@@ -96,23 +98,29 @@ export const RANKING_HELP: Record<keyof typeof RANKING_LABEL, string> = {
   luck: "伐採でヘビに咬まれた回数が、確率どおりの場合よりどれだけ少ないか。「+1」なら1回少ない。",
 };
 
-/** 称号。並べる順に書く。record は記録の書き方、help は「説明を見る」で出す説明。 */
-export const TITLES: readonly { key: TitleKey; label: string; record: (value: number) => string; help: string }[] = [
-  { key: "fishing", label: "🎣 釣り名人", record: (n) => `食料${n}`, help: "1ゲームで集めた食料が一番多い人。" },
-  { key: "water", label: "🪣 水汲み名人", record: (n) => `水${n}`, help: "1ゲームで集めた水が一番多い人。" },
-  { key: "wood", label: "🪓 きこり", record: (n) => `木材${n}`, help: "1ゲームで集めた木材が一番多い人。" },
-  { key: "escaped", label: "🛶 脱出王", record: (n) => `${n}回`, help: "島を脱出した回数が一番多い人。" },
-  { key: "joined", label: "🏝 島の常連", record: (n) => `${n}回`, help: "ゲームに参加した回数が一番多い人。" },
-  { key: "bitten", label: "🐍 ヘビの友", record: (n) => `${n}回`, help: "ヘビに咬まれた回数が一番多い人。" },
-  { key: "votedOut", label: "🗳 尊い犠牲", record: (n) => `${n}回`, help: "投票で脱落した回数が一番多い人。" },
-  { key: "bigWins", label: "💰 一攫千金", record: (n) => `${n}回`, help: "伐採で追加5本に成功した回数が一番多い人。" },
+/** 称号の記録の範囲。 */
+export type TitleScope = "game" | "total";
+
+export const TITLE_SCOPE_LABEL: Record<TitleScope, string> = { game: "🏅 称号（1ゲームの記録）", total: "🏅 称号（通算の記録）" };
+
+/** 称号。並べる順に書く。record は記録の書き方、scope は「1ゲームの記録」か「通算の記録」か、help は説明のモーダルに出す説明。 */
+export const TITLES: readonly { key: TitleKey; scope: TitleScope; label: string; record: (value: number) => string; help: string }[] = [
+  { key: "fishing", scope: "game", label: "🎣 釣り名人", record: (n) => `食料${n}`, help: "1ゲームで集めた食料が一番多い人。" },
+  { key: "water", scope: "game", label: "🪣 水汲み名人", record: (n) => `水${n}`, help: "1ゲームで集めた水が一番多い人。" },
+  { key: "wood", scope: "game", label: "🪓 きこり", record: (n) => `木材${n}`, help: "1ゲームで集めた木材が一番多い人。" },
+  { key: "escaped", scope: "total", label: "🛶 脱出王", record: (n) => `${n}回`, help: "島を脱出した回数が一番多い人。" },
+  { key: "joined", scope: "total", label: "🏝 島の常連", record: (n) => `${n}回`, help: "ゲームに参加した回数が一番多い人。" },
+  { key: "bitten", scope: "total", label: "🐍 ヘビの友", record: (n) => `${n}回`, help: "ヘビに咬まれた回数が一番多い人。" },
+  { key: "votedOut", scope: "total", label: "🗳 尊い犠牲", record: (n) => `${n}回`, help: "投票で脱落した回数が一番多い人。" },
+  { key: "bigWins", scope: "total", label: "💰 一攫千金", record: (n) => `${n}回`, help: "伐採で追加5本に成功した回数が一番多い人。" },
   {
     key: "closestCall",
+    scope: "game",
     label: "😇 九死に一生",
     record: (n) => `${n}票`,
     help: "脱落しなかった投票で、一番多くの票を集めた人。1回の投票の得票数で比べる。",
   },
-  { key: "firstActs", label: "🌅 一番乗り", record: (n) => `${n}回`, help: "その日最初に行動した回数が一番多い人。" },
+  { key: "firstActs", scope: "total", label: "🌅 一番乗り", record: (n) => `${n}回`, help: "その日最初に行動した回数が一番多い人。" },
 ];
 
 export const HOME_TEXT = {
@@ -122,6 +130,6 @@ export const HOME_TEXT = {
   nobody: "まだいない",
   notYet: "まだない",
   noTrend: "まだ記録がない",
-  help: "説明を見る",
+  help: "ランキングと称号の説明を見る",
   helpScope: "どれも終わったゲームの記録です。bot が代行した行動は数えません（参加と脱出の回数には入ります）。",
 } as const;

@@ -33,7 +33,7 @@ export class WebApiSlack implements SlackPort {
   }
 
   async publishHome(args: { userId: string; view: HomeView }): Promise<void> {
-    // slack-edge の型は App Home のグラフを認めていないので、送る直前のここだけで型を合わせる
+    // slack-edge の型は App Home のグラフと表（table）を認めていないので、送る直前のここだけで型を合わせる
     await this.client.views.publish({ user_id: args.userId, view: args.view as HomeTabView });
   }
 

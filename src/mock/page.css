@@ -478,31 +478,79 @@ main {
 .blk-table td {
   white-space: nowrap;
 }
+.blk-layout {
+  max-width: 720px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-4);
+}
+.blk-layout > * {
+  flex: 2 1 160px;
+  min-width: 0;
+}
+.blk-layout > .narrow {
+  flex-grow: 1;
+}
+.blk-layout > .wide {
+  flex: 3 1 320px;
+}
+.blk-table.plain table {
+  width: auto;
+}
 .blk-chart {
+  max-width: 620px;
   margin: var(--sp-3) 0;
+  padding: var(--sp-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  font-size: var(--fs-xs);
 }
-.blk-chart dl {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: var(--sp-1) var(--sp-3);
-  margin-top: var(--sp-1);
-  font-size: var(--fs-sm);
+.blk-chart strong {
+  font-size: var(--fs-md);
 }
-.blk-chart dd {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 4em;
-  align-items: center;
+.blk-chart .bars {
+  display: flex;
   gap: var(--sp-2);
-  font-variant-numeric: tabular-nums;
+  margin: var(--sp-2) 0;
+  padding: 0;
+  list-style: none;
+  text-align: center;
 }
-.blk-chart .track {
+.blk-chart li {
+  flex: 1;
+  min-width: 0;
+}
+.blk-chart .plot {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: 180px;
+  border-bottom: 1px solid var(--line);
+}
+.blk-chart .plot i {
+  flex-shrink: 1;
+  background: #e8692a;
+  border-radius: 3px 3px 0 0;
+}
+.blk-chart .pie {
+  width: 180px;
+  height: 180px;
+  margin: var(--sp-2) auto;
+  border-radius: 50%;
+}
+.blk-chart .legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-1) var(--sp-3);
+}
+.blk-chart .legend i {
+  display: inline-block;
+  width: 10px;
   height: 10px;
-}
-.blk-chart .track i {
-  display: block;
-  height: 100%;
-  border-radius: 0 4px 4px 0;
-  background: var(--accent);
+  margin-right: var(--sp-1);
+  border-radius: 50%;
+  background: #e8692a;
 }
 .blk-unknown {
   color: var(--danger);

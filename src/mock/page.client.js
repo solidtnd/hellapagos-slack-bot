@@ -169,8 +169,18 @@
           row.appendChild(x);
         });
         container.appendChild(row);
-      } else if (b.type === "data_table") container.appendChild(renderTable(b));
-      else if (b.type === "data_visualization") container.appendChild(renderBars(b));
+      } else if (b.type === "data_table" || b.type === "table") container.appendChild(renderTable(b));
+      else if (b.type === "data_visualization") container.appendChild(b.chart.type === "pie" ? renderPie(b) : renderBars(b));
+      else if (b.type === "layout")
+        b.rows.forEach(function (r) {
+          var line = el("div", "blk-layout");
+          r.items.forEach(function (item) {
+            var cell = el("div", item.width || "standard");
+            renderBlocks([item.block], cell, ctx);
+            line.appendChild(cell);
+          });
+          container.appendChild(line);
+        });
       else if (b.type === "input" && ctx && ctx.form) {
         renderInput(b, container, ctx.form);
       } else container.appendChild(el("div", "blk-unknown", "未対応のブロック: " + esc(b.type)));
@@ -192,10 +202,10 @@
     }
     return el(
       "div",
-      "blk-table",
-      '<table class="mini"><caption>' +
-        esc(b.caption) +
-        "</caption><thead>" +
+      b.type === "table" ? "blk-table plain" : "blk-table",
+      '<table class="mini">' +
+        (b.caption ? "<caption>" + esc(b.caption) + "</caption>" : "") +
+        "<thead>" +
         row(b.rows[0], "th") +
         "</thead><tbody>" +
         b.rows
@@ -208,7 +218,7 @@
     );
   }
 
-  // 本物は縦の棒グラフ。ここでは値を確かめやすいように、数値付きの横棒で出す
+  // 本物の目盛りは再現せず、値を確かめやすいように棒の上に数を出す
   function renderBars(b) {
     var series = b.chart.series[0];
     var max = Math.max.apply(
@@ -222,23 +232,45 @@
       "blk-chart",
       "<strong>" +
         esc(b.title) +
-        "</strong><dl>" +
+        '</strong><ul class="bars">' +
         series.data
           .map(function (d) {
-            var width = max ? (d.value / max) * 100 : 0;
-            return (
-              "<dt>" +
-              esc(d.label) +
-              '</dt><dd><span class="track"><i style="width:' +
-              width +
-              '%"></i></span>' +
-              d.value +
-              esc(series.name) +
-              "</dd>"
-            );
+            var height = max ? (d.value / max) * 100 : 0;
+            return '<li><span class="plot">' + d.value + '<i style="height:' + height + '%"></i></span>' + esc(d.label) + "</li>";
           })
           .join("") +
-        "</dl>",
+        '</ul><div class="legend"><span><i></i>' +
+        esc(series.name) +
+        "</span></div>",
+    );
+  }
+
+  function renderPie(b) {
+    var colors = ["#e8692a", "#2a78d6", "#1f9d74"];
+    var segments = b.chart.segments;
+    var total = segments.reduce(function (sum, s) {
+      return sum + s.value;
+    }, 0);
+    var from = 0;
+    var stops = segments.map(function (s, i) {
+      var start = from;
+      from += (s.value / total) * 100;
+      return colors[i % colors.length] + " " + start + "% " + from + "%";
+    });
+    return el(
+      "div",
+      "blk-chart",
+      "<strong>" +
+        esc(b.title) +
+        '</strong><div class="pie" style="background:conic-gradient(' +
+        stops.join(",") +
+        ')"></div><div class="legend">' +
+        segments
+          .map(function (s, i) {
+            return '<span><i style="background:' + colors[i % colors.length] + '"></i>' + esc(s.label) + "</span>";
+          })
+          .join("") +
+        "</div>",
     );
   }
 

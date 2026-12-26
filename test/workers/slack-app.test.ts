@@ -156,7 +156,7 @@ describe("App Home", () => {
     expect(shownScreen(api.calls[0]!.params.view!)).toBe("games");
   });
 
-  it("「説明を見る」を押すと、押した人の trigger_id でモーダルを開き、ホームは変えない", async () => {
+  it("「ランキングと称号の説明を見る」を押すと、押した人の trigger_id でモーダルを開き、ホームは変えない", async () => {
     api = stubSlackApi();
     await send(await slackRequest(buttonPayload("U1", ACTION_IDS.homeHelp, "help")));
     expect(api.calls.map((c) => c.method)).toEqual(["views.open"]);

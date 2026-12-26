@@ -48,7 +48,7 @@ export const handleHome = async (deps: Deps, input: HomeInput): Promise<void> =>
   await deps.slack.publishHome({ userId: input.userId, view });
 };
 
-/** 「説明を見る」。 */
+/** 「ランキングと称号の説明を見る」。 */
 export const handleHomeHelp = async (deps: Deps, input: { triggerId: string }): Promise<void> => {
   await deps.slack.openModal({ triggerId: input.triggerId, view: homeHelpModal() });
 };

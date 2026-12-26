@@ -93,10 +93,15 @@ const textOf = (blocks: readonly HomeBlock[]): string => {
       if (b.type === "context") return b.elements.map((e) => ("text" in e ? e.text : "")).join(" ");
       if (b.type === "actions")
         return b.elements.map((e) => (e.type === "button" ? `[${e.text.text}${e.style ? `:${e.style}` : ""}]` : "")).join(" ");
-      if (b.type === "data_table")
-        return [b.caption, ...b.rows.map((r) => r.map((c) => ("text" in c ? c.text : "?")).join(" | "))].join("\n");
-      if (b.type === "data_visualization" && b.chart.type !== "pie")
-        return `${b.title}: ${b.chart.series[0]!.data.map((d) => `${d.label}=${d.value}`).join(" ")}`;
+      if (b.type === "data_table" || b.type === "table") {
+        const rows = b.rows.map((r) => r.map((c) => ("text" in c ? c.text : "?")).join(" | "));
+        return (b.type === "data_table" ? [b.caption, ...rows] : rows).join("\n");
+      }
+      if (b.type === "data_visualization") {
+        const data = b.chart.type === "pie" ? b.chart.segments : b.chart.series[0]!.data;
+        return `${b.title}（${b.chart.type}）: ${data.map((d) => `${d.label}=${d.value}`).join(" ")}`;
+      }
+      if (b.type === "layout") return b.rows.map((r) => textOf(r.items.map((i) => i.block as HomeBlock))).join("\n");
       return `未対応: ${b.type}`;
     })
     .join("\n");
@@ -140,19 +145,29 @@ describe("記録ページの画面", () => {
 });
 
 describe("ランキングと称号の名前", () => {
-  it("同じ順位の名前は3人まで出し、残りは人数だけにする", () => {
-    const people = Array.from({ length: 14 }, (_, i) => person(`P${i + 1}`, { escaped: 1 }));
-    expect(textOf(rankingBlocks(people))).toContain("*🛶 脱出王*\nP1さん, P2さん, P3さん ほか11人 ─ 1回");
+  it("称号は、同じ記録の人を全員出す", () => {
+    const people = Array.from({ length: 5 }, (_, i) => person(`P${i + 1}`, { escaped: 1 }));
+    expect(textOf(rankingBlocks(people))).toContain("🛶 脱出王 | P1さん, P2さん, P3さん, P4さん, P5さん | 1回");
   });
 
-  it("別々のゲームで同じ記録なら、それぞれの名前にゲームを添える", () => {
-    expect(textOf(rankingBlocks(PEOPLE))).toContain("佐藤さん（第5ゲーム）, 鈴木さん（第3ゲーム） ─ 食料14");
+  it("ランキングも、同じ順位の人を全員出す", () => {
+    const people = Array.from({ length: 5 }, (_, i) => person(`P${i + 1}`, { joined: 3, escaped: 3 }));
+    expect(textOf(rankingBlocks(people))).toContain("1位 | P1さん, P2さん, P3さん, P4さん, P5さん | 3/3回（100%）");
   });
 
-  it("表示名の & < > は実体参照にする。そのままだと全体へのメンションになりうる", () => {
-    const text = textOf(rankingBlocks([person("<!channel>", { joined: 3, extraTotal: 6, bestFood: { value: 1, gameId: 1 } })]));
-    expect(text).toContain("&lt;!channel&gt;さん");
-    expect(text).not.toContain("<!channel>");
+  it("同じ記録でも、別々のゲームなら名前に、同じゲームなら記録にゲームを添える", () => {
+    expect(textOf(rankingBlocks(PEOPLE))).toContain("佐藤さん（第5ゲーム）, 鈴木さん（第3ゲーム） | 食料14");
+    const sameGame = ["A", "B"].map((name) => person(name, { bestWater: { value: 7, gameId: 2 } }));
+    expect(textOf(rankingBlocks(sameGame))).toContain("Aさん, Bさん | 水7（第2ゲーム）");
+  });
+
+  it("名前を、mrkdwn として読まれない raw_text のセルだけに、そのままの文字で入れる", () => {
+    const blocks = rankingBlocks([person("<!channel>", { joined: 3, extraTotal: 6, bestFood: { value: 1, gameId: 1 } })]);
+    const cells = blocks.flatMap((b) => (b.type === "table" ? b.rows.flat() : [])).filter((c) => JSON.stringify(c).includes("channel"));
+    // 生存率、強運、釣り名人、島の常連
+    expect(cells).toHaveLength(4);
+    expect(cells.every((c) => c.type === "raw_text" && c.text.startsWith("<!channel>さん"))).toBe(true);
+    expect(JSON.stringify(blocks.filter((b) => b.type !== "table"))).not.toContain("channel");
   });
 
   it("該当者がいなければ「まだいない」と出す", () => {
@@ -166,8 +181,8 @@ describe("記録が少ないとき", () => {
     const games = [GAMES[2]!];
     const blocks = [...summaryBlocks(games), ...rankingBlocks([]), ...myBlocks(null), ...trendsBlocks(NO_TRENDS), ...gamesBlocks(games)];
     expect(JSON.stringify(blocks)).not.toMatch(/NaN|Infinity|null/);
-    expect(blocks.some((b) => b.type === "data_visualization")).toBe(false);
-    expect(textOf(summaryBlocks(games))).toContain("*脱出成功率* まだない\n");
+    expect(JSON.stringify(blocks)).not.toContain("data_visualization");
+    expect(textOf(summaryBlocks(games))).toContain("脱出成功率: まだない\n");
     expect(textOf(trendsBlocks(NO_TRENDS)).match(/まだ記録がない/g)).toHaveLength(4);
   });
 

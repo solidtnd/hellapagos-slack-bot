@@ -31,7 +31,7 @@ describe("App Home の表示", () => {
 
   it.each([
     ["summary", "🏝 みんなの記録"],
-    ["ranking", "🏆 ランキング"],
+    ["ranking", "🏖 生存率ランキング"],
     ["me", "🙋 あなたの記録"],
     ["trends", "📊 傾向"],
     ["games", "📜 過去のゲーム"],
