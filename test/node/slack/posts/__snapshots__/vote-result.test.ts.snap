@@ -1,0 +1,9 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`投票の結果 > 得票の多い順、脱落者に印、同票の抽選を書く 1`] = `
+"🏝 ヘルパゴス 第3ゲーム ─ 2日目の投票の結果
+❌ Bさん 1票
+　 Cさん 1票
+Bさんが犠牲になった。
+同票だったので、bot が抽選で決めた。"
+`;

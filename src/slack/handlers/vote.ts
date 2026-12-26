@@ -5,11 +5,10 @@
 import type { Day, Game, Player } from "@/db/records";
 import type { Deps } from "@/deps";
 import { isBittenOn } from "@/game/players";
-import { eveningMessage } from "@/slack/blocks/evening";
-import { voteModal } from "@/slack/blocks/modals";
-import { EPHEMERAL } from "@/slack/messages";
-import { eveningView } from "@/slack/views";
-import { currentDayOf, tell } from "./common";
+import { voteModal } from "@/slack/modals";
+import { eveningMessage, eveningView } from "@/slack/posts/evening";
+import { currentDayOf } from "./common";
+import { EPHEMERAL, tell } from "./reply";
 
 interface VoteButtonInput {
   userId: string;

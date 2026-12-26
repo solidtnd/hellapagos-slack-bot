@@ -1,8 +1,8 @@
 import { runEvening } from "@/jobs/evening";
 import { runMorning } from "@/jobs/morning";
 import { handleActionButton, handleWoodSubmit } from "@/slack/handlers/action";
+import { EPHEMERAL } from "@/slack/handlers/reply";
 import { ACTION_IDS, encodeDayRef } from "@/slack/ids";
-import { EPHEMERAL } from "@/slack/messages";
 import { newRepo, resetDb, seedGame } from "@test/workers/helpers/db";
 import { makeDeps, rngOf } from "@test/workers/helpers/deps";
 import { act, DATES } from "@test/workers/helpers/game";

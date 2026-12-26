@@ -1,8 +1,7 @@
-import { WOOD_PER_SEAT } from "@/game/constants";
-import type { Stock } from "@/game/stock";
-import { ICON, san } from "@/slack/messages";
-import type { ButtonElement } from "@/slack/port";
+/** Block Kit の部品。投稿、モーダル、App Home のどれでも使う。 */
+
 import type { ContextBlock, DividerBlock, HeaderBlock, MrkdwnTextField, PlainTextField, SectionBlock } from "slack-edge";
+import type { ButtonElement } from "./port";
 
 export const mrkdwn = (text: string): MrkdwnTextField => {
   return { type: "mrkdwn", text };
@@ -40,24 +39,4 @@ export const button = (
   confirm?: ButtonElement["confirm"],
 ): ButtonElement => {
   return { type: "button", action_id: actionId, text: plain(text), value, ...(style ? { style } : {}), ...(confirm ? { confirm } : {}) };
-};
-
-/** 「🐟×34   💧×41   🛶 いかだの席 4（🪵 3/6）」 */
-export const stockLine = (stock: Stock): string => {
-  return `${ICON.food}×${stock.food}   ${ICON.water}×${stock.water}   ${ICON.raft} いかだの席 ${stock.rafts}（${ICON.wood} ${stock.woodProgress}/${WOOD_PER_SEAT}）`;
-};
-
-/** 名前の一覧。空なら「なし」。 */
-export const names = (list: readonly string[]): string => {
-  return list.length === 0 ? "なし" : list.map(san).join(", ");
-};
-
-/** 脱落者の一覧。「Aさん（3日目）, Bさん（4日目）」。空なら「なし」。 */
-export const eliminatedNames = (list: readonly { name: string; day: number }[]): string => {
-  return list.length === 0 ? "なし" : list.map((p) => `${san(p.name)}（${p.day}日目）`).join(", ");
-};
-
-/** 投稿の見出し。通知の本文にも同じものを使う。「🏝 ヘルパゴス 第3ゲーム ─ 5日目の朝」 */
-export const postTitle = (gameId: number, label: string): string => {
-  return `🏝 ヘルパゴス 第${gameId}ゲーム ─ ${label}`;
 };

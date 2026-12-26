@@ -1,8 +1,10 @@
+/** 伐採と投票のモーダル。 */
+
 import { BITE_ODDS, MAX_WOOD_EXTRA } from "@/game/constants";
-import { encodeDayRef, INPUT_IDS, MODAL_IDS, type DayRef } from "@/slack/ids";
-import { MORNING_TIME, plainSan } from "@/slack/messages";
-import type { ModalView, OptionObject } from "@/slack/port";
-import { context, plain, section } from "./parts";
+import { context, plain, section } from "./blocks";
+import { encodeDayRef, INPUT_IDS, MODAL_IDS, type DayRef } from "./ids";
+import type { ModalView, OptionObject } from "./port";
+import { MORNING_TIME, plainSan } from "./wording";
 
 const woodChoiceLabel = (extra: number): string => {
   if (extra === 0) return "追加0本（安全）";

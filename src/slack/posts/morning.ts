@@ -1,22 +1,18 @@
+/** 朝の投稿（スレッドの親）。 */
+
+import type { GameRecords } from "@/db/records";
 import { LAST_JOIN_DAY, VOYAGE_SUPPLY, WOOD_PER_SEAT } from "@/game/constants";
-import type { Stock } from "@/game/stock";
+import { isSickOn, survivorsOnDay } from "@/game/players";
+import { morningStock, stockBeforeConsumption, type Stock } from "@/game/stock";
 import { hurricaneCapacity } from "@/game/survival";
 import type { Weather } from "@/game/weather";
+import { button, context, divider, fields, header, plain, section } from "@/slack/blocks";
 import { ACTION_IDS, encodeDayRef } from "@/slack/ids";
-import { ACTION_LABEL, EVENING_TIME, ICON, san } from "@/slack/messages";
 import type { Block, ButtonElement, Message } from "@/slack/port";
-import { button, context, divider, eliminatedNames, fields, header, plain, postTitle, section } from "./parts";
+import { ACTION_LABEL, EVENING_TIME, ICON, san } from "@/slack/wording";
+import { eliminatedList, eliminatedNames, postTitle, type Eliminated } from "./parts";
 
-const weatherLabel = (weather: Weather): string => {
-  const water = weather.water === 0 ? "水汲みでは水が得られない" : `水汲みで ${ICON.water}+${weather.water}`;
-  if (weather.hurricane) {
-    return `⛈ *嵐が来る！* 夕方に出航。乗れるのは、席と ${ICON.food}×${VOYAGE_SUPPLY}・${ICON.water}×${VOYAGE_SUPPLY} がそろった人数まで ─ ${water}`;
-  }
-  const name = { 0: "☀️ 快晴", 1: "🌦 小雨", 2: "🌧 雨", 3: "☔ 大雨" }[weather.water];
-  return `${name} ─ ${water}`;
-};
-
-export interface MorningView {
+interface MorningView {
   gameId: number;
   day: number;
   weather: Weather;
@@ -26,13 +22,47 @@ export interface MorningView {
   stock: Stock;
   /** 生存している参加者。sick は前の日に咬まれた人（今日はアクションできない）。 */
   alive: { name: string; sick: boolean }[];
-  eliminated: { name: string; day: number }[];
+  eliminated: Eliminated[];
   /** 今日アクションできる人（病気の人を除く生存者）の数と、そのうちアクションを済ませた人の数。 */
   canAct: number;
   acted: number;
   /** false なら受付終了の形（ボタンなし）。17:00 に書き換える。 */
   open: boolean;
 }
+
+/**
+ * 朝の投稿の値。名簿はその日の朝の時点のもの（今の status ではない）。
+ * 夕方や締め切りで投稿を書き換えても、その日の朝にいた人をそのまま載せる。
+ * ただし、その日に流れ着いた人は名簿に加え、在庫はその日のアクションまでを含めた今の数にする。
+ * その日の代行は在庫に含めない。代行の分は夕方の投稿にまとめて出し、朝の投稿はスレッドの結果と数を合わせる。
+ */
+export const morningView = (records: GameRecords, day: number, open: boolean): MorningView => {
+  const { game, players } = records;
+  const alive = survivorsOnDay(players, day);
+  const canAct = alive.filter((p) => !isSickOn(p, day));
+  const actedIds = new Set(records.actions.filter((a) => a.day === day && !a.isAuto).map((a) => a.userId));
+  return {
+    gameId: game.id,
+    day,
+    weather: game.weather[day - 1]!,
+    morningStock: morningStock(records, day),
+    stock: stockBeforeConsumption({ ...records, actions: records.actions.filter((a) => !(a.day === day && a.isAuto)) }, day),
+    alive: alive.map((p) => ({ name: p.displayName, sick: isSickOn(p, day) })),
+    eliminated: eliminatedList(players, day),
+    canAct: canAct.length,
+    acted: canAct.filter((p) => actedIds.has(p.userId)).length,
+    open,
+  };
+};
+
+const weatherLabel = (weather: Weather): string => {
+  const water = weather.water === 0 ? "水汲みでは水が得られない" : `水汲みで ${ICON.water}+${weather.water}`;
+  if (weather.hurricane) {
+    return `⛈ *嵐が来る！* 夕方に出航。乗れるのは、席と ${ICON.food}×${VOYAGE_SUPPLY}・${ICON.water}×${VOYAGE_SUPPLY} がそろった人数まで ─ ${water}`;
+  }
+  const name = { 0: "☀️ 快晴", 1: "🌦 小雨", 2: "🌧 雨", 3: "☔ 大雨" }[weather.water];
+  return `${name} ─ ${water}`;
+};
 
 /** 朝から増えた分。「朝から+4」。変わっていなければ空。 */
 const sinceMorning = (now: number, morning: number, unit = ""): string => {
@@ -99,7 +129,7 @@ const NO_WATER_CONFIRM: ButtonElement["confirm"] = {
   deny: plain("やめる"),
 };
 
-/** 朝の投稿（スレッドの親）。アクションのたびと 17:00 に、同じ形で作り直す。 */
+/** 朝の投稿。アクションのたびと 17:00 に、同じ形で作り直す。 */
 export const morningMessage = (view: MorningView): Message => {
   const ref = encodeDayRef({ gameId: view.gameId, day: view.day });
   const joinNote = view.day <= LAST_JOIN_DAY ? `途中参加は ${LAST_JOIN_DAY}日目まで（ボタンを押すと参加）` : "途中参加は締め切りました";

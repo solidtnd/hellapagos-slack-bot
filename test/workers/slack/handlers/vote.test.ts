@@ -1,8 +1,8 @@
 import { runEvening } from "@/jobs/evening";
 import { runMorning } from "@/jobs/morning";
+import { EPHEMERAL } from "@/slack/handlers/reply";
 import { handleVoteButton, handleVoteSubmit } from "@/slack/handlers/vote";
 import { encodeDayRef } from "@/slack/ids";
-import { EPHEMERAL } from "@/slack/messages";
 import { weatherOf } from "@test/helpers/weather";
 import { newRepo, resetDb, seedGame } from "@test/workers/helpers/db";
 import { makeDeps } from "@test/workers/helpers/deps";

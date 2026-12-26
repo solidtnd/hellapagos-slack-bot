@@ -7,13 +7,12 @@ import type { Deps } from "@/deps";
 import { rollAction } from "@/game/actions";
 import { LAST_JOIN_DAY, MAX_WOOD_EXTRA, SUPPLY_PER_PLAYER, type ActionKind, type WoodExtra } from "@/game/constants";
 import { isSickOn } from "@/game/players";
-import { woodModal } from "@/slack/blocks/modals";
-import { morningMessage } from "@/slack/blocks/morning";
-import { fishText, joinedText, waterText, woodText } from "@/slack/blocks/thread";
 import { ACTION_IDS } from "@/slack/ids";
-import { EPHEMERAL } from "@/slack/messages";
-import { morningView } from "@/slack/views";
-import { currentDayOf, tell } from "./common";
+import { woodModal } from "@/slack/modals";
+import { morningMessage, morningView } from "@/slack/posts/morning";
+import { fishText, joinedText, waterText, woodText } from "@/slack/posts/thread";
+import { currentDayOf } from "./common";
+import { EPHEMERAL, tell } from "./reply";
 
 interface ActionButtonInput {
   userId: string;

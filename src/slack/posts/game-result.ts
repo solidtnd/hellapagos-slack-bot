@@ -1,41 +1,34 @@
+/** ゲームの結果の投稿。 */
+
+import type { GameRecords } from "@/db/records";
+import { currentStock } from "@/game/stock";
 import type { GameOutcome } from "@/game/survival";
-import { ICON, MORNING_TIME, san } from "@/slack/messages";
+import { context, divider, header, section } from "@/slack/blocks";
 import type { Block, Message } from "@/slack/port";
-import { context, divider, eliminatedNames, header, names, postTitle, section } from "./parts";
+import { ICON, MORNING_TIME } from "@/slack/wording";
+import { eliminatedList, eliminatedNames, names, postTitle, type Eliminated } from "./parts";
 
-export interface VoteResultView {
-  gameId: number;
-  day: number;
-  /** その日の生存者全員。得票の多い順。 */
-  rows: { name: string; count: number; eliminated: boolean }[];
-  tieBroken: boolean;
-  noVotes: boolean;
-}
-
-/** 投票の結果。誰が誰に投票したかは出さない。 */
-export const voteResultMessage = (view: VoteResultView): Message => {
-  const shown = view.rows.filter((r) => r.count > 0 || r.eliminated);
-  const lines = shown.map((r) => `${r.eliminated ? "❌" : "　"} ${san(r.name)} ${r.count}票`);
-  const title = postTitle(view.gameId, `${view.day}日目の投票の結果`);
-  const blocks: Block[] = [
-    header(title),
-    section(lines.length > 0 ? lines.join("\n") : "（票はなかった）"),
-    section(`${names(view.rows.filter((r) => r.eliminated).map((r) => r.name))}が犠牲になった。`),
-  ];
-  if (view.noVotes) blocks.push(context("誰も投票しなかったので、bot が全員の中から抽選で選んだ。"));
-  else if (view.tieBroken) blocks.push(context("同票だったので、bot が抽選で決めた。"));
-  return { text: title, blocks };
-};
-
-export interface GameResultView {
+interface GameResultView {
   gameId: number;
   outcome: GameOutcome;
   /** 最後の日（かかった日数）。 */
   days: number;
   rafts: number;
   escaped: string[];
-  eliminated: { name: string; day: number }[];
+  eliminated: Eliminated[];
 }
+
+export const gameResultView = (records: GameRecords): GameResultView => {
+  const { game, players } = records;
+  return {
+    gameId: game.id,
+    outcome: game.outcome!,
+    days: game.currentDay,
+    rafts: currentStock(records).rafts,
+    escaped: players.filter((p) => p.status === "escaped").map((p) => p.displayName),
+    eliminated: eliminatedList(players),
+  };
+};
 
 const OUTCOME_TEXT: Record<GameOutcome, string> = {
   escaped: `${ICON.raft} *脱出成功！* いかだで島を脱出した。`,

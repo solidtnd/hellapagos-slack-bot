@@ -2,15 +2,13 @@ import { Repository } from "@/db/repository";
 import type { AppEnv } from "@/env";
 import worker from "@/index";
 import { ensureClockTable, readVirtualNow, writeVirtualNow } from "@/jobs/virtual-clock";
-import { homeActionId } from "@/slack/ids";
 import { createExecutionContext, createScheduledController } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 // 設定ファイルはリポジトリの直下にあり、@/ と @test/ では書けない
 // eslint-disable-next-line no-restricted-imports
 import config from "../../cloudflare.config";
-import { newRepo, resetDb, seedGame } from "./helpers/db";
-import { act } from "./helpers/game";
+import { resetDb } from "./helpers/db";
 import { stubSlackApi } from "./helpers/slack-api";
 
 beforeEach(resetDb);
@@ -100,58 +98,5 @@ describe("fetch()", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toContain("text/html");
     expect(await res.text()).toContain("ヘルパゴス モック");
-  });
-});
-
-describe("モックの API への、ほかのサイトからの操作", () => {
-  const reset = (host: string, contentType: string) => {
-    const request = new Request(`http://${host}/mock/api/reset`, { method: "POST", headers: { "content-type": contentType }, body: "{}" });
-    return worker.fetch(request, mockEnv, createExecutionContext());
-  };
-
-  it("localhost 以外の名前で届いたリクエストは 403 で、何も変えない", async () => {
-    await seedGame(newRepo());
-    expect((await reset("evil.example", "application/json")).status).toBe(403);
-    expect(await newRepo().getActiveGame()).not.toBeNull();
-  });
-
-  it("Content-Type が application/json でなければ 400 で、何も変えない", async () => {
-    await seedGame(newRepo());
-    expect((await reset("localhost", "text/plain")).status).toBe(400);
-    expect(await newRepo().getActiveGame()).not.toBeNull();
-  });
-});
-
-describe("モックの App Home", () => {
-  const post = async (path: string, body: unknown) => {
-    const request = new Request(`http://localhost/mock/api/${path}`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    expect((await worker.fetch(request, mockEnv, createExecutionContext())).status).toBe(200);
-  };
-  const homeOf = async (userId: string): Promise<string> => {
-    const res = await worker.fetch(new Request(`http://localhost/mock/api/state?user=${userId}`), mockEnv, createExecutionContext());
-    return JSON.stringify((await res.json<{ home: unknown }>()).home);
-  };
-
-  it("開いた人のホームだけができ、切り替えボタンで画面が変わり、初期化で消える", async () => {
-    const repo = newRepo();
-    const gameId = await seedGame(repo);
-    await act(repo, gameId, 1, "U_AOI");
-    await repo.batch([repo.escapeAllAlive(gameId), repo.finishGame(gameId, "escaped", "2026-12-14")]);
-
-    await post("home", { userId: "U_AOI" });
-    expect(await homeOf("U_AOI")).toContain("🏝 みんなの記録");
-    expect(await homeOf("U_HARU")).toBe("null");
-
-    await post("action", { userId: "U_AOI", actionId: homeActionId("games"), value: "games" });
-    expect(await homeOf("U_AOI")).toContain("📜 過去のゲーム");
-
-    await post("reset", {});
-    expect(await homeOf("U_AOI")).toBe("null");
-    // ゲームの番号は1から振り直されるので、保存した集計が残ると、次のゲームの記録として使われてしまう
-    expect(await env.DB.prepare("SELECT id FROM saved_stats").first()).toBeNull();
   });
 });

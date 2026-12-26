@@ -3,16 +3,12 @@
  */
 
 import type { Deps } from "@/deps";
-import {
-  emptyHomeView,
-  gamesBlocks,
-  homeHelpModal,
-  homeView,
-  myBlocks,
-  rankingBlocks,
-  summaryBlocks,
-  trendsBlocks,
-} from "@/slack/blocks/home";
+import { gamesBlocks } from "@/slack/home/games";
+import { myBlocks } from "@/slack/home/me";
+import { homeHelpModal, rankingBlocks } from "@/slack/home/ranking";
+import { summaryBlocks } from "@/slack/home/summary";
+import { trendsBlocks } from "@/slack/home/trends";
+import { emptyHomeView, homeView } from "@/slack/home/view";
 import { HOME_SCREENS, type HomeScreen } from "@/slack/ids";
 import type { HomeBlock } from "@/slack/port";
 

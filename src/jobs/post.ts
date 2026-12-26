@@ -5,10 +5,10 @@
 
 import type { Day, Game, GameRecords, VoteRecord } from "@/db/records";
 import type { Deps } from "@/deps";
-import { eveningMessage } from "@/slack/blocks/evening";
-import { morningMessage } from "@/slack/blocks/morning";
-import { gameResultMessage, voteResultMessage } from "@/slack/blocks/result";
-import { eveningView, gameResultView, morningView, voteResultView } from "@/slack/views";
+import { eveningMessage, eveningView } from "@/slack/posts/evening";
+import { gameResultMessage, gameResultView } from "@/slack/posts/game-result";
+import { morningMessage, morningView } from "@/slack/posts/morning";
+import { voteResultMessage, voteResultView } from "@/slack/posts/vote-result";
 
 /** 判定が済み、夕方の投稿を出せる phase。 */
 const JUDGED: ReadonlySet<Day["phase"]> = new Set(["vote", "tallying", "closed"]);
