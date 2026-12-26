@@ -29,7 +29,7 @@ export interface Message {
 export interface SlackPort {
   /** チャンネルに投稿する。threadTs を渡すとスレッドに書き込む。投稿の ts を返す。 */
   postMessage(args: { channel: string; threadTs?: string } & Message): Promise<{ ts: string }>;
-  /** 投稿を書き換える（chat.update）。 */
+  /** 投稿を書き換える（chat.update）。投稿が消されていれば、何もしない。 */
   update(args: { channel: string; ts: string } & Message): Promise<void>;
   /** 本人だけに見えるメッセージ（chat.postEphemeral）。 */
   postEphemeral(args: { channel: string; user: string } & Message): Promise<void>;

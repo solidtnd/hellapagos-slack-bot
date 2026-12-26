@@ -30,6 +30,19 @@ describe("WebApiSlack", () => {
     expect(api.of("chat.update")[0]?.params).toMatchObject({ channel: "C1", ts: "1700000000.000001", text: "新しい文" });
   });
 
+  it("update: 投稿が消されていれば、何もせずに終わる", async () => {
+    api = stubSlackApi({ "chat.update": { ok: false, error: "message_not_found" } });
+    await new WebApiSlack("xoxb-test").update({ channel: "C1", ts: "1700000000.000001", text: "新しい文" });
+    expect(api.of("chat.update")).toHaveLength(1);
+  });
+
+  it("update: ほかの理由で失敗したら、例外になる", async () => {
+    api = stubSlackApi({ "chat.update": { ok: false, error: "channel_not_found" } });
+    await expect(new WebApiSlack("xoxb-test").update({ channel: "C1", ts: "1700000000.000001", text: "x" })).rejects.toThrow(
+      "channel_not_found",
+    );
+  });
+
   it("postEphemeral: 本人だけに送る", async () => {
     api = stubSlackApi();
     await new WebApiSlack("xoxb-test").postEphemeral({ channel: "C1", user: "U1", text: "断り" });

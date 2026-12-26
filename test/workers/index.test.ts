@@ -62,6 +62,18 @@ describe("scheduled()", () => {
       expect(post?.params.text).toContain("1日目");
     });
 
+    it("朝の投稿が Slack で消されていても、夕方の投稿を出し、翌朝は次の日へ進む", async () => {
+      api = stubSlackApi({ "chat.update": { ok: false, error: "message_not_found" } });
+      await scheduled("0 0 * * MON-FRI", "2026-12-14T00:00:00Z", prodEnv);
+      await scheduled("0 8 * * MON-FRI", "2026-12-14T08:00:00Z", prodEnv);
+      await scheduled("0 0 * * MON-FRI", "2026-12-15T00:00:00Z", prodEnv);
+      expect(api.of("chat.postMessage").map((c) => c.params.text)).toEqual([
+        "🏝 ヘルパゴス 第1ゲーム ─ 1日目の朝",
+        "🏝 ヘルパゴス 第1ゲーム ─ 1日目の夕方",
+        "🏝 ヘルパゴス 第1ゲーム ─ 2日目の朝",
+      ]);
+    });
+
     it("開発用の cron（0 0-9 * * MON-FRI）は、仮の時刻を次の定時へ進めて、その定時処理を Slack API で出す", async () => {
       api = stubSlackApi();
       await scheduled("0 0-9 * * MON-FRI", "2026-12-14T00:00:00Z", prodEnv);

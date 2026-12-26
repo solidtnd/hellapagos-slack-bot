@@ -1,4 +1,4 @@
-import { SlackAPIClient, type HomeTabView } from "slack-edge";
+import { SlackAPIClient, SlackAPIError, type HomeTabView } from "slack-edge";
 import type { HomeView, Message, ModalView, SlackPort } from "./port";
 
 /** SlackPort を、本物の Slack Web API で実装する。Slack が ok: false を返すと、SlackAPIError が投げられる。 */
@@ -21,7 +21,12 @@ export class WebApiSlack implements SlackPort {
   }
 
   async update(args: { channel: string; ts: string } & Message): Promise<void> {
-    await this.client.chat.update({ channel: args.channel, ts: args.ts, text: args.text, blocks: args.blocks });
+    try {
+      await this.client.chat.update({ channel: args.channel, ts: args.ts, text: args.text, blocks: args.blocks });
+    } catch (e) {
+      // 消された投稿は、何度やり直しても書き換えられない。失敗にすると、定時処理が毎回ここで止まり、後の投稿が出なくなる
+      if (!(e instanceof SlackAPIError && e.error === "message_not_found")) throw e;
+    }
   }
 
   async postEphemeral(args: { channel: string; user: string } & Message): Promise<void> {
