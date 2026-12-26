@@ -54,7 +54,7 @@ describe("投票", () => {
     expect(lastEphemeral(slack, "U4")).toBe(EPHEMERAL.cannotVoteSick);
     await handleVoteButton(deps, { userId: "U9", value: ref, triggerId: "t" });
     expect(lastEphemeral(slack, "U9")).toBe(EPHEMERAL.cannotVoteUnregistered);
-    await repo.batch(repo.eliminatePlayers(gameId, ["U3"], 1));
+    await repo.batch([repo.eliminatePlayers(gameId, ["U3"], 1)]);
     await handleVoteButton(deps, { userId: "U3", value: ref, triggerId: "t" });
     expect(lastEphemeral(slack, "U3")).toBe(EPHEMERAL.cannotVoteEliminated);
     expect(slack.modals).toHaveLength(0);
@@ -96,7 +96,7 @@ describe("投票", () => {
 
   it("脱落者を投票先にした送信は保存されない", async () => {
     const { repo, slack, gameId, deps, ref } = await voteDay();
-    await repo.batch(repo.eliminatePlayers(gameId, ["U3"], 1));
+    await repo.batch([repo.eliminatePlayers(gameId, ["U3"], 1)]);
     await handleVoteSubmit(deps, { userId: "U1", privateMetadata: ref, targetId: "U3" });
     expect(lastEphemeral(slack, "U1")).toBe(EPHEMERAL.invalidTarget);
     expect(await repo.getVotes(gameId, 1)).toEqual([]);

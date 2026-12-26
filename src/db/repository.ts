@@ -1,4 +1,5 @@
 import type { GameOutcome, VoteKind } from "@/game/survival";
+import type { Vote } from "@/game/vote";
 import type { Weather } from "@/game/weather";
 import { isDuplicateActionError } from "./errors";
 import {
@@ -15,7 +16,6 @@ import {
   type Phase,
   type Player,
   type Row,
-  type VoteRecord,
 } from "./records";
 
 const ACTION_COLUMNS = [
@@ -57,7 +57,6 @@ export class Repository {
   // ---- 実行 ----
 
   async batch(statements: D1PreparedStatement[]): Promise<D1Result[]> {
-    if (statements.length === 0) return [];
     return this.db.batch(statements);
   }
 
@@ -144,12 +143,12 @@ export class Repository {
     return (await this.first("SELECT 1 AS found FROM actions WHERE game_id = ? AND day = ? AND user_id = ?", gameId, day, userId)) !== null;
   }
 
-  async getVotes(gameId: number, day: number): Promise<VoteRecord[]> {
+  async getVotes(gameId: number, day: number): Promise<Vote[]> {
     const rows = await this.all("SELECT voter_id, target_id FROM votes WHERE game_id = ? AND day = ? ORDER BY rowid", gameId, day);
     return rows.map((r) => ({ voterId: r.voter_id as string, targetId: r.target_id as string }));
   }
 
-  async getVote(gameId: number, day: number, voterId: string): Promise<VoteRecord | null> {
+  async getVote(gameId: number, day: number, voterId: string): Promise<Vote | null> {
     const row = await this.first(
       "SELECT voter_id, target_id FROM votes WHERE game_id = ? AND day = ? AND voter_id = ?",
       gameId,
@@ -167,10 +166,8 @@ export class Repository {
       this.stmt("SELECT * FROM actions WHERE game_id = ? ORDER BY day, created_at, rowid", gameId),
       this.stmt("SELECT day, survivors FROM consumptions WHERE game_id = ? ORDER BY day", gameId),
     ]);
-    const gameRow = (games!.results as Row[])[0];
-    if (!gameRow) throw new Error(`ゲーム ${gameId} がない`);
     return {
-      game: toGame(gameRow),
+      game: toGame((games!.results as Row[])[0]!),
       players: (players!.results as Row[]).map(toPlayer),
       actions: (actions!.results as Row[]).map(toAction),
       consumptions: (consumptions!.results as Row[]).map((r) => ({ day: r.day as number, survivors: r.survivors as number })),
@@ -230,17 +227,14 @@ export class Repository {
   }
 
   /** 指定した参加者を脱落にする。 */
-  eliminatePlayers(gameId: number, userIds: readonly string[], day: number): D1PreparedStatement[] {
-    if (userIds.length === 0) return [];
+  eliminatePlayers(gameId: number, userIds: readonly string[], day: number): D1PreparedStatement {
     const placeholders = userIds.map(() => "?").join(", ");
-    return [
-      this.stmt(
-        `UPDATE players SET status = 'eliminated', eliminated_day = ? WHERE game_id = ? AND status = 'alive' AND user_id IN (${placeholders})`,
-        day,
-        gameId,
-        ...userIds,
-      ),
-    ];
+    return this.stmt(
+      `UPDATE players SET status = 'eliminated', eliminated_day = ? WHERE game_id = ? AND status = 'alive' AND user_id IN (${placeholders})`,
+      day,
+      gameId,
+      ...userIds,
+    );
   }
 
   /** 生存者全員を脱落にする（全滅、嵐で全員敗北）。 */

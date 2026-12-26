@@ -19,7 +19,7 @@ export const isDuplicateActionError = (error: unknown): boolean => {
 
 /**
  * 定時処理の「済んでいる」を表す制約違反か。
- * job_runs の主キー、アクティブなゲームの一意（games_one_active）、days.date の一意だけを対象にする。
+ * job_runs の主キー、アクティブなゲームの一意（games_one_active）、days の主キーと date の一意だけを対象にする。
  * それ以外の制約違反はバグなので、呼び出し側で投げ直す。
  */
 export const isAlreadyDoneError = (error: unknown): boolean => {

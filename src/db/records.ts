@@ -1,7 +1,9 @@
 /** ゲームの記録の型と、D1 の行からの変換。スキーマ（migrations/）を変えたら、ここも変える。 */
 
+import type { ActionOutcome } from "@/game/actions";
 import type { ActionKind, WoodExtra } from "@/game/constants";
-import type { PlayerStatus } from "@/game/players";
+import type { PlayerFacts, PlayerStatus } from "@/game/players";
+import type { Consumption } from "@/game/stock";
 import type { GameOutcome, VoteKind } from "@/game/survival";
 import type { Weather } from "@/game/weather";
 
@@ -32,36 +34,17 @@ export interface Day {
   voteResultTs: string | null;
 }
 
-export interface Player {
+export interface Player extends PlayerFacts {
   gameId: number;
-  userId: string;
   displayName: string;
-  joinedDay: number;
-  status: PlayerStatus;
-  eliminatedDay: number | null;
-  bittenDays: number[];
 }
 
-export interface ActionRecord {
+export interface ActionRecord extends ActionOutcome {
   gameId: number;
   day: number;
   userId: string;
   kind: ActionKind;
   isAuto: boolean;
-  woodExtra: WoodExtra | null;
-  bitten: boolean;
-  foodDelta: number;
-  waterDelta: number;
-  woodDelta: number;
-}
-
-interface Consumption {
-  day: number;
-  survivors: number;
-}
-export interface VoteRecord {
-  voterId: string;
-  targetId: string;
 }
 
 /** ゲームの判定に使う記録の一式。 */

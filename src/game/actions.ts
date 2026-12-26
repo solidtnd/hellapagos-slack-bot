@@ -1,6 +1,6 @@
 import { ACTION_KINDS, BITE_ODDS, VOYAGE_SUPPLY, type ActionKind, type WoodExtra } from "./constants";
 import type { Rng } from "./random";
-import type { Stock } from "./stock";
+import type { Stock, StockDelta } from "./stock";
 import type { Weather } from "./weather";
 
 /** 釣り: 食料 1, 2, 3 を確率 1/2, 1/3, 1/6 で得る。 */
@@ -46,12 +46,10 @@ export const chooseAutoAction = (stock: Stock, survivors: number, weather: Weath
   return pool[rng.int(pool.length)]!;
 };
 
-interface ActionOutcome {
+/** アクションの結果と、在庫の増減。 */
+export interface ActionOutcome extends StockDelta {
   woodExtra: WoodExtra | null;
   bitten: boolean;
-  foodDelta: number;
-  waterDelta: number;
-  woodDelta: number;
 }
 
 /** アクションの結果を判定し、記録する増減の形で返す。水汲みでは、その日の天気の水の量を得る。伐採以外では woodExtra は null。 */

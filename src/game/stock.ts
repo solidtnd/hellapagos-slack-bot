@@ -10,7 +10,7 @@ export interface Stock {
   woodProgress: number;
 }
 /** アクションによる増減。 */
-interface ActionDelta {
+export interface StockDelta {
   foodDelta: number;
   waterDelta: number;
   woodDelta: number;
@@ -33,7 +33,7 @@ const withWood = (food: number, water: number, wood: number): Stock => {
  * @param registeredCount そのゲームに一度でも登録した人数（脱落者を含む）
  * @param consumptions 各日の消費で数えた生存者数
  */
-export const deriveStock = (registeredCount: number, actions: readonly ActionDelta[], consumptions: readonly number[]): Stock => {
+export const deriveStock = (registeredCount: number, actions: readonly StockDelta[], consumptions: readonly number[]): Stock => {
   const supply = startingSupply(registeredCount);
   let food = supply.food;
   let water = supply.water;
@@ -57,13 +57,18 @@ export const consume = (stock: Stock, survivors: number): Stock => {
 
 // ---- ある時点の在庫 ----
 
+/** 1日の消費。survivors は、消費で数えた生存者数。 */
+export interface Consumption {
+  day: number;
+  survivors: number;
+}
+
 /** 在庫を求めるのに使う記録。 */
 export interface StockRecords {
   /** 一度でも登録した参加者（脱落者を含む）。持ち込み物資の人数に数える。 */
   players: readonly { joinedDay: number }[];
-  actions: readonly ({ day: number } & ActionDelta)[];
-  /** 各日の消費で数えた生存者数。 */
-  consumptions: readonly { day: number; survivors: number }[];
+  actions: readonly ({ day: number } & StockDelta)[];
+  consumptions: readonly Consumption[];
 }
 
 /** throughDay 日目までの登録とアクション、consumedThroughDay 日目までの消費から求めた在庫。 */

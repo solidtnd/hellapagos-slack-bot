@@ -63,7 +63,7 @@ const tally = async (deps: Deps, game: Game, day: Day, today: string): Promise<v
     // 集計はこの日を終わらせるので、'closed' から次の日へ進める処理と同じ印も付ける。
     // 同時に走ったもう1つの朝の処理が、集計の後の 'closed' を読んで進めようとしても、ここで重複になる
     repo.insertJobRun(game.id, day.day, "advance", now),
-    ...repo.eliminatePlayers(game.id, eliminated, day.day),
+    repo.eliminatePlayers(game.id, eliminated, day.day),
     repo.recordConsumption(game.id, day.day, remaining),
     repo.setPhase(game.id, day.day, "closed"),
   ];

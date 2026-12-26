@@ -1,11 +1,11 @@
 /** 夕方の投稿。 */
 
-import type { Day, GameRecords, VoteRecord } from "@/db/records";
+import type { Day, GameRecords } from "@/db/records";
 import { LAST_JOIN_DAY, type ActionKind } from "@/game/constants";
 import { eligibleVoters, survivorsOnDay } from "@/game/players";
 import { stockAfterConsumption, stockBeforeConsumption, type Stock } from "@/game/stock";
 import type { VoteKind } from "@/game/survival";
-import { validVotes } from "@/game/vote";
+import { validVotes, type Vote } from "@/game/vote";
 import { weatherOn } from "@/game/weather";
 import { button, context, divider, header, section } from "@/slack/blocks";
 import { ACTION_IDS, encodeDayRef } from "@/slack/ids";
@@ -42,7 +42,7 @@ interface EveningView {
   result: EveningResult;
 }
 
-const eveningResult = (records: GameRecords, dayRow: Day, votes: readonly VoteRecord[]): EveningResult => {
+const eveningResult = (records: GameRecords, dayRow: Day, votes: readonly Vote[]): EveningResult => {
   const { game, players } = records;
   const day = dayRow.day;
   const survivors = survivorsOnDay(players, day);
@@ -79,7 +79,7 @@ const eveningResult = (records: GameRecords, dayRow: Day, votes: readonly VoteRe
 };
 
 /** 夕方の投稿の値。dayRow は判定の済んだ日（phase が vote、tallying、closed）。 */
-export const eveningView = (records: GameRecords, dayRow: Day, votes: readonly VoteRecord[]): EveningView => {
+export const eveningView = (records: GameRecords, dayRow: Day, votes: readonly Vote[]): EveningView => {
   const names = new Map(records.players.map((p) => [p.userId, p.displayName]));
   return {
     gameId: records.game.id,

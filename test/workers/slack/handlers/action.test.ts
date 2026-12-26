@@ -128,7 +128,7 @@ describe("アクションボタン", () => {
     await runEvening(makeDeps(DATES[0]!, 17, undefined, slack));
     await runMorning(makeDeps(DATES[1]!, 9, undefined, slack));
     // 1日目の投票で U1 が脱落した状態にする
-    await repo.batch(repo.eliminatePlayers(gameId, ["U1"], 1));
+    await repo.batch([repo.eliminatePlayers(gameId, ["U1"], 1)]);
 
     await handleActionButton(makeDeps(DATES[1]!, 10, rngOf([0]), slack), press(gameId, 2, "fish"));
     expect(lastEphemeral(slack)).toBe(EPHEMERAL.eliminated);

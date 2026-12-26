@@ -1,6 +1,7 @@
 import { eligibleVoters, survivorsOnDay, type PlayerFacts } from "./players";
 import type { Rng } from "./random";
 
+/** 1人の票。 */
 export interface Vote {
   voterId: string;
   targetId: string;

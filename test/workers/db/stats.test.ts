@@ -36,20 +36,16 @@ const playGame = async (repo: Repository, setup: GameSetup): Promise<number> => 
   month++;
   const gameId = await seedGame(repo, date(1), weatherOf({}, hurricaneDay));
   for (let day = 2; day <= days; day++) await repo.batch(repo.advanceDay(gameId, day, date(day)));
-  await repo.batch([
-    ...Object.entries(players).map(([id, name]) =>
-      env.DB.prepare("INSERT INTO players (game_id, user_id, display_name, joined_day, status) VALUES (?, ?, ?, 1, 'alive')").bind(
-        gameId,
-        id,
-        name,
-      ),
-    ),
-    ...actions.map(([day, a]) => repo.insertAction(gameId, day, a)),
-  ]);
+  for (const [id, name] of Object.entries(players)) {
+    await env.DB.prepare("INSERT INTO players (game_id, user_id, display_name, joined_day, status) VALUES (?, ?, ?, 1, 'alive')")
+      .bind(gameId, id, name)
+      .run();
+  }
+  for (const [day, a] of actions) await repo.batch([repo.insertAction(gameId, day, a)]);
   for (const { day, kind = "shortage", ballots, eliminated } of votes) {
     await repo.batch([repo.openVote(gameId, day, kind, eliminated.length)]);
     for (const [voter, target] of ballots) await repo.upsertVote(gameId, day, voter, target, "2026-12-14T09:00:00.000Z");
-    await repo.batch([...repo.eliminatePlayers(gameId, eliminated, day), repo.setPhase(gameId, day, "closed")]);
+    await repo.batch([repo.eliminatePlayers(gameId, eliminated, day), repo.setPhase(gameId, day, "closed")]);
   }
   if (outcome === null) return gameId;
   await repo.batch([

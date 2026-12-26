@@ -3,8 +3,9 @@
  * 投稿に失敗しても状態はずれない。次に実行したときに、まだ投稿していないものから投稿し直す。
  */
 
-import type { Day, Game, GameRecords, VoteRecord } from "@/db/records";
+import type { Day, Game, GameRecords } from "@/db/records";
 import type { Deps } from "@/deps";
+import type { Vote } from "@/game/vote";
 import { eveningMessage, eveningView } from "@/slack/posts/evening";
 import { gameResultMessage, gameResultView } from "@/slack/posts/game-result";
 import { morningMessage, morningView } from "@/slack/posts/morning";
@@ -35,7 +36,7 @@ const postGame = async (deps: Deps, game: Game): Promise<void> => {
   const load = async () => (records ??= await repo.loadRecords(game.id));
 
   for (const day of days) {
-    let votes: VoteRecord[] | null = null;
+    let votes: Vote[] | null = null;
     const loadVotes = async () => (votes ??= await repo.getVotes(game.id, day.day));
     if (JUDGED.has(day.phase) && day.eveningTs === null) {
       const r = await load();

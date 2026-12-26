@@ -1,8 +1,8 @@
 /** 投票の結果の投稿。 */
 
-import type { Day, GameRecords, VoteRecord } from "@/db/records";
+import type { Day, GameRecords } from "@/db/records";
 import { survivorsOnDay } from "@/game/players";
-import { countVotes, validVotes } from "@/game/vote";
+import { countVotes, validVotes, type Vote } from "@/game/vote";
 import { context, header, section } from "@/slack/blocks";
 import type { Block, Message } from "@/slack/port";
 import { san } from "@/slack/wording";
@@ -18,7 +18,7 @@ interface VoteResultView {
 }
 
 /** 投票の結果の値。集計の済んだ日に使う。票数は votes から数え直す（DB に得票数は保存しない）。 */
-export const voteResultView = (records: GameRecords, dayRow: Day, votes: readonly VoteRecord[]): VoteResultView => {
+export const voteResultView = (records: GameRecords, dayRow: Day, votes: readonly Vote[]): VoteResultView => {
   const day = dayRow.day;
   const candidates = survivorsOnDay(records.players, day);
   const { counts, noVotes } = countVotes(
