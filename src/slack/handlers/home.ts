@@ -42,9 +42,9 @@ const screenBlocks = async (deps: Deps, screen: HomeScreen, userId: string): Pro
 export const handleHome = async (deps: Deps, input: HomeInput): Promise<void> => {
   const screen = HOME_SCREENS.find((s) => s === input.screen);
   if (!screen) throw new Error(`知らない画面: ${input.screen}`);
-  const view = (await deps.stats.hasFinishedGame())
-    ? homeView(deps.channelId, screen, await screenBlocks(deps, screen, input.userId))
-    : emptyHomeView(deps.channelId);
+  // D1 との往復を待つ時間を1回分で済ませるため、終わったゲームの有無を待たずに、画面の記録も同時に読む
+  const [hasFinishedGame, blocks] = await Promise.all([deps.stats.hasFinishedGame(), screenBlocks(deps, screen, input.userId)]);
+  const view = hasFinishedGame ? homeView(deps.channelId, screen, blocks) : emptyHomeView(deps.channelId);
   await deps.slack.publishHome({ userId: input.userId, view });
 };
 
