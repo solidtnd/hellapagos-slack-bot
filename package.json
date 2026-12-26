@@ -3,6 +3,9 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "dev": "cf d1 migrations apply 41392ac1-c4ff-4006-86bd-2bd3c3c07a0c --local && cf dev",
     "deploy:dev": "cf d1 migrations apply 41392ac1-c4ff-4006-86bd-2bd3c3c07a0c && cf deploy",
@@ -13,26 +16,31 @@
     "types": "cf workers types",
     "typecheck": "cf workers types && tsc --noEmit",
     "lint": "eslint .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "check": "npm run typecheck && npm run lint && prettier --check . && npm test"
   },
   "dependencies": {
-    "@holiday-jp/holiday_jp": "2.5.2",
-    "slack-edge": "1.3.17"
+    "@holiday-jp/holiday_jp": "^2.5.2",
+    "slack-edge": "^1.3.17"
   },
   "devDependencies": {
-    "@cloudflare/vitest-plugin": "1.13.0",
-    "@eslint/js": "10.0.1",
-    "@playwright/test": "1.66.1",
-    "cf": "1.2.0",
-    "eslint": "10.17.0",
-    "eslint-config-prettier": "10.2.0",
-    "fast-check": "5.0.1",
-    "jiti": "2.7.0",
-    "prettier": "3.10.3",
-    "prettier-plugin-organize-imports": "4.3.0",
-    "typescript": "6.0.3",
-    "typescript-eslint": "8.76.0",
-    "vitest": "5.1.2",
-    "wrangler": "4.176.0"
+    "@cloudflare/vitest-plugin": "^1.13.2",
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
+    "cf": "^1.4.0",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "fast-check": "^5.0.1",
+    "jiti": "^2.7.0",
+    "prettier": "^3.10.3",
+    "prettier-plugin-organize-imports": "^4.3.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.77.0",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "workerd@1.20261217.1": true
   }
 }

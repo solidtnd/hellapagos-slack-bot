@@ -6,7 +6,7 @@ Slack のボタンとモーダル、App Home（終わったゲームの記録）
 
 ## 準備
 
-Node.js（v24 で動作確認）が必要です。Cloudflare のアカウントやログインは要りません。
+Node.js の v24 以上（v26 で動作確認）が必要です。Cloudflare のアカウントやログインは要りません。
 
 ```sh
 npm install
@@ -74,6 +74,7 @@ bot はチャンネルに招待しないと投稿できません（`/invite @hel
 ## テスト
 
 ```sh
+npm run check       # 型の確認、ESLint、書式の確認、テストをまとめて実行する
 npm test            # Node のテストと、workerd とローカルの D1 を使うテスト
 npm run typecheck   # cf workers types で型を作ってから tsc --noEmit
 npm run lint        # ESLint（typescript-eslint の推奨と、アロー関数、@/ の import などの取り決め）
