@@ -242,7 +242,7 @@ export const trendsBlocks = (trends: Trends): HomeBlock[] => {
   const { wood, actions, hurricaneDays, votedOutDays } = trends;
   const title = {
     wood: "🪓 伐採で咬まれなかった割合",
-    actions: "🎲 選ばれた行動",
+    actions: "🎲 選ばれたアクション",
     hurricane: "⛈ 嵐が来た日",
     votedOut: "🗳 投票で脱落した日",
   };

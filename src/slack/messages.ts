@@ -120,7 +120,7 @@ export const TITLES: readonly { key: TitleKey; scope: TitleScope; label: string;
     record: (n) => `${n}票`,
     help: "脱落しなかった投票で、一番多くの票を集めた人。1回の投票の得票数で比べる。",
   },
-  { key: "firstActs", scope: "total", label: "🌅 一番乗り", record: (n) => `${n}回`, help: "その日最初に行動した回数が一番多い人。" },
+  { key: "firstActs", scope: "total", label: "🌅 一番乗り", record: (n) => `${n}回`, help: "その日最初にアクションした回数が一番多い人。" },
 ];
 
 export const HOME_TEXT = {
@@ -131,5 +131,5 @@ export const HOME_TEXT = {
   notYet: "まだない",
   noTrend: "まだ記録がない",
   help: "ランキングと称号の説明を見る",
-  helpScope: "どれも終わったゲームの記録です。bot が代行した行動は数えません（参加と脱出の回数には入ります）。",
+  helpScope: "どれも終わったゲームの記録です。bot が代行したアクションは数えません（参加と脱出の回数には入ります）。",
 } as const;
