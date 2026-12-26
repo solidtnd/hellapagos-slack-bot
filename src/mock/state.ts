@@ -6,7 +6,7 @@ import type { AppEnv } from "@/env";
 import { currentStock } from "@/game/stock";
 import { FIXED_USERS, isDummy, mockUserName } from "./users";
 
-type Json = Record<string, unknown>;
+export type Json = Record<string, unknown>;
 
 const JST_LABEL = new Intl.DateTimeFormat("ja-JP", {
   timeZone: "Asia/Tokyo",

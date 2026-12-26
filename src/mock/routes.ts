@@ -17,11 +17,9 @@ import PAGE_JS from "./page.client.js" with { type: "text" };
 import PAGE_CSS from "./page.css" with { type: "text" };
 import PAGE_HTML from "./page.html" with { type: "text" };
 import { mockTriggerId } from "./slack";
-import { mockState } from "./state";
+import { mockState, type Json } from "./state";
 import { ensureMockTables, resetAll } from "./store";
 import { FIXED_USERS } from "./users";
-
-type Json = Record<string, unknown>;
 
 const json = (body: unknown, status = 200): Response => {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8" } });

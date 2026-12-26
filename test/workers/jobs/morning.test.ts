@@ -183,7 +183,8 @@ describe("朝の処理", () => {
 
     it("同時に2回実行されても、脱落と消費は1回分だけで、新しいゲームは始まらない", async () => {
       const { repo, slack, gameId } = await hurricaneVote();
-      // 乱数を変えて、2つの処理が別の人を選びうるようにする
+      // U2 に2票。残る1枠は得票0の U1 と U3 の抽選になり、2つの処理は乱数が違うので別の人を選ぶ
+      await repo.upsertVote(gameId, 1, "U2", "U2", "t");
       const run = (roll: number) => runMorning(makeDeps("2026-12-15", 9, rngOf([roll]), slack));
       await Promise.all([run(0), run(1)]);
       expect((await statuses(repo, gameId)).filter((s) => s === "eliminated")).toHaveLength(2);
