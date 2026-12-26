@@ -14,7 +14,8 @@
     "allowImportingTsExtensions": true,
     "paths": {
       "@/*": ["./src/*"],
-      "@test/*": ["./test/*"]
+      "@test/*": ["./test/*"],
+      "@root/*": ["./*"]
     },
     "types": ["@cloudflare/vitest-plugin/types"]
   },

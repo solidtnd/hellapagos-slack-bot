@@ -1,9 +1,6 @@
+import config from "@root/cloudflare.config";
+import { scripts } from "@root/package.json";
 import { describe, expect, it } from "vitest";
-// 設定ファイルはリポジトリの直下にあり、@/ と @test/ では書けない
-/* eslint-disable no-restricted-imports */
-import config from "../../cloudflare.config";
-import { scripts } from "../../package.json";
-/* eslint-enable no-restricted-imports */
 
 // cf のマイグレーションのコマンドは D1 の ID を引数で受け取るので、package.json と設定の両方に ID がある
 describe("マイグレーションを当てる D1", () => {

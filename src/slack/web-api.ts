@@ -44,8 +44,8 @@ export class WebApiSlack implements SlackPort {
 
   async getUserName(userId: string): Promise<string> {
     const { user } = await this.client.users.info({ user: userId });
-    // 表示名が未設定だと空文字が返るので、?? ではなく || で空文字も飛ばす
-    // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
-    return user?.profile?.display_name || user?.profile?.real_name || user?.real_name || userId;
+    // 設定していない名前は空文字で返るので、空文字も飛ばす
+    const names = [user?.profile?.display_name, user?.profile?.real_name, user?.real_name];
+    return names.find((name) => name) ?? userId;
   }
 }

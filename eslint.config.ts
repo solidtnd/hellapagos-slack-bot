@@ -15,8 +15,8 @@ export default defineConfig(
     rules: {
       // 関数は const とアロー関数で書く。
       "func-style": ["error", "expression"],
-      // 親フォルダは @/ と @test/ で書く。
-      "no-restricted-imports": ["error", { patterns: [{ regex: "^\\.\\./", message: "@/ か @test/ で書く。" }] }],
+      // 親フォルダは、src/ は @/、test/ は @test/、リポジトリの直下は @root/ で書く。
+      "no-restricted-imports": ["error", { patterns: [{ regex: "^\\.\\./", message: "@/ か @test/ か @root/ で書く。" }] }],
       // 型だけの import には type を付ける（verbatimModuleSyntax と合わせる）。
       "@typescript-eslint/consistent-type-imports": "error",
       "@typescript-eslint/no-import-type-side-effects": "error",

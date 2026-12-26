@@ -2,12 +2,10 @@ import { Repository } from "@/db/repository";
 import type { AppEnv } from "@/env";
 import worker from "@/index";
 import { ensureClockTable, readVirtualNow, writeVirtualNow } from "@/jobs/virtual-clock";
+import config from "@root/cloudflare.config";
 import { createExecutionContext, createScheduledController } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-// 設定ファイルはリポジトリの直下にあり、@/ と @test/ では書けない
-// eslint-disable-next-line no-restricted-imports
-import config from "../../cloudflare.config";
 import { resetDb } from "./helpers/db";
 import { stubSlackApi } from "./helpers/slack-api";
 
