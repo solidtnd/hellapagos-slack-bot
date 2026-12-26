@@ -64,7 +64,7 @@ const wood = (userId: string, extra: 0 | 1 | 2 | 3 | 4 | 5, bitten = false, part
 const personOf = async (name: string) => (await stats().people()).find((p) => p.name === name)!;
 
 describe("対象のゲーム", () => {
-  it("進行中のゲームの行動、参加、得票は、どの集計にも入らない", async () => {
+  it("進行中のゲームのアクション、参加、得票は、どの集計にも入らない", async () => {
     const repo = newRepo();
     const finished = { players: { U1: "A", U2: "B" }, actions: [[1, fish("U1", 2)]] as [number, NewAction][] };
     await playGame(repo, finished);
@@ -210,7 +210,7 @@ describe("人ごとの記録", () => {
     expect((await stats().trends()).votedOutDays).toEqual([]);
   });
 
-  it("代行の行動は数えないが、代行だけで過ごして脱出しても脱出の回数に入る", async () => {
+  it("代行のアクションは数えないが、代行だけで過ごして脱出しても脱出の回数に入る", async () => {
     await playGame(newRepo(), { players: { U1: "A" }, actions: [[1, fish("U1", 3, { isAuto: true })]] });
     expect(await personOf("A")).toMatchObject({ joined: 1, escaped: 1, bestFood: null, firstActs: 0 });
     expect(await stats().person("U1")).toMatchObject({ joined: 1, escaped: 1, food: 0 });
@@ -243,7 +243,7 @@ describe("人ごとの記録", () => {
     });
   });
 
-  it("その日最初に行動した、代行でない1人だけを一番乗りにする", async () => {
+  it("その日最初にアクションした、代行でない1人だけを一番乗りにする", async () => {
     await playGame(newRepo(), {
       players: { U1: "A", U2: "B", U3: "C" },
       actions: [
@@ -277,7 +277,7 @@ describe("人ごとの記録", () => {
     expect(await personOf("A")).toMatchObject({ extraTotal: 15, bitten: 1, bigWins: 2 });
   });
 
-  it("本人の記録は、自分の行動だけを合計する", async () => {
+  it("本人の記録は、自分のアクションだけを合計する", async () => {
     const repo = newRepo();
     await playGame(repo, {
       players: { U1: "A", U2: "B" },
@@ -296,7 +296,7 @@ describe("人ごとの記録", () => {
 });
 
 describe("傾向", () => {
-  it("代行を除いて、追加の数ごとの成否と、行動の回数を数える", async () => {
+  it("代行を除いて、追加の数ごとの成否と、アクションの回数を数える", async () => {
     await playGame(newRepo(), {
       players: { U1: "A", U2: "B", U3: "C" },
       actions: [
@@ -416,7 +416,7 @@ describe("集計の保存", () => {
     expect(await stats().games()).toHaveLength(2);
   });
 
-  it("次のゲームが始まって行動があっただけでは、集計し直さない", async () => {
+  it("次のゲームが始まってアクションがあっただけでは、集計し直さない", async () => {
     const repo = newRepo();
     await playGame(repo, setup);
     const first = await readSaved();

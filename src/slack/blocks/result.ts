@@ -39,12 +39,12 @@ export interface GameResultView {
 
 const OUTCOME_TEXT: Record<GameOutcome, string> = {
   escaped: `${ICON.raft} *脱出成功！* いかだで島を脱出した。`,
-  all_dead: "💀 *全滅…* 島の住人は誰も生き残れなかった。",
+  all_dead: "💀 *全滅…* 参加者は誰も生き残れなかった。",
   hurricane_lost: "⛈ *嵐で全員敗北…* いかだに乗れる人がいなかった。",
   no_players: "🏝 *参加者なし* 誰も島に流れ着かなかった。",
 };
 
-/** ゲームの結果。homeUrl は、記録ページ（App Home）を開くリンク。 */
+/** ゲームの結果。homeUrl は、App Home を開くリンク。 */
 export const gameResultMessage = (view: GameResultView, homeUrl: string): Message => {
   const title = postTitle(view.gameId, "終了");
   const blocks: Block[] = [header(title), section(OUTCOME_TEXT[view.outcome])];

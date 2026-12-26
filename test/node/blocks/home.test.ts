@@ -115,7 +115,7 @@ const SCREENS: [name: string, HomeBlock[]][] = [
   ["過去のゲーム", gamesBlocks(GAMES)],
 ];
 
-describe("記録ページの画面", () => {
+describe("App Home の画面", () => {
   it.each(SCREENS)("%s", (_, blocks) => {
     expect(textOf(blocks)).toMatchSnapshot();
   });

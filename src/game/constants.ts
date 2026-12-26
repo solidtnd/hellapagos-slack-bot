@@ -9,7 +9,7 @@ export const LAST_JOIN_DAY = 6;
 /** 嵐が来うる最初の日。 */
 export const FIRST_HURRICANE_DAY = 7;
 
-/** 住人が1人登録されるたびに持ち込む物資。 */
+/** 参加者が1人登録されるたびに持ち込む物資。 */
 export const SUPPLY_PER_PLAYER = { food: 2, water: 2 } as const;
 
 /** いかだの1席に必要な木材。 */

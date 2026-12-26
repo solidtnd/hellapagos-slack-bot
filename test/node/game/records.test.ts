@@ -40,7 +40,7 @@ const players = fc
   .chain((ids) => fc.tuple(...ids.map(player)))
   .map((ps): PlayerFacts[] => ps);
 
-/** 前の日までに脱落していない、参加済みの住人か。 */
+/** すでに参加していて、前の日までに脱落していない人か。 */
 const isSurvivorOn = (p: PlayerFacts, day: number) => p.joinedDay <= day && !(p.status === "eliminated" && p.eliminatedDay! < day);
 
 describe("その日の生存者", () => {
@@ -67,7 +67,7 @@ describe("その日の生存者", () => {
 });
 
 describe("病気", () => {
-  it("前の日に咬まれた人だけが、その日は行動できない", async () => {
+  it("前の日に咬まれた人だけが、その日はアクションできない", async () => {
     await fc.assert(
       fc.property(players, gameDay, (ps, day) => {
         for (const p of ps) expect(isSickOn(p, day)).toBe(p.bittenDays.includes(day - 1));

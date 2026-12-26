@@ -1,7 +1,7 @@
 import type { NewAction, Repository } from "@/db/repository";
 import { newAction } from "./db";
 
-/** 住人を参加させ、その日のアクションを記録する（ハンドラーを通さない近道）。 */
+/** ゲームに参加させ、その日のアクションを記録する（ハンドラーを通さない近道）。 */
 export const act = async (
   repo: Repository,
   gameId: number,

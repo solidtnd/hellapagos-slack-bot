@@ -31,7 +31,7 @@ const advanceEvening = async (deps: Deps, today: string): Promise<void> => {
   // 予定時刻より前に朝の投稿が出ていなければ、誰もボタンを見ていないので判定しない
   if (!postedBefore(day.morningTs, deps.clock.now())) return;
 
-  // a. 以降のアクションと住人の登録を受け付けない
+  // a. 以降のアクションと参加者の登録を受け付けない
   if (day.phase === "action") await repo.changePhase(game.id, day.day, "action", "closing");
   await judge(deps, game, day, today);
 };
@@ -66,8 +66,8 @@ const judge = async (deps: Deps, game: Game, day: Day, today: string): Promise<v
       records.consumptions.map((c) => c.survivors),
     );
 
-  // 代行: 生存していて、病気でなく（前の日に咬まれていない）、その日にアクションしていない住人。
-  // 1人ずつ、前の人の代行を含めた在庫を見て選ぶ。全員が同じ不足を見て、同じ行動に偏らないようにするため
+  // 代行: 生存していて、病気でなく（前の日に咬まれていない）、その日にアクションしていない参加者。
+  // 1人ずつ、前の人の代行を含めた在庫を見て選ぶ。全員が同じ不足を見て、同じアクションに偏らないようにするため
   const acted = new Set(records.actions.filter((a) => a.day === day.day).map((a) => a.userId));
   const autos: NewAction[] = [];
   for (const p of alive.filter((p) => !acted.has(p.userId) && !isSickOn(p, day.day))) {

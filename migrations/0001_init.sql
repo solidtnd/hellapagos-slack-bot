@@ -31,7 +31,7 @@ CREATE TABLE days (
   PRIMARY KEY (game_id, day)
 );
 
--- 住人
+-- 参加者
 CREATE TABLE players (
   game_id         INTEGER NOT NULL REFERENCES games(id),
   user_id         TEXT    NOT NULL,   -- Slack のユーザーID
@@ -77,7 +77,7 @@ CREATE TABLE votes (
 );
 
 -- 定時処理の二重実行の防止。状態を進める batch の先頭で INSERT する。
--- 同じ組が2回入ると主キーの重複で batch 全体が取り消されるので、2回目は「済んでいる」とわかる。
+-- 同じ組が2回入ると主キーの重複で batch 全体が取り消されるので、2回目は「済んでいる」と分かる。
 CREATE TABLE job_runs (
   game_id  INTEGER NOT NULL,
   day      INTEGER NOT NULL,
@@ -86,8 +86,8 @@ CREATE TABLE job_runs (
   PRIMARY KEY (game_id, day, step)
 );
 
--- 記録ページの集計結果（次のゲームが終わるまで使い回す）。
--- 消しても、次に記録ページが開かれたときに作り直される。
+-- App Home の集計結果（次のゲームが終わるまで使い回す）。
+-- 消しても、次に App Home が開かれたときに作り直される。
 CREATE TABLE saved_stats (
   id            TEXT    PRIMARY KEY,  -- 集計の種類（games, people, trends）
   content       TEXT    NOT NULL,     -- 集計値の JSON

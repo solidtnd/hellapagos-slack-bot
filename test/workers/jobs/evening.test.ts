@@ -11,7 +11,7 @@ beforeEach(resetDb);
 const DATES = ["2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-21", "2026-12-22"];
 
 describe("夕方の処理", () => {
-  it("不足のない夕方: 行動していない人（病気の人を除く）が代行され、消費が記録され、phase が closed になる", async () => {
+  it("不足のない夕方: アクションしていない人（病気の人を除く）が代行され、消費が記録され、phase が closed になる", async () => {
     const repo = newRepo();
     const slack = new RecordingSlack();
     const gameId = await seedGame(repo);
@@ -22,7 +22,7 @@ describe("夕方の処理", () => {
     await runEvening(makeDeps(DATES[0]!, 17, undefined, slack));
     await runMorning(makeDeps(DATES[1]!, 9, undefined, slack));
 
-    // 2日目: U1 だけ行動。U2 は代行される。U3 は前の日に咬まれたので代行の対象外。
+    // 2日目: U1 だけアクション。U2 は代行される。U3 は前の日に咬まれたので代行の対象外。
     await act(repo, gameId, 2, "U1", { foodDelta: 2 });
     // 代行: chooseAutoAction は 0 → 釣り、fish は 0 → 食料1
     await runEvening(makeDeps(DATES[1]!, 17, rngOf([0, 0]), slack));
@@ -56,7 +56,7 @@ describe("夕方の処理", () => {
     await runEvening(makeDeps(DATES[0]!, 17, undefined, slack));
     await runMorning(makeDeps(DATES[1]!, 9, undefined, slack));
 
-    // 2日目: U1 だけ行動。食料 2 < 3 なので、U2 は釣りを選ぶ（fish は 0 → 食料1）。
+    // 2日目: U1 だけアクション。食料 2 < 3 なので、U2 は釣りを選ぶ（fish は 0 → 食料1）。
     // 食料が 3 になって足りたので、U3 は3種類から選ぶ（2 → 伐採）
     await act(repo, gameId, 2, "U1", idle);
     await runEvening(makeDeps(DATES[1]!, 17, rngOf([0, 0, 2]), slack));
@@ -240,7 +240,7 @@ describe("夕方の処理", () => {
     await runEvening(makeDeps(DATES[0]!, 17, undefined, slack));
     await runMorning(makeDeps(DATES[1]!, 9, undefined, slack));
 
-    // 2日目は誰も行動しない → 30人全員が代行される
+    // 2日目は誰もアクションしない → 30人全員が代行される
     const deps = makeDeps(DATES[1]!, 17, undefined, slack);
     await runEvening(deps);
     expect((await repo.loadRecords(gameId))?.actions.filter((a) => a.isAuto)).toHaveLength(30);

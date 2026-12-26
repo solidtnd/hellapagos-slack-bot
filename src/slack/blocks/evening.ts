@@ -65,7 +65,7 @@ const resultBlocks = (view: EveningView): Block[] => {
     case "escape":
       return [section(`⛈ 嵐が来た！ ${r.survivors}人全員がいかだに乗って出航した。\n*消費後の在庫:* ${stockLine(r.stockAfter)}`)];
     case "all_dead":
-      return [section(`*夕方の在庫:* ${stockLine(r.stock)}\n💀 ${shortageOf(r.stock, r.survivors)}が尽きた… 島の住人は全滅した。`)];
+      return [section(`*夕方の在庫:* ${stockLine(r.stock)}\n💀 ${shortageOf(r.stock, r.survivors)}が尽きた… 参加者は全滅した。`)];
     case "hurricane_lost":
       return [section(`*夕方の在庫:* ${stockLine(r.stock)}\n⛈ 嵐が来た！ いかだに乗れる人がいない… 全員の敗北。`)];
     case "vote": {

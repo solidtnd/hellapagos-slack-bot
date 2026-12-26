@@ -26,7 +26,7 @@ export const ICON = {
 
 /**
  * 本文に入れる人の呼び名。「Aさん」。
- * 表示名は利用者が自由に付けるので、& < > を実体参照にする。そのままだと <!channel> が全体へのメンションに、
+ * 表示名はユーザーが自由に付けるので、& < > を実体参照にする。そのままだと <!channel> が全体へのメンションに、
  * <https://…|…> がリンクになる。plain_text（モーダルの選択肢など）では実体参照がそのまま見えるので使わない。
  */
 export const san = (name: string): string => {
@@ -74,7 +74,7 @@ export const EPHEMERAL = {
   voted: (name: string) => `${san(name)}に投票しました（翌営業日の ${MORNING_TIME} まで変更できます）。`,
 } as const;
 
-// ---- App Home の記録ページ ----
+// ---- App Home ----
 
 export const HOME_SCREEN_LABEL: Record<HomeScreen, string> = {
   summary: "みんなの記録",

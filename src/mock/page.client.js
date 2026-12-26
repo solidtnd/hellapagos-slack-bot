@@ -13,7 +13,7 @@
   // スレッドを閉じたかどうか。更新のたびに開き直さないよう、投稿の ts ごとに覚えておく
   var closedThreads = {};
 
-  var PHASES = { action: "行動の受付中", closing: "受付の締め切り", vote: "投票中", tallying: "集計中", closed: "終了" };
+  var PHASES = { action: "アクションの受付中", closing: "受付の締め切り", vote: "投票中", tallying: "集計中", closed: "終了" };
   var OUTCOMES = { escaped: "脱出", all_dead: "全滅", hurricane_lost: "嵐で取り残された", no_players: "参加者なし" };
   var TIME_FMT = new Intl.DateTimeFormat("ja-JP", {
     timeZone: "Asia/Tokyo",
@@ -499,7 +499,7 @@
         "</dd>";
     html += "</dl>";
     html +=
-      '<table class="mini"><thead><tr><th scope="col">住人</th><th scope="col">状態</th><th scope="col">今日</th><th scope="col">咬まれた日</th></tr></thead><tbody>' +
+      '<table class="mini"><thead><tr><th scope="col">参加者</th><th scope="col">状態</th><th scope="col">今日</th><th scope="col">咬まれた日</th></tr></thead><tbody>' +
       d.players
         .map(function (p) {
           var st = p.status === "alive" ? "生存" : p.status === "escaped" ? "脱出" : "脱落（" + p.eliminatedDay + "日目）";
@@ -509,7 +509,7 @@
             "</td><td>" +
             st +
             "</td><td>" +
-            (p.actedToday ? "行動済み" : "") +
+            (p.actedToday ? "アクション済み" : "") +
             "</td><td>" +
             p.bittenDays
               .map(function (d) {
@@ -610,7 +610,7 @@
     run("ダミーを参加させる", "dummies/add", c);
   };
   document.getElementById("dAct").onclick = function () {
-    run("ダミーを行動させる", "dummies/act", choice());
+    run("ダミーにアクションさせる", "dummies/act", choice());
   };
   document.getElementById("dVote").onclick = function () {
     run("ダミーに投票させる", "dummies/vote", { target: document.getElementById("dTarget").value });

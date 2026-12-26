@@ -1,5 +1,5 @@
 /**
- * App Home の記録ページ。Slack のライブラリには依存せず、素のデータを受け取る。
+ * App Home。Slack のライブラリには依存せず、素のデータを受け取る。
  */
 
 import type { Deps } from "@/deps";

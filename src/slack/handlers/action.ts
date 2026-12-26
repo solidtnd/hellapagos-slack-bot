@@ -34,7 +34,7 @@ const KIND_BY_ACTION_ID: Record<string, ActionKind> = {
 };
 
 /**
- * 行動できるかを確かめる。だめなら本人に理由を伝えて null を返す。
+ * アクションできるかを確かめる。だめなら本人に理由を伝えて null を返す。
  * 返す player は、未登録なら null。
  */
 const checkCanAct = async (
@@ -89,7 +89,7 @@ export const handleActionButton = async (deps: Deps, input: ActionButtonInput): 
   await record(deps, game, day, player, newAction(deps, game, day, input.userId, kind, 0));
 };
 
-/** 伐採のモーダルの送信。もう一度、行動できるかを確かめる。 */
+/** 伐採のモーダルの送信。もう一度、アクションできるかを確かめる。 */
 export const handleWoodSubmit = async (deps: Deps, input: WoodSubmitInput): Promise<void> => {
   if (!Number.isInteger(input.extra) || input.extra < 0 || input.extra > MAX_WOOD_EXTRA) {
     throw new Error(`追加の本数が範囲外: ${input.extra}`);

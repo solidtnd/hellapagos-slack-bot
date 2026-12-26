@@ -43,7 +43,7 @@ export default defineConfig(({ mode }) => {
         APP_ID: bindings.text(env.appId),
       },
       // 本番は、ゲームを始めるときに "0 0 * * MON-FRI" と "0 8 * * MON-FRI"（日本時間の 9:00 / 17:00）を足す。
-      // 開発用は、日本時間の平日 9:00〜18:00 に毎時起動し、仮の時刻を次の定時へ進めてその定時の処理を動かす。
+      // 開発用は、日本時間の平日 9:00〜18:00 に毎時起動し、仮の時刻を次の定時へ進めてその定時処理を動かす。
       // dev チャンネルで試さないときは、開発用の triggers を空にしてデプロイし直す（毎時投稿されて邪魔になるため）。
       triggers: production ? [] : [triggers.scheduled({ schedule: "0 0-9 * * MON-FRI" })],
     },

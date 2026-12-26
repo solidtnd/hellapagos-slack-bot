@@ -66,7 +66,7 @@ describe("伐採", () => {
 });
 
 describe("代行", () => {
-  /** 乱数の値を変えて、代行が選びうる行動をすべて集める。 */
+  /** 乱数の値を変えて、代行が選びうるアクションをすべて集める。 */
   const possibleActions = (s: Stock, n: number, w: Weather): ActionKind[] => {
     const probe = fixedRng(0);
     chooseAutoAction(s, n, w, probe);
@@ -75,7 +75,7 @@ describe("代行", () => {
     return Array.from({ length: size! }, (_, r) => chooseAutoAction(s, n, w, fixedRng(r)));
   };
 
-  /** 嵐でない日は消費（🐟と💧を1人1ずつ）、嵐の日は出航（席と、🐟と💧を1人2ずつ）に足りない物資を集める行動。 */
+  /** 嵐でない日は消費（🐟と💧を1人1ずつ）、嵐の日は出航（席と、🐟と💧を1人2ずつ）に足りない物資を集めるアクション。 */
   const shortages = (s: Stock, n: number, w: Weather): ActionKind[] => {
     const perPerson = w.hurricane ? 2 : 1;
     const short: Record<ActionKind, boolean> = {
@@ -86,7 +86,7 @@ describe("代行", () => {
     return ACTION_KINDS.filter((k) => short[k]);
   };
 
-  it("乱数は1回だけ引き、選びうる行動は重複しない（等確率）", async () => {
+  it("乱数は1回だけ引き、選びうるアクションは重複しない（等確率）", async () => {
     await fc.assert(
       fc.property(stock, survivors, weather, (s, n, w) => {
         const actions = possibleActions(s, n, w);
@@ -104,7 +104,7 @@ describe("代行", () => {
     );
   });
 
-  it("足りない物資があればそれを集める行動から、なければすべての行動から選ぶ（快晴の日の水汲みを除く）", async () => {
+  it("足りない物資があればそれを集めるアクションから、なければすべてのアクションから選ぶ（快晴の日の水汲みを除く）", async () => {
     await fc.assert(
       fc.property(stock, survivors, weather, (s, n, w) => {
         const available = ACTION_KINDS.filter((k) => k !== "water" || w.water > 0);

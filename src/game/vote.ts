@@ -6,7 +6,7 @@ export interface Vote {
 }
 
 export interface TallyResult {
-  /** 脱落する住人。得票の多い順。 */
+  /** 脱落する参加者。得票の多い順。 */
   eliminated: string[];
   /** 候補ごとの得票数。票のない候補は 0。 */
   counts: Map<string, number>;

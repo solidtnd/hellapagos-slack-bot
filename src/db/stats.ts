@@ -164,7 +164,7 @@ const GAMES = `
   WHERE g.status = 'finished' ORDER BY g.id DESC`;
 
 /**
- * 投票で脱落したか。住人の status は投票と全滅を区別しないが、投票のあった日にだけ vote_kind が入り、
+ * 投票で脱落したか。参加者の status は投票と全滅を区別しないが、投票のあった日にだけ vote_kind が入り、
  * 全滅と嵐での全員敗北は投票なしで終わるので、脱落した日の vote_kind で見分けられる。
  */
 const IS_VOTED_OUT = "p.status = 'eliminated' AND d.vote_kind IS NOT NULL";
@@ -186,7 +186,7 @@ const GAME_ID_SPAN = 1_000_000;
 const maxWithGame = (value: string, gameId: string) => `MAX(${value} * ${GAME_ID_SPAN} + ${gameId})`;
 const toBest = (encoded: number): GameBest => ({ value: Math.floor(encoded / GAME_ID_SPAN), gameId: encoded % GAME_ID_SPAN });
 
-/** 人ごとの行動の合計と、1ゲームでの最多。 */
+/** 人ごとのアクションの合計と、1ゲームでの最多。 */
 const PEOPLE_ACTIONS = `
   WITH per_game AS (
     SELECT a.user_id, g.id AS game_id, SUM(a.food_delta) AS food, SUM(a.water_delta) AS water, SUM(a.wood_delta) AS wood,
@@ -200,7 +200,7 @@ const PEOPLE_ACTIONS = `
   FROM per_game GROUP BY user_id`;
 
 /**
- * その日最初に行動した回数。同じ時刻なら、先に書かれた行を取る。
+ * その日最初にアクションした回数。同じ時刻なら、先に書かれた行を取る。
  * SQLite では MIN が1つだけのとき、集約していない列（ユーザーID）は、その最小値の行の値になる。
  */
 const FIRST_ACTS = `

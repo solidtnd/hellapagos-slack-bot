@@ -13,9 +13,9 @@ export interface MorningView {
   weather: Weather;
   /** 朝の時点の在庫（前の日までの記録）。 */
   morningStock: Stock;
-  /** 今の在庫（その日の参加とアクションを含む）。行動のたびに投稿を作り直して反映する。 */
+  /** 今の在庫（その日の参加とアクションを含む）。アクションのたびに投稿を作り直して反映する。 */
   stock: Stock;
-  /** 生存している住人。sick は前の日に咬まれた人（今日は行動できない）。 */
+  /** 生存している参加者。sick は前の日に咬まれた人（今日はアクションできない）。 */
   alive: { name: string; sick: boolean }[];
   eliminated: { name: string; day: number }[];
   /** 今日アクションできる人（病気の人を除く生存者）の数と、そのうちアクションを済ませた人の数。 */
@@ -90,7 +90,7 @@ const NO_WATER_CONFIRM: ButtonElement["confirm"] = {
   deny: plain("やめる"),
 };
 
-/** 朝の投稿（スレッドの親）。行動のたびと 17:00 に、同じ形で作り直す。 */
+/** 朝の投稿（スレッドの親）。アクションのたびと 17:00 に、同じ形で作り直す。 */
 export const morningMessage = (view: MorningView): Message => {
   const ref = encodeDayRef({ gameId: view.gameId, day: view.day });
   const joinNote = view.day <= LAST_JOIN_DAY ? `途中参加は ${LAST_JOIN_DAY}日目まで（ボタンを押すと参加）` : "途中参加は締め切りました";

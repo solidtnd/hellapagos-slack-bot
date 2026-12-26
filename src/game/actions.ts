@@ -27,7 +27,7 @@ export const gatherWood = (extra: WoodExtra, rng: Rng): { wood: number; bitten: 
 };
 
 /**
- * 夕方に足りない物資を集める行動。
+ * 夕方に足りない物資を集めるアクション。
  * 嵐でない日は消費（🐟と💧を1人1ずつ）、嵐の日は出航（席と、🐟と💧を1人2ずつ）に対して足りないものを返す。
  */
 const shortageActions = (stock: Stock, survivors: number, hurricane: boolean): ActionKind[] => {
@@ -40,8 +40,8 @@ const shortageActions = (stock: Stock, survivors: number, hurricane: boolean): A
 };
 
 /**
- * 未アクションの住人の代行。伐採は追加0。
- * 快晴の日は水汲みを選ばない。足りない物資があればそれを集める行動を、足りていれば残りから等確率で選ぶ。
+ * 未アクションの参加者の代行。伐採は追加0。
+ * 快晴の日は水汲みを選ばない。足りない物資があればそれを集めるアクションを、足りていれば残りから等確率で選ぶ。
  * 足りない物資が複数あれば、その中から等確率で選ぶ（少ないほうを優先しない）。
  */
 export const chooseAutoAction = (stock: Stock, survivors: number, weather: Weather, rng: Rng): ActionKind => {

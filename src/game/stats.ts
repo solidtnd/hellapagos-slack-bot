@@ -25,7 +25,7 @@ export interface PersonStats {
   extraTotal: number;
   /** 追加5本に成功した回数。 */
   bigWins: number;
-  /** その日最初に行動した回数。 */
+  /** その日最初にアクションした回数。 */
   firstActs: number;
   bestFood: GameBest | null;
   bestWater: GameBest | null;
@@ -61,7 +61,7 @@ export interface GameStats {
   rafts: number;
 }
 
-/** 行動の傾向。どれも、1回もない項目は含まない。 */
+/** アクションの傾向。どれも、1回もない項目は含まない。 */
 export interface Trends {
   /** 伐採の追加の数ごとの、伐採した回数と咬まれなかった回数。追加の数の順。 */
   wood: { extra: number; tries: number; safe: number }[];

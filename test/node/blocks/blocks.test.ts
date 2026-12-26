@@ -88,7 +88,7 @@ describe("朝の投稿", () => {
     for (const b of buttons) expect(decodeDayRef(b.value)).toEqual({ gameId: 3, day: 5 });
   });
 
-  it("その日の行動で増えた分は、今の数と朝の数を分けて出す", () => {
+  it("その日のアクションで増えた分は、今の数と朝の数を分けて出す", () => {
     const r = records({
       game: game({ currentDay: 2 }),
       players: [player("U1", "A"), player("U2", "B", { joinedDay: 2 })],
@@ -272,7 +272,7 @@ describe("スレッドの書き込み", () => {
   });
 });
 
-// 表示名は利用者が自由に付けるので、そのまま mrkdwn に入れると全体へのメンションや偽のリンクになりうる
+// 表示名はユーザーが自由に付けるので、そのまま mrkdwn に入れると全体へのメンションや偽のリンクになりうる
 describe("名前の表示", () => {
   const RAW = "<!channel>&<https://example.com|x>";
   const ESCAPED = "&lt;!channel&gt;&amp;&lt;https://example.com|x&gt;";

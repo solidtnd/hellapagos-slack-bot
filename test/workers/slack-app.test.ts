@@ -22,7 +22,7 @@ const morning = async () => {
 };
 
 describe("/slack/events", () => {
-  it("釣りのボタン: 住人として登録して行動を記録し、スレッドへの書き込みと朝の投稿の書き換えを Slack に送る", async () => {
+  it("釣りのボタン: 参加者として登録してアクションを記録し、スレッドへの書き込みと朝の投稿の書き換えを Slack に送る", async () => {
     const { repo, gameId, ref } = await morning();
     api = stubSlackApi({ "users.info": { user: { profile: { display_name: "taro" } } } });
 

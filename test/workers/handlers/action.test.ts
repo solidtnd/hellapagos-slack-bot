@@ -29,7 +29,7 @@ const lastEphemeral = (slack: RecordingSlack, user = "U1") => {
 };
 
 describe("アクションボタン", () => {
-  it("初めての釣り: 住人として登録され、持ち込み物資が加わり、スレッドに「流れ着いた」と釣りの結果が書かれる", async () => {
+  it("初めての釣り: 参加者として登録され、持ち込み物資が加わり、スレッドに「流れ着いた」と釣りの結果が書かれる", async () => {
     const { repo, slack, gameId } = await startGame();
     slack.names.set("U1", "Aさん本人");
     // 釣りの乱数 3 → 食料2
@@ -42,7 +42,7 @@ describe("アクションボタン", () => {
     expect(thread).toEqual(["🌊 Aさん本人さんが島に流れ着いた！（🐟+2 💧+2）", "🎣 Aさん本人さんが釣りで 🐟+2"]);
   });
 
-  it("行動のたびに、朝の投稿を今の在庫で書き換える（ボタンは残す）", async () => {
+  it("アクションのたびに、朝の投稿を今の在庫で書き換える（ボタンは残す）", async () => {
     const { repo, slack, gameId } = await startGame();
     // 釣りの乱数 3 → 食料2。持ち込み（食料2、水2）と合わせて食料4
     await handleActionButton(makeDeps(DATES[0]!, 10, rngOf([3]), slack), press(gameId, 1, "fish"));
@@ -75,7 +75,7 @@ describe("アクションボタン", () => {
     expect(slack.posts.map((p) => p.text)).toContain("🌊 name-U2さんが島に流れ着いた！（🐟+2 💧+2）");
   });
 
-  it("同じ日の2回目のボタン: 本人に「行動済み」と伝え、在庫は変わらない", async () => {
+  it("同じ日の2回目のボタン: 本人に「アクション済み」と伝え、在庫は変わらない", async () => {
     const { repo, slack, gameId } = await startGame();
     await handleActionButton(makeDeps(DATES[0]!, 10, rngOf([0]), slack), press(gameId, 1, "fish"));
     await handleActionButton(makeDeps(DATES[0]!, 11, rngOf([5]), slack), press(gameId, 1, "water"));
@@ -84,7 +84,7 @@ describe("アクションボタン", () => {
     expect(records?.actions).toHaveLength(1);
   });
 
-  it("行動済みの人の伐採ボタン: モーダルを開かず、本人に「行動済み」と伝える", async () => {
+  it("アクション済みの人の伐採ボタン: モーダルを開かず、本人に「アクション済み」と伝える", async () => {
     const { slack, gameId } = await startGame();
     await handleActionButton(makeDeps(DATES[0]!, 10, rngOf([0]), slack), press(gameId, 1, "fish"));
     const modals = slack.modals.length;
@@ -93,7 +93,7 @@ describe("アクションボタン", () => {
     expect(lastEphemeral(slack)).toBe(EPHEMERAL.alreadyActed);
   });
 
-  it("phase が closing のときのボタン: 本人に「受付終了」と伝え、住人は登録されない", async () => {
+  it("phase が closing のときのボタン: 本人に「受付終了」と伝え、参加者は登録されない", async () => {
     const { repo, slack, gameId } = await startGame();
     await repo.changePhase(gameId, 1, "action", "closing");
     await handleActionButton(makeDeps(DATES[0]!, 17, rngOf([0]), slack), press(gameId, 1, "fish"));
@@ -137,7 +137,7 @@ describe("アクションボタン", () => {
 
   it("status が escaped の人のボタン: 本人に「脱出しています」と伝え、アクションは記録されない", async () => {
     // 脱出は全員が同時でゲームも終わるので、ふつうは「この投稿は終了しています」になる。
-    // ゲームがアクティブなまま status だけが escaped になっていても、行動させない。
+    // ゲームがアクティブなまま status だけが escaped になっていても、アクションさせない。
     const { repo, slack, gameId } = await startGame();
     await act(repo, gameId, 1, "U1", { foodDelta: 1 });
     await repo.batch([repo.escapeAllAlive(gameId)]);
@@ -147,7 +147,7 @@ describe("アクションボタン", () => {
     expect((await repo.loadRecords(gameId))?.actions).toHaveLength(1);
   });
 
-  it.each([6, -1, 1.5])("伐採の追加の本数が範囲外（%s）の送信: 例外にして、住人もアクションも記録しない", async (extra) => {
+  it.each([6, -1, 1.5])("伐採の追加の本数が範囲外（%s）の送信: 例外にして、参加者もアクションも記録しない", async (extra) => {
     const { repo, slack, gameId } = await startGame();
     const submit = handleWoodSubmit(makeDeps(DATES[0]!, 10, rngOf([5]), slack), {
       userId: "U1",

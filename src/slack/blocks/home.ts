@@ -1,4 +1,4 @@
-/** App Home の記録ページ。1つの画面を開くたびに、上の案内と切り替えボタンも含めて全体を作り直す。 */
+/** App Home。1つの画面を開くたびに、上の案内と切り替えボタンも含めて全体を作り直す。 */
 
 import { FIRST_HURRICANE_DAY, GAME_DAYS } from "@/game/constants";
 import {
@@ -222,7 +222,7 @@ const noTrend = (title: string): HomeBlock => {
 };
 
 /**
- * 行動の内訳の円グラフ。actions に1回もない行動は入っていない（円グラフに0は渡せない）。
+ * アクションの内訳の円グラフ。actions に1回もないアクションは入っていない（円グラフに0は渡せない）。
  * スマホ版の Slack では凡例の文字が絵文字ごと化けることがあるので、凡例には絵文字を入れない。
  */
 const actionTrend = (title: string, actions: Trends["actions"]): DataVisualizationBlock => {

@@ -76,7 +76,7 @@ export type NewAction = Omit<ActionRecord, "gameId" | "day"> & { createdAt: stri
 
 type Row = Record<string, unknown>;
 
-/** 住人を読む SELECT。咬まれた日の一覧を、アクションの記録から JSON の配列で添える。 */
+/** 参加者を読む SELECT。咬まれた日の一覧を、アクションの記録から JSON の配列で添える。 */
 const SELECT_PLAYERS = `SELECT p.*,
   (SELECT json_group_array(a.day) FROM actions a WHERE a.game_id = p.game_id AND a.user_id = p.user_id AND a.bitten = 1) AS bitten_days
   FROM players p`;
@@ -265,7 +265,7 @@ export class Repository {
     return (await this.all(`${SELECT_PLAYERS} WHERE p.game_id = ? ORDER BY p.rowid`, gameId)).map(toPlayer);
   }
 
-  /** その日にもう行動したか。 */
+  /** その日にもうアクションしたか。 */
   async hasActed(gameId: number, day: number, userId: string): Promise<boolean> {
     return (await this.first("SELECT 1 AS found FROM actions WHERE game_id = ? AND day = ? AND user_id = ?", gameId, day, userId)) !== null;
   }
@@ -375,7 +375,7 @@ export class Repository {
     return this.stmt("INSERT INTO consumptions (game_id, day, survivors) VALUES (?, ?, ?)", gameId, day, survivors);
   }
 
-  /** 指定した住人を脱落にする。 */
+  /** 指定した参加者を脱落にする。 */
   eliminatePlayers(gameId: number, userIds: readonly string[], day: number): D1PreparedStatement[] {
     if (userIds.length === 0) return [];
     const placeholders = userIds.map(() => "?").join(", ");
@@ -412,7 +412,7 @@ export class Repository {
   // ---- ハンドラーの書き込み ----
 
   /**
-   * アクションの batch。住人の登録とアクションを、
+   * アクションの batch。参加者の登録とアクションを、
    * どちらも phase = 'action' を条件にして1つの batch で書く。
    */
   async recordAction(gameId: number, day: number, action: NewAction, join: { displayName: string } | null): Promise<ActionResult> {

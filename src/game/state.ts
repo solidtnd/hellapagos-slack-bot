@@ -13,7 +13,7 @@ export interface ActionDelta {
   wood: number;
 }
 
-/** n 人の住人が持ち込む物資の合計。 */
+/** n 人の参加者が持ち込む物資の合計。 */
 export const startingSupply = (n: number): { food: number; water: number } => {
   return { food: n * SUPPLY_PER_PLAYER.food, water: n * SUPPLY_PER_PLAYER.water };
 };

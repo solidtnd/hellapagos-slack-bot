@@ -1,6 +1,6 @@
 /**
- * ダミーの住人。本物の住人と同じ経路（slack/handlers/）で行動と投票をさせ、登録と持ち込み物資も確かめる。
- * 行動の種類と投票先は画面で選ぶ。結末を狙って作れるようにするため（モックは本番と同じ乱数を使う）。
+ * ダミーの参加者。本物の参加者と同じ経路（slack/handlers/）でアクションと投票をさせ、登録と持ち込み物資も確かめる。
+ * アクションの種類と投票先は画面で選ぶ。結末を狙って作れるようにするため（モックは本番と同じ乱数を使う）。
  */
 
 import type { Deps } from "@/deps";
@@ -43,12 +43,12 @@ const actAs = async (deps: MockDeps, userId: string, gameId: number, day: number
   }
 };
 
-/** 新しいダミーを count 人、選んだ行動で参加させる。参加した日は、参加がその日の行動になる。 */
+/** 新しいダミーを count 人、選んだアクションで参加させる。参加した日は、参加がその日のアクションになる。 */
 export const addDummies = async (deps: MockDeps, count: number, choice: DummyChoice): Promise<DummyResult> => {
   const game = await deps.repo.getActiveGame();
   if (!game) return NO_GAME;
   const day = await deps.repo.getDay(game.id, game.currentDay);
-  if (day?.phase !== "action") return { done: 0, skipped: [{ reason: "行動の受付中ではない", count }] };
+  if (day?.phase !== "action") return { done: 0, skipped: [{ reason: "アクションの受付中ではない", count }] };
   if (game.currentDay > LAST_JOIN_DAY) return { done: 0, skipped: [{ reason: `途中参加は${LAST_JOIN_DAY}日目まで`, count }] };
 
   const players = await deps.repo.getPlayers(game.id);
@@ -58,7 +58,7 @@ export const addDummies = async (deps: MockDeps, count: number, choice: DummyCho
   return { done: joined, skipped: tally(Array.from({ length: count - joined }, () => "参加できなかった")) };
 };
 
-/** 参加済みのダミー全員に、選んだ行動をさせる。行動できないダミーは理由ごとに数えて飛ばす。 */
+/** 参加済みのダミー全員に、選んだアクションをさせる。アクションできないダミーは理由ごとに数えて飛ばす。 */
 export const actDummies = async (deps: MockDeps, choice: DummyChoice): Promise<DummyResult> => {
   const game = await deps.repo.getActiveGame();
   if (!game) return NO_GAME;
@@ -70,9 +70,9 @@ export const actDummies = async (deps: MockDeps, choice: DummyChoice): Promise<D
   const reasonOf = (p: (typeof dummies)[number]): string | null => {
     if (p.status === "eliminated") return "脱落";
     if (p.status === "escaped") return "脱出済み";
-    if (!open) return "行動の受付中ではない";
+    if (!open) return "アクションの受付中ではない";
     if (isSickOn(p, day)) return "ヘビに咬まれて休み";
-    if (acted.has(p.userId)) return "今日は行動済み";
+    if (acted.has(p.userId)) return "今日はアクション済み";
     return null;
   };
   const reasons = dummies.map(reasonOf);

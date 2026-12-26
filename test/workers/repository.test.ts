@@ -54,7 +54,7 @@ describe("ゲーム", () => {
 });
 
 describe("アクションの batch", () => {
-  it("初めての参加では、住人の登録とアクションが入る", async () => {
+  it("初めての参加では、参加者の登録とアクションが入る", async () => {
     const repo = newRepo();
     const gameId = await seedGame(repo);
     const result = await repo.recordAction(gameId, 1, newAction("U1"), { displayName: "Aさん" });
@@ -62,11 +62,11 @@ describe("アクションの batch", () => {
     expect((await repo.getPlayer(gameId, "U1"))?.displayName).toBe("Aさん");
   });
 
-  it("同じ人の同じ日のアクションを2回入れると、2回目の batch は失敗し、住人の登録も残らない", async () => {
+  it("同じ人の同じ日のアクションを2回入れると、2回目の batch は失敗し、参加者の登録も残らない", async () => {
     const repo = newRepo();
     const gameId = await seedGame(repo);
     await repo.recordAction(gameId, 1, newAction("U1"), null);
-    // 住人の登録がないままアクションだけがある状態で、登録付きの2回目を送る
+    // 参加者の登録がないままアクションだけがある状態で、登録付きの2回目を送る
     const result = await repo.recordAction(gameId, 1, newAction("U1"), { displayName: "Aさん" });
     expect(result).toEqual({ status: "already_acted" });
     expect(await repo.getPlayer(gameId, "U1")).toBeNull();
@@ -147,7 +147,7 @@ describe("記録の読み戻し", () => {
     .subarray(USERS)
     .chain((users) => fc.tuple(...users.map((u) => action.map((a) => ({ ...a, userId: u, isAuto: false })))));
 
-  it("書き込んだ住人、アクション、消費を、そのまま読み戻せる", async () => {
+  it("書き込んだ参加者、アクション、消費を、そのまま読み戻せる", async () => {
     await fc.assert(
       fc.asyncProperty(actions, fc.integer({ min: 0, max: USERS.length }), async (written, survivors) => {
         await resetDb();

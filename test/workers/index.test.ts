@@ -64,7 +64,7 @@ describe("scheduled()", () => {
       expect(post?.params.text).toContain("1日目");
     });
 
-    it("dev の cron（0 0-9 * * MON-FRI）は、仮の時刻を次の定時へ進めて、その定時の処理を Slack API で出す", async () => {
+    it("dev の cron（0 0-9 * * MON-FRI）は、仮の時刻を次の定時へ進めて、その定時処理を Slack API で出す", async () => {
       api = stubSlackApi();
       await scheduled("0 0-9 * * MON-FRI", "2026-12-14T00:00:00Z", prodEnv);
       expect(await readMockNow(env.DB, new Date())).toEqual(new Date("2026-12-14T00:00:00Z"));
