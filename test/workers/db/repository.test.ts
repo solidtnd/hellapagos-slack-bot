@@ -1,8 +1,9 @@
-import { isAlreadyDoneError } from "@/db/repository";
-import { deriveStock } from "@/game/state";
+import { isAlreadyDoneError } from "@/db/errors";
+import { currentStock } from "@/game/stock";
+import { weatherOf } from "@test/helpers/weather";
+import { newAction, newRepo, resetDb, seedGame } from "@test/workers/helpers/db";
 import * as fc from "fast-check";
 import { beforeEach, describe, expect, it } from "vitest";
-import { newAction, newRepo, resetDb, seedGame, weatherOf } from "./helpers/db";
 
 beforeEach(resetDb);
 
@@ -82,7 +83,7 @@ describe("アクションの batch", () => {
     expect(result).toEqual({ status: "closed" });
     expect(await repo.getPlayer(gameId, "U1")).toBeNull();
     const records = await repo.loadRecords(gameId);
-    expect(records?.actions).toHaveLength(0);
+    expect(records.actions).toHaveLength(0);
   });
 
   it("咬まれた日は上書きされず、咬まれたアクションの日がすべて残る", async () => {
@@ -93,7 +94,7 @@ describe("アクションの batch", () => {
     await repo.batch([repo.insertAction(gameId, 3, bite)]);
     expect((await repo.getPlayer(gameId, "U1"))?.bittenDays).toEqual([1, 3]);
     expect((await repo.getPlayers(gameId))[0]?.bittenDays).toEqual([1, 3]);
-    expect((await repo.loadRecords(gameId))?.players[0]?.bittenDays).toEqual([1, 3]);
+    expect((await repo.loadRecords(gameId)).players[0]?.bittenDays).toEqual([1, 3]);
   });
 
   it("2人が別々の batch で同時に参加しても、登録人数は2、持ち込み物資は n=2 の分", async () => {
@@ -108,13 +109,8 @@ describe("アクションの batch", () => {
       { status: "ok", joined: true },
     ]);
     const records = await repo.loadRecords(gameId);
-    expect(records?.players).toHaveLength(2);
-    const stock = deriveStock(
-      records!.players.length,
-      records!.actions.map((a) => ({ food: a.foodDelta, water: a.waterDelta, wood: a.woodDelta })),
-      [],
-    );
-    expect({ food: stock.food, water: stock.water }).toEqual({ food: 4, water: 4 });
+    expect(records.players).toHaveLength(2);
+    expect(currentStock(records)).toMatchObject({ food: 4, water: 4 });
   });
 });
 
@@ -158,7 +154,7 @@ describe("記録の読み戻し", () => {
         }
         await repo.batch([repo.recordConsumption(gameId, 1, survivors)]);
 
-        const records = (await repo.loadRecords(gameId))!;
+        const records = await repo.loadRecords(gameId);
         expect(records.actions).toEqual(written.map((a) => ({ ...a, gameId, day: 1 })));
         expect(
           records.players.map((p) => ({ userId: p.userId, joinedDay: p.joinedDay, status: p.status, bittenDays: p.bittenDays })),

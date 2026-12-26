@@ -1,12 +1,12 @@
-import type { ActionKind } from "@/game/constants";
-import type { Stock } from "@/game/state";
+import { LAST_JOIN_DAY, type ActionKind } from "@/game/constants";
+import type { Stock } from "@/game/stock";
 import type { VoteKind } from "@/game/survival";
 import { ACTION_IDS, encodeDayRef } from "@/slack/ids";
 import { ACTION_LABEL, ICON, MORNING_TIME, san } from "@/slack/messages";
 import type { Block, Message } from "@/slack/port";
 import { button, context, divider, header, postTitle, section, stockLine } from "./parts";
 
-export interface AutoActionView {
+interface AutoActionView {
   name: string;
   kind: ActionKind;
   food: number;
@@ -15,9 +15,9 @@ export interface AutoActionView {
 }
 
 export type EveningResult =
-  /** まだ誰も登録しておらず、6日目より前。閉じるだけ。 */
+  /** まだ誰も登録しておらず、これから途中参加できる。閉じるだけ。 */
   | { type: "waiting" }
-  /** 6日目まで誰も登録しなかった。 */
+  /** 途中参加できる最後の日まで、誰も登録しなかった。 */
   | { type: "no_players" }
   /** 足りていた。escaped なら消費の後に脱出の条件を満たした。 */
   | { type: "consume"; survivors: number; stockAfter: Stock; escaped: boolean }
@@ -54,7 +54,7 @@ const resultBlocks = (view: EveningView): Block[] => {
     case "waiting":
       return [section("今日は誰も流れ着かなかった。明日の朝を待とう。")];
     case "no_players":
-      return [section("6日目まで、誰も島に流れ着かなかった。このゲームは参加者なしで終わった。")];
+      return [section(`${LAST_JOIN_DAY}日目まで、誰も島に流れ着かなかった。このゲームは参加者なしで終わった。`)];
     case "consume":
       return [
         section(

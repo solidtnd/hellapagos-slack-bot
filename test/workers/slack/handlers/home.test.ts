@@ -1,8 +1,9 @@
 import { handleHome } from "@/slack/handlers/home";
 import { HOME_SCREENS } from "@/slack/ids";
 import { newRepo, resetDb, seedGame } from "@test/workers/helpers/db";
+import { makeDeps } from "@test/workers/helpers/deps";
 import { act } from "@test/workers/helpers/game";
-import { makeDeps } from "@test/workers/helpers/slack";
+
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 

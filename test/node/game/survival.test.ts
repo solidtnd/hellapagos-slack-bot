@@ -1,4 +1,4 @@
-import { consume } from "@/game/state";
+import { consume } from "@/game/stock";
 import { canEscape, evaluateEvening, hurricaneCapacity } from "@/game/survival";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";

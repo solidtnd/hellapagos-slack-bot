@@ -1,46 +1,36 @@
 /**
- * 夕方の処理（17:00）。「状態を進める」と「投稿する」の2段階に分ける。
- * 対象は、アクティブなゲームの current_day の日（今日の日付かどうかは問わない）。
+ * 夕方の処理（17:00）で状態を進める。受付を締め切り、代行をしてから、足りるか、脱出できるかを判定する。
+ * 対象は、アクティブなゲームの今の日（今日の日付かどうかは問わない）。
  */
 
-import { isBusinessDay, jstDate } from "@/calendar";
-import type { Day, Game, NewAction } from "@/db/repository";
+import type { Day, Game, NewAction } from "@/db/records";
 import type { Deps } from "@/deps";
 import { chooseAutoAction, rollAction } from "@/game/actions";
 import { LAST_JOIN_DAY } from "@/game/constants";
-import { isSickOn, toDelta } from "@/game/records";
-import { consume, deriveStock } from "@/game/state";
+import { isSickOn } from "@/game/players";
+import { consume, currentStock } from "@/game/stock";
 import { canEscape, evaluateEvening } from "@/game/survival";
-import { postPending, postedBefore } from "./post";
-import { runOnce, type JobReport } from "./run";
+import { postedBefore, runJob, runOnce, type JobReport } from "./run";
 
-export const runEvening = async (deps: Deps): Promise<JobReport> => {
-  const today = jstDate(deps.clock.now());
-  if (!isBusinessDay(today)) return { date: today, holiday: true };
-  await advanceEvening(deps, today);
-  await postPending(deps);
-  return { date: today, holiday: false };
-};
+export const runEvening = (deps: Deps): Promise<JobReport> => runJob(deps, advanceEvening);
 
 const advanceEvening = async (deps: Deps, today: string): Promise<void> => {
   const { repo } = deps;
   const game = await repo.getActiveGame();
   if (!game) return;
-  const day = await repo.getDay(game.id, game.currentDay);
-  if (!day || (day.phase !== "action" && day.phase !== "closing")) return;
-  // 予定時刻より前に朝の投稿が出ていなければ、誰もボタンを見ていないので判定しない
+  const day = await repo.getCurrentDay(game);
+  if (day.phase !== "action" && day.phase !== "closing") return;
   if (!postedBefore(day.morningTs, deps.clock.now())) return;
 
-  // a. 以降のアクションと参加者の登録を受け付けない
+  // 以降のアクションと参加者の登録を受け付けない
   if (day.phase === "action") await repo.changePhase(game.id, day.day, "action", "closing");
   await judge(deps, game, day, today);
 };
 
-/** b〜d. 読み取り → game/ で計算 → 1つの batch で書き込む。 */
+/** 記録を読み、代行と判定の結果を1つの batch で書き込む。 */
 const judge = async (deps: Deps, game: Game, day: Day, today: string): Promise<void> => {
   const { repo, rng } = deps;
   const records = await repo.loadRecords(game.id);
-  if (!records) throw new Error(`ゲーム ${game.id} が読めない`);
   const now = deps.clock.now().toISOString();
   const weather = game.weather[day.day - 1]!;
   const statements = [repo.insertJobRun(game.id, day.day, "evening", now)];
@@ -53,18 +43,9 @@ const judge = async (deps: Deps, game: Game, day: Day, today: string): Promise<v
     return;
   }
   const alive = records.players.filter((p) => p.status === "alive");
-  if (alive.length === 0) {
-    statements.push(repo.setPhase(game.id, day.day, "closed"), repo.finishGame(game.id, "all_dead", today));
-    await runOnce(deps, statements);
-    return;
-  }
 
   const stockWith = (autos: readonly NewAction[]) =>
-    deriveStock(
-      records.players.length,
-      [...records.actions, ...autos].map(toDelta),
-      records.consumptions.map((c) => c.survivors),
-    );
+    currentStock({ ...records, actions: [...records.actions, ...autos.map((a) => ({ ...a, day: day.day }))] });
 
   // 代行: 生存していて、病気でなく（前の日に咬まれていない）、その日にアクションしていない参加者。
   // 1人ずつ、前の人の代行を含めた在庫を見て選ぶ。全員が同じ不足を見て、同じアクションに偏らないようにするため

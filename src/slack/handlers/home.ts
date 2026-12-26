@@ -16,7 +16,7 @@ import {
 import { HOME_SCREENS, type HomeScreen } from "@/slack/ids";
 import type { HomeBlock } from "@/slack/port";
 
-export interface HomeInput {
+interface HomeInput {
   userId: string;
   /** 切り替えボタンの value。 */
   screen: string;

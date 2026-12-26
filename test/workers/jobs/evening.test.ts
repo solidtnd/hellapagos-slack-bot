@@ -1,14 +1,22 @@
 import { runEvening } from "@/jobs/evening";
 import { runMorning } from "@/jobs/morning";
-import { newRepo, resetDb, seedGame, weatherOf } from "@test/workers/helpers/db";
-import { act, idle } from "@test/workers/helpers/game";
-import { RecordingSlack, makeDeps, rngOf } from "@test/workers/helpers/slack";
-import { beforeEach, describe, expect, it } from "vitest";
+import { weatherOf } from "@test/helpers/weather";
+import { gameOf, newRepo, resetDb, seedGame } from "@test/workers/helpers/db";
+import { makeDeps, rngOf } from "@test/workers/helpers/deps";
+import { act, DATES, idle } from "@test/workers/helpers/game";
+import { RecordingSlack } from "@test/workers/helpers/slack";
+import { env } from "cloudflare:workers";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 beforeEach(resetDb);
+afterEach(() => vi.restoreAllMocks());
 
-/** 日付の並び（営業日）。 */
-const DATES = ["2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-21", "2026-12-22"];
+/** ここから先の D1 の呼び出し（batch は1回）を数え、呼ぶと回数を返す。 */
+const countD1Calls = () => {
+  const statement = Object.getPrototypeOf(env.DB.prepare("SELECT 1")) as D1PreparedStatement;
+  const spies = [vi.spyOn(env.DB, "batch"), vi.spyOn(statement, "first"), vi.spyOn(statement, "all"), vi.spyOn(statement, "run")];
+  return () => spies.reduce((total, s) => total + s.mock.calls.length, 0);
+};
 
 describe("夕方の処理", () => {
   it("不足のない夕方: アクションしていない人（病気の人を除く）が代行され、消費が記録され、phase が closed になる", async () => {
@@ -27,7 +35,7 @@ describe("夕方の処理", () => {
     // 代行: chooseAutoAction は 0 → 釣り、fish は 0 → 食料1
     await runEvening(makeDeps(DATES[1]!, 17, rngOf([0, 0]), slack));
 
-    const records = (await repo.loadRecords(gameId))!;
+    const records = await repo.loadRecords(gameId);
     const day2 = records.actions.filter((a) => a.day === 2);
     expect(day2.map((a) => [a.userId, a.isAuto, a.kind, a.foodDelta])).toEqual([
       ["U1", false, "fish", 2],
@@ -61,7 +69,7 @@ describe("夕方の処理", () => {
     await act(repo, gameId, 2, "U1", idle);
     await runEvening(makeDeps(DATES[1]!, 17, rngOf([0, 0, 2]), slack));
 
-    const records = (await repo.loadRecords(gameId))!;
+    const records = await repo.loadRecords(gameId);
     const autos = records.actions.filter((a) => a.day === 2 && a.isAuto);
     expect(autos.map((a) => [a.userId, a.kind])).toEqual([
       ["U2", "fish"],
@@ -79,7 +87,7 @@ describe("夕方の処理", () => {
     await act(repo, gameId, 1, "U2", { kind: "fish", foodDelta: 3 });
     await runEvening(makeDeps(DATES[0]!, 17, undefined, slack));
 
-    expect(await repo.getGame(gameId)).toMatchObject({ status: "finished", outcome: "escaped", endedOn: DATES[0] });
+    expect(await gameOf(repo, gameId)).toMatchObject({ status: "finished", outcome: "escaped", endedOn: DATES[0] });
     expect((await repo.getPlayers(gameId)).map((p) => p.status)).toEqual(["escaped", "escaped"]);
     // 朝の投稿の書き換えは、その日の朝の名簿のまま（脱出後の status で「誰もいない」にしない）
     const morning = await repo.getDay(gameId, 1);
@@ -103,9 +111,9 @@ describe("夕方の処理", () => {
     await act(repo, gameId, 1, "U2", { kind: "fish", foodDelta: 3 });
     await runEvening(makeDeps(DATES[0]!, 17, undefined, slack));
 
-    expect(await repo.getGame(gameId)).toMatchObject({ status: "finished", outcome: "escaped", endedOn: DATES[0] });
+    expect(await gameOf(repo, gameId)).toMatchObject({ status: "finished", outcome: "escaped", endedOn: DATES[0] });
     expect((await repo.getPlayers(gameId)).map((p) => p.status)).toEqual(["escaped", "escaped"]);
-    expect((await repo.loadRecords(gameId))!.consumptions).toEqual([{ day: 1, survivors: 2 }]);
+    expect((await repo.loadRecords(gameId)).consumptions).toEqual([{ day: 1, survivors: 2 }]);
     expect((await repo.getDay(gameId, 1))?.phase).toBe("closed");
     const evening = slack.posts.find((p) => p.text === `🏝 ヘルパゴス 第${gameId}ゲーム ─ 1日目の夕方`);
     expect(JSON.stringify(evening)).toContain("嵐が来た！ 2人全員がいかだに乗って出航した。");
@@ -121,7 +129,7 @@ describe("夕方の処理", () => {
     await act(repo, gameId, 1, "U2", idle);
     await runEvening(makeDeps(DATES[0]!, 17, undefined, slack));
 
-    expect(await repo.getGame(gameId)).toMatchObject({ status: "finished", outcome: "hurricane_lost" });
+    expect(await gameOf(repo, gameId)).toMatchObject({ status: "finished", outcome: "hurricane_lost" });
     expect((await repo.getPlayers(gameId)).map((p) => [p.status, p.eliminatedDay])).toEqual([
       ["eliminated", 1],
       ["eliminated", 1],
@@ -137,7 +145,7 @@ describe("夕方の処理", () => {
     // 1人: 食料2、水2。水を -2 して0にする（記録として）
     await act(repo, gameId, 1, "U1", { kind: "water", foodDelta: 0, waterDelta: -2 });
     await runEvening(makeDeps(DATES[0]!, 17, undefined, slack));
-    expect(await repo.getGame(gameId)).toMatchObject({ status: "finished", outcome: "all_dead" });
+    expect(await gameOf(repo, gameId)).toMatchObject({ status: "finished", outcome: "all_dead" });
     expect((await repo.getPlayer(gameId, "U1"))?.status).toBe("eliminated");
   });
 
@@ -149,12 +157,12 @@ describe("夕方の処理", () => {
     for (let i = 0; i < 5; i++) {
       await runEvening(makeDeps(DATES[i]!, 17, undefined, slack));
       expect((await repo.getDay(gameId, i + 1))?.phase).toBe("closed");
-      expect((await repo.getGame(gameId))?.status).toBe("active");
+      expect((await gameOf(repo, gameId))?.status).toBe("active");
       await runMorning(makeDeps(DATES[i + 1]!, 9, undefined, slack));
     }
     await runEvening(makeDeps(DATES[5]!, 17, undefined, slack));
-    expect(await repo.getGame(gameId)).toMatchObject({ status: "finished", outcome: "no_players", currentDay: 6 });
-    expect(await repo.loadRecords(gameId).then((r) => r?.consumptions)).toEqual([]);
+    expect(await gameOf(repo, gameId)).toMatchObject({ status: "finished", outcome: "no_players", currentDay: 6 });
+    expect(await repo.loadRecords(gameId).then((r) => r.consumptions)).toEqual([]);
   });
 
   it("夕方の処理を2回続けて実行しても、代行と消費は1回分だけ。2回目は投稿もしない", async () => {
@@ -172,7 +180,7 @@ describe("夕方の処理", () => {
     const posts = slack.posts.length;
     await runEvening(makeDeps(DATES[1]!, 17, undefined, slack));
     expect(slack.posts.length).toBe(posts);
-    const records = (await repo.loadRecords(gameId))!;
+    const records = await repo.loadRecords(gameId);
     expect(records.actions.filter((a) => a.isAuto)).toHaveLength(1);
     expect(records.consumptions).toHaveLength(2);
   });
@@ -188,7 +196,7 @@ describe("夕方の処理", () => {
     await runMorning(makeDeps(DATES[1]!, 9, undefined, slack));
 
     await Promise.all([runEvening(makeDeps(DATES[1]!, 17, undefined, slack)), runEvening(makeDeps(DATES[1]!, 17, undefined, slack))]);
-    const records = (await repo.loadRecords(gameId))!;
+    const records = await repo.loadRecords(gameId);
     expect(records.actions.filter((a) => a.isAuto)).toHaveLength(2);
     expect(records.consumptions).toHaveLength(2);
   });
@@ -202,7 +210,7 @@ describe("夕方の処理", () => {
     await repo.changePhase(gameId, 1, "action", "closing");
     await runEvening(makeDeps(DATES[0]!, 17, undefined, slack));
     expect((await repo.getDay(gameId, 1))?.phase).toBe("closed");
-    expect((await repo.loadRecords(gameId))?.consumptions).toEqual([{ day: 1, survivors: 1 }]);
+    expect((await repo.loadRecords(gameId)).consumptions).toEqual([{ day: 1, survivors: 1 }]);
   });
 
   it("朝の投稿がない日（morning_ts が NULL）: 夕方は判定せず、朝の投稿を試みる", async () => {
@@ -241,9 +249,11 @@ describe("夕方の処理", () => {
     await runMorning(makeDeps(DATES[1]!, 9, undefined, slack));
 
     // 2日目は誰もアクションしない → 30人全員が代行される
-    const deps = makeDeps(DATES[1]!, 17, undefined, slack);
-    await runEvening(deps);
-    expect((await repo.loadRecords(gameId))?.actions.filter((a) => a.isAuto)).toHaveLength(30);
-    expect(deps.repo.queries).toBeLessThan(50);
+    const count = countD1Calls();
+    await runEvening(makeDeps(DATES[1]!, 17, undefined, slack));
+    // Workers の無料プランでは、1回の起動で外部を呼べるのは50回まで
+    expect(count()).toBeGreaterThan(0);
+    expect(count()).toBeLessThan(50);
+    expect((await repo.loadRecords(gameId)).actions.filter((a) => a.isAuto)).toHaveLength(30);
   });
 });

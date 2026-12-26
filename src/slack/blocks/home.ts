@@ -1,34 +1,93 @@
 /** App Home。1つの画面を開くたびに、上の案内と切り替えボタンも含めて全体を作り直す。 */
 
-import { FIRST_HURRICANE_DAY, GAME_DAYS } from "@/game/constants";
+import { FIRST_HURRICANE_DAY, GAME_DAYS, MAX_WOOD_EXTRA } from "@/game/constants";
 import {
   luckRanking,
   summarizeGames,
+  SURVIVAL_MIN_JOINED,
   survivalRanking,
   titleWinners,
   type GameStats,
   type MyStats,
   type PersonStats,
   type Place,
+  type TitleKey,
   type TitleWinner,
   type Trends,
 } from "@/game/stats";
 import { ACTION_IDS, HOME_SCREENS, homeActionId, MODAL_IDS, type HomeScreen } from "@/slack/ids";
-import {
-  ACTION_NAME,
-  HOME_SCREEN_LABEL,
-  HOME_TEXT,
-  ICON,
-  OUTCOME_LABEL,
-  RANKING_HELP,
-  RANKING_LABEL,
-  TITLE_SCOPE_LABEL,
-  TITLES,
-  type TitleScope,
-} from "@/slack/messages";
+import { ACTION_NAME, ICON, plainSan } from "@/slack/messages";
 import type { HomeBlock, HomeView, ModalView } from "@/slack/port";
 import type { DataTableBlock, DataVisualizationBlock, LayoutBlock, TableBlock, TableRawNumberCell, TableRawTextCell } from "slack-edge";
 import { button, context, header, plain, section } from "./parts";
+
+// ---- 文言 ----
+
+const HOME_SCREEN_LABEL: Record<HomeScreen, string> = {
+  summary: "みんなの記録",
+  ranking: "ランキング・称号",
+  me: "あなたの記録",
+  trends: "傾向",
+  games: "過去のゲーム",
+};
+
+const OUTCOME_LABEL: Record<GameStats["outcome"], string> = {
+  escaped: `${ICON.raft} 脱出`,
+  all_dead: "💀 全滅",
+  hurricane_lost: "⛈ 嵐で全員敗北",
+  no_players: "参加者なし",
+};
+
+const RANKING_LABEL = { survival: "🏖 生存率ランキング", luck: "🍀 強運ランキング" } as const;
+
+const RANKING_HELP: Record<keyof typeof RANKING_LABEL, string> = {
+  survival: `脱出した回数 ÷ 参加した回数。${SURVIVAL_MIN_JOINED}回以上参加した人が対象で、同じ率なら参加の多い人が上。`,
+  luck: "伐採でヘビに咬まれた回数が、確率どおりの場合よりどれだけ少ないか。「+1」なら1回少ない。",
+};
+
+/** 称号の記録の範囲。 */
+type TitleScope = "game" | "total";
+
+const TITLE_SCOPE_LABEL: Record<TitleScope, string> = { game: "🏅 称号（1ゲームの記録）", total: "🏅 称号（通算の記録）" };
+
+/** 称号。並べる順に書く。record は記録の書き方、scope は「1ゲームの記録」か「通算の記録」か、help は説明のモーダルに出す説明。 */
+const TITLES: readonly { key: TitleKey; scope: TitleScope; label: string; record: (value: number) => string; help: string }[] = [
+  { key: "fishing", scope: "game", label: "🎣 釣り名人", record: (n) => `食料${n}`, help: "1ゲームで集めた食料が一番多い人。" },
+  { key: "water", scope: "game", label: "🪣 水汲み名人", record: (n) => `水${n}`, help: "1ゲームで集めた水が一番多い人。" },
+  { key: "wood", scope: "game", label: "🪓 きこり", record: (n) => `木材${n}`, help: "1ゲームで集めた木材が一番多い人。" },
+  { key: "escaped", scope: "total", label: "🛶 脱出王", record: (n) => `${n}回`, help: "島を脱出した回数が一番多い人。" },
+  { key: "joined", scope: "total", label: "🏝 島の常連", record: (n) => `${n}回`, help: "ゲームに参加した回数が一番多い人。" },
+  { key: "bitten", scope: "total", label: "🐍 ヘビの友", record: (n) => `${n}回`, help: "ヘビに咬まれた回数が一番多い人。" },
+  { key: "votedOut", scope: "total", label: "🗳 尊い犠牲", record: (n) => `${n}回`, help: "投票で脱落した回数が一番多い人。" },
+  {
+    key: "bigWins",
+    scope: "total",
+    label: "💰 一攫千金",
+    record: (n) => `${n}回`,
+    help: `伐採で追加${MAX_WOOD_EXTRA}本に成功した回数が一番多い人。`,
+  },
+  {
+    key: "closestCall",
+    scope: "game",
+    label: "😇 九死に一生",
+    record: (n) => `${n}票`,
+    help: "脱落しなかった投票で、一番多くの票を集めた人。1回の投票の得票数で比べる。",
+  },
+  { key: "firstActs", scope: "total", label: "🌅 一番乗り", record: (n) => `${n}回`, help: "その日最初にアクションした回数が一番多い人。" },
+];
+
+const HOME_TEXT = {
+  join: (channelId: string) => `参加はこちらから：<#${channelId}>`,
+  noGames: "まだ記録はありません。最初のゲームが終わると、ここに記録が載ります。",
+  noMyRecord: "あなたの記録はまだありません。参加したゲームが終わると、ここに載ります。",
+  nobody: "まだいない",
+  notYet: "まだない",
+  noTrend: "まだ記録がない",
+  help: "ランキングと称号の説明を見る",
+  helpScope: "どれも終わったゲームの記録です。bot が代行したアクションは数えません（参加と脱出の回数には入ります）。",
+} as const;
+
+// ---- 部品 ----
 
 /** data_table に入る行数（見出しを除く）。 */
 const TABLE_ROWS = 200;
@@ -48,11 +107,6 @@ const field = (label: string, value: string): string => {
 
 const suppliesText = (s: { food: number; water: number; wood: number }): string => {
   return `${ICON.food}×${s.food}   ${ICON.water}×${s.water}   ${ICON.wood}×${s.wood}`;
-};
-
-/** 表のセルに入れる人の呼び名。セルの文字はそのまま表示されるので、san のように実体参照にはしない。 */
-const cellName = (p: { name: string }): string => {
-  return `${p.name}さん`;
 };
 
 const text = (value: string): TableRawTextCell => {
@@ -137,7 +191,7 @@ export const summaryBlocks = (games: readonly GameStats[]): HomeBlock[] => {
 
 const rankingTable = <T extends PersonStats>(title: string, places: readonly Place<T>[], record: (p: T) => string): HomeBlock[] => {
   if (places.length === 0) return [header(title), section(HOME_TEXT.nobody)];
-  const rows = places.map(({ rank, people }) => [`${rank}位`, people.map(cellName).join(", "), record(people[0]!)]);
+  const rows = places.map(({ rank, people }) => [`${rank}位`, people.map((p) => plainSan(p.name)).join(", "), record(people[0]!)]);
   return [header(title), table([["順位", "人", "記録"], ...rows])];
 };
 
@@ -146,8 +200,9 @@ const winnersCells = (winners: readonly TitleWinner[], record: (value: number) =
   const [first] = winners;
   if (!first) return [HOME_TEXT.nobody, "─"];
   const game = (w: TitleWinner) => (w.gameId === null ? "" : `（第${w.gameId}ゲーム）`);
-  if (winners.every((w) => w.gameId === first.gameId)) return [winners.map(cellName).join(", "), record(first.value) + game(first)];
-  return [winners.map((w) => cellName(w) + game(w)).join(", "), record(first.value)];
+  if (winners.every((w) => w.gameId === first.gameId))
+    return [winners.map((w) => plainSan(w.name)).join(", "), record(first.value) + game(first)];
+  return [winners.map((w) => plainSan(w.name) + game(w)).join(", "), record(first.value)];
 };
 
 export const rankingBlocks = (people: readonly PersonStats[]): HomeBlock[] => {

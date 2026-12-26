@@ -2,21 +2,21 @@
  * 投票ボタンと投票のモーダル。Slack のライブラリには依存せず、素のデータを受け取る。
  */
 
-import type { Day, Game, Player } from "@/db/repository";
+import type { Day, Game, Player } from "@/db/records";
 import type { Deps } from "@/deps";
-import { isBittenOn } from "@/game/records";
+import { isBittenOn } from "@/game/players";
 import { eveningMessage } from "@/slack/blocks/evening";
 import { voteModal } from "@/slack/blocks/modals";
 import { EPHEMERAL } from "@/slack/messages";
 import { eveningView } from "@/slack/views";
 import { currentDayOf, tell } from "./common";
 
-export interface VoteButtonInput {
+interface VoteButtonInput {
   userId: string;
   value: string;
   triggerId: string;
 }
-export interface VoteSubmitInput {
+interface VoteSubmitInput {
   userId: string;
   privateMetadata: string;
   targetId: string;
@@ -89,13 +89,11 @@ export const handleVoteSubmit = async (deps: Deps, input: VoteSubmitInput): Prom
 
   // 「投票済み k / m人」を DB から作り直して更新する
   if (day.eveningTs) {
-    const [records, votes, latestDay] = await Promise.all([
+    const [records, votes, latest] = await Promise.all([
       deps.repo.loadRecords(game.id),
       deps.repo.getVotes(game.id, day.day),
       deps.repo.getDay(game.id, day.day),
     ]);
-    if (records && latestDay) {
-      await deps.slack.update({ channel: deps.channelId, ts: day.eveningTs, ...eveningMessage(eveningView(records, latestDay, votes)) });
-    }
+    await deps.slack.update({ channel: deps.channelId, ts: day.eveningTs, ...eveningMessage(eveningView(records, latest!, votes)) });
   }
 };

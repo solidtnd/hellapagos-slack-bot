@@ -2,11 +2,11 @@
  * アクションボタンと伐採のモーダル。Slack のライブラリには依存せず、素のデータを受け取る。
  */
 
-import type { Day, Game, NewAction, Player } from "@/db/repository";
+import type { Day, Game, NewAction, Player } from "@/db/records";
 import type { Deps } from "@/deps";
 import { rollAction } from "@/game/actions";
 import { LAST_JOIN_DAY, MAX_WOOD_EXTRA, SUPPLY_PER_PLAYER, type ActionKind, type WoodExtra } from "@/game/constants";
-import { isSickOn } from "@/game/records";
+import { isSickOn } from "@/game/players";
 import { woodModal } from "@/slack/blocks/modals";
 import { morningMessage } from "@/slack/blocks/morning";
 import { fishText, joinedText, waterText, woodText } from "@/slack/blocks/thread";
@@ -15,13 +15,13 @@ import { EPHEMERAL } from "@/slack/messages";
 import { morningView } from "@/slack/views";
 import { currentDayOf, tell } from "./common";
 
-export interface ActionButtonInput {
+interface ActionButtonInput {
   userId: string;
   actionId: string;
   value: string;
   triggerId: string;
 }
-export interface WoodSubmitInput {
+interface WoodSubmitInput {
   userId: string;
   privateMetadata: string;
   extra: number;
@@ -122,7 +122,7 @@ const record = async (deps: Deps, game: Game, day: Day, player: Player | null, a
   else {
     // 嵐の日は翌日が来ないので、「明日の夕方まで動けない」を出さない
     const showSickNote = !game.weather[day.day - 1]!.hurricane;
-    lines.push(woodText(name, action.woodExtra ?? 0, action.woodDelta, action.bitten, showSickNote));
+    lines.push(woodText(name, action.woodExtra!, action.woodDelta, action.bitten, showSickNote));
   }
   for (const text of lines) {
     await deps.slack.postMessage({ channel: deps.channelId, threadTs: day.morningTs ?? undefined, text });
@@ -137,7 +137,7 @@ const record = async (deps: Deps, game: Game, day: Day, player: Player | null, a
  */
 const refreshMorning = async (deps: Deps, gameId: number, day: Day): Promise<void> => {
   if (!day.morningTs) return;
-  const records = (await deps.repo.loadRecords(gameId))!;
+  const records = await deps.repo.loadRecords(gameId);
   const latest = (await deps.repo.getDay(gameId, day.day))!;
   const view = morningView(records, day.day, latest.phase === "action");
   await deps.slack.update({ channel: deps.channelId, ts: day.morningTs, ...morningMessage(view) });

@@ -1,10 +1,12 @@
-import type { Stock } from "./state";
+import { VOYAGE_SUPPLY } from "./constants";
+import type { Stock } from "./stock";
 
 // 記号: S = 夕方の時点の生存者数、N = 不足で脱落させる人数、K = 嵐の日にいかだで逃げられる人数。
 
+export type GameOutcome = "escaped" | "all_dead" | "hurricane_lost" | "no_players";
 export type VoteKind = "shortage" | "hurricane";
 
-export type EveningOutcome =
+type EveningOutcome =
   /** 足りている。消費して、脱出の判定へ。嵐の日には返さない。 */
   | { type: "consume"; survivors: number }
   /** 嵐の日に全員が乗れる（S ≤ K）。消費して出航する。 */
@@ -15,9 +17,9 @@ export type EveningOutcome =
   /** 嵐の日に K = 0。 */
   | { type: "hurricane_lost" };
 
-/** K = min(席数, ⌊水 / 2⌋, ⌊食料 / 2⌋)。 */
+/** K = min(席数, ⌊水 / VOYAGE_SUPPLY⌋, ⌊食料 / VOYAGE_SUPPLY⌋)。 */
 export const hurricaneCapacity = (stock: Stock): number => {
-  return Math.max(0, Math.min(stock.rafts, Math.floor(stock.water / 2), Math.floor(stock.food / 2)));
+  return Math.min(stock.rafts, Math.floor(stock.water / VOYAGE_SUPPLY), Math.floor(stock.food / VOYAGE_SUPPLY));
 };
 
 /**
@@ -32,7 +34,7 @@ export const evaluateEvening = (stock: Stock, survivors: number, isHurricane: bo
     if (survivors <= capacity) return { type: "escape", survivors };
     return { type: "vote", kind: "hurricane", eliminate: survivors - capacity };
   }
-  const eliminate = Math.max(0, survivors - Math.max(0, Math.min(stock.water, stock.food)));
+  const eliminate = Math.max(0, survivors - Math.min(stock.water, stock.food));
   if (eliminate >= survivors) return { type: "all_dead" };
   if (eliminate > 0) return { type: "vote", kind: "shortage", eliminate };
   return { type: "consume", survivors };

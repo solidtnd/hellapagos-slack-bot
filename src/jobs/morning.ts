@@ -1,56 +1,39 @@
-/**
- * 朝の処理（9:00）。「状態を進める」と「投稿する」の2段階に分ける。
- */
+/** 朝の処理（9:00）で状態を進める。前の日の投票を締め切って集計し、次の日か新しいゲームを始める。 */
 
-import { isBusinessDay, jstDate } from "@/calendar";
-import type { Day, Game } from "@/db/repository";
+import type { Day, Game } from "@/db/records";
 import type { Deps } from "@/deps";
-import { GAME_DAYS } from "@/game/constants";
-import { stockBeforeConsumption, validVotes } from "@/game/records";
-import { consume } from "@/game/state";
-import { canEscape } from "@/game/survival";
-import { tallyVotes } from "@/game/vote";
+import { countVotes, pickEliminated, validVotes } from "@/game/vote";
 import { createWeatherSequence } from "@/game/weather";
-import { postPending, postedBefore } from "./post";
-import { runOnce, type JobReport } from "./run";
+import { postedBefore, runJob, runOnce, type JobReport } from "./run";
 
-export const runMorning = async (deps: Deps): Promise<JobReport> => {
-  const today = jstDate(deps.clock.now());
-  if (!isBusinessDay(today)) return { date: today, holiday: true };
-  await advanceMorning(deps, today);
-  await postPending(deps);
-  return { date: today, holiday: false };
-};
+export const runMorning = (deps: Deps): Promise<JobReport> => runJob(deps, advanceMorning);
 
 const advanceMorning = async (deps: Deps, today: string): Promise<void> => {
   const { repo } = deps;
-  // a. 今日の分は済んでいる
+  // 今日の分は済んでいる
   if ((await repo.getDayByDate(today)) || (await repo.hasGameEndedOn(today))) return;
 
-  // b. アクティブなゲームがない → 新しいゲームを始める
   const game = await repo.getActiveGame();
   if (!game) {
     await runOnce(deps, repo.createGame(createWeatherSequence(deps.rng), today));
     return;
   }
 
-  // c. current_day の phase で分ける
-  const day = await repo.getDay(game.id, game.currentDay);
-  if (!day) throw new Error(`ゲーム ${game.id} の ${game.currentDay}日目がない`);
+  const day = await repo.getCurrentDay(game);
   switch (day.phase) {
     case "vote":
-      // 予定時刻より前に夕方の投稿が出ていなければ、誰も投票ボタンを見ていないので集計しない
       if (!postedBefore(day.eveningTs, deps.clock.now())) return;
       await repo.changePhase(game.id, day.day, "vote", "tallying");
       await tally(deps, game, day, today);
       return;
     case "tallying":
+      // 前に実行したときに、締め切った後で止まった
       await tally(deps, game, day, today);
       return;
     case "closed":
       await runOnce(deps, [
         repo.insertJobRun(game.id, day.day, "advance", deps.clock.now().toISOString()),
-        ...advanceStatements(deps, game, day, today),
+        ...repo.advanceDay(game.id, day.day + 1, today),
       ]);
       return;
     case "action":
@@ -64,20 +47,15 @@ const advanceMorning = async (deps: Deps, today: string): Promise<void> => {
 const tally = async (deps: Deps, game: Game, day: Day, today: string): Promise<void> => {
   const { repo } = deps;
   const records = await repo.loadRecords(game.id);
-  if (!records) throw new Error(`ゲーム ${game.id} が読めない`);
   const votes = await repo.getVotes(game.id, day.day);
 
   const alive = records.players.filter((p) => p.status === "alive");
-  const { eliminated } = tallyVotes(
+  const { counts } = countVotes(
     alive.map((p) => p.userId),
     validVotes(records.players, day.day, votes),
-    day.eliminateCount ?? 0,
-    deps.rng,
   );
-
+  const eliminated = pickEliminated(counts, day.eliminateCount!, deps.rng);
   const remaining = alive.length - eliminated.length;
-  const after = consume(stockBeforeConsumption(records, day.day), remaining);
-  const ends = day.voteKind === "hurricane" || canEscape(after, remaining);
 
   const now = deps.clock.now().toISOString();
   const statements = [
@@ -89,17 +67,11 @@ const tally = async (deps: Deps, game: Game, day: Day, today: string): Promise<v
     repo.recordConsumption(game.id, day.day, remaining),
     repo.setPhase(game.id, day.day, "closed"),
   ];
-  if (ends) {
+  // 不足の投票の後は、残った人数で水か食料をちょうど使い切るので、脱出の条件は満たさない
+  if (day.voteKind === "hurricane") {
     statements.push(repo.escapeAllAlive(game.id), repo.finishGame(game.id, "escaped", today));
   } else {
-    statements.push(...advanceStatements(deps, game, day, today));
+    statements.push(...repo.advanceDay(game.id, day.day + 1, today));
   }
   await runOnce(deps, statements);
-};
-
-/** 次の日へ進める文。嵐の日でゲームは必ず終わるので、12日目を過ぎて続くことはない。 */
-const advanceStatements = (deps: Deps, game: Game, day: Day, today: string): D1PreparedStatement[] => {
-  const next = day.day + 1;
-  if (next > GAME_DAYS) throw new Error(`ゲーム ${game.id} が ${GAME_DAYS}日目を過ぎて続こうとした`);
-  return deps.repo.advanceDay(game.id, next, today);
 };

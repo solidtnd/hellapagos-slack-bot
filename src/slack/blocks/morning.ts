@@ -1,11 +1,20 @@
-import { LAST_JOIN_DAY, WOOD_PER_SEAT } from "@/game/constants";
-import type { Stock } from "@/game/state";
+import { LAST_JOIN_DAY, VOYAGE_SUPPLY, WOOD_PER_SEAT } from "@/game/constants";
+import type { Stock } from "@/game/stock";
 import { hurricaneCapacity } from "@/game/survival";
 import type { Weather } from "@/game/weather";
 import { ACTION_IDS, encodeDayRef } from "@/slack/ids";
-import { ACTION_LABEL, EVENING_TIME, ICON, san, weatherLabel } from "@/slack/messages";
+import { ACTION_LABEL, EVENING_TIME, ICON, san } from "@/slack/messages";
 import type { Block, ButtonElement, Message } from "@/slack/port";
 import { button, context, divider, eliminatedNames, fields, header, plain, postTitle, section } from "./parts";
+
+const weatherLabel = (weather: Weather): string => {
+  const water = weather.water === 0 ? "水汲みでは水が得られない" : `水汲みで ${ICON.water}+${weather.water}`;
+  if (weather.hurricane) {
+    return `⛈ *嵐が来る！* 夕方に出航。乗れるのは、席と ${ICON.food}×${VOYAGE_SUPPLY}・${ICON.water}×${VOYAGE_SUPPLY} がそろった人数まで ─ ${water}`;
+  }
+  const name = { 0: "☀️ 快晴", 1: "🌦 小雨", 2: "🌧 雨", 3: "☔ 大雨" }[weather.water];
+  return `${name} ─ ${water}`;
+};
 
 export interface MorningView {
   gameId: number;
@@ -71,7 +80,7 @@ const outlook = (view: MorningView): string => {
   const mark = short.length === 0 ? "✅ 足りている" : `⚠️ 足りない（${short.join("、")}）`;
   return [
     `*夕方の消費:* ${ICON.food}-${s}・${ICON.water}-${s}${GAP}${mark}`,
-    `*脱出に必要:* ${ICON.raft} いかだの席 ${s}・${ICON.food}×${s * 2}・${ICON.water}×${s * 2}`,
+    `*脱出に必要:* ${ICON.raft} いかだの席 ${s}・${ICON.food}×${s * VOYAGE_SUPPLY}・${ICON.water}×${s * VOYAGE_SUPPLY}`,
   ].join("\n");
 };
 

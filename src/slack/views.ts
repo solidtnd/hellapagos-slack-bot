@@ -3,18 +3,10 @@
  * 夕方の投稿などを、いつ作り直しても同じ内容になるように、DB から読める情報だけを使う。
  */
 
-import type { Day, GameRecords, Player, VoteRecord } from "@/db/repository";
-import {
-  currentStock,
-  eligibleVoters,
-  isSickOn,
-  morningStock,
-  stockAfterConsumption,
-  stockBeforeConsumption,
-  survivorsOnDay,
-  validVotes,
-} from "@/game/records";
-import { tallyVotes } from "@/game/vote";
+import type { Day, GameRecords, Player, VoteRecord } from "@/db/records";
+import { eligibleVoters, isSickOn, survivorsOnDay } from "@/game/players";
+import { currentStock, morningStock, stockAfterConsumption, stockBeforeConsumption } from "@/game/stock";
+import { countVotes, validVotes } from "@/game/vote";
 import type { EveningResult, EveningView } from "./blocks/evening";
 import type { MorningView } from "./blocks/morning";
 import type { GameResultView, VoteResultView } from "./blocks/result";
@@ -98,7 +90,7 @@ export const eveningView = (records: GameRecords, dayRow: Day, votes: readonly V
     day: dayRow.day,
     autoActions: records.actions
       .filter((a) => a.day === dayRow.day && a.isAuto)
-      .map((a) => ({ name: names.get(a.userId) ?? a.userId, kind: a.kind, food: a.foodDelta, water: a.waterDelta, wood: a.woodDelta })),
+      .map((a) => ({ name: names.get(a.userId)!, kind: a.kind, food: a.foodDelta, water: a.waterDelta, wood: a.woodDelta })),
     result: eveningResult(records, dayRow, votes),
   };
 };
@@ -107,23 +99,20 @@ export const eveningView = (records: GameRecords, dayRow: Day, votes: readonly V
 export const voteResultView = (records: GameRecords, dayRow: Day, votes: readonly VoteRecord[]): VoteResultView => {
   const day = dayRow.day;
   const candidates = survivorsOnDay(records.players, day);
-  // 得票数を数えるだけなので、乱数は使わない（eliminate = 0）。
-  const { counts, noVotes } = tallyVotes(
+  const { counts, noVotes } = countVotes(
     candidates.map((p) => p.userId),
     validVotes(records.players, day, votes),
-    0,
-    { int: () => 0 },
   );
   const eliminatedIds = new Set(candidates.filter((p) => p.status === "eliminated" && p.eliminatedDay === day).map((p) => p.userId));
-  const eliminatedCounts = [...eliminatedIds].map((id) => counts.get(id) ?? 0);
-  const survivorCounts = candidates.filter((p) => !eliminatedIds.has(p.userId)).map((p) => counts.get(p.userId) ?? 0);
+  const eliminatedCounts = [...eliminatedIds].map((id) => counts.get(id)!);
+  const survivorCounts = candidates.filter((p) => !eliminatedIds.has(p.userId)).map((p) => counts.get(p.userId)!);
   const tieBroken =
     eliminatedCounts.length > 0 && survivorCounts.length > 0 && Math.min(...eliminatedCounts) === Math.max(...survivorCounts);
   return {
     gameId: records.game.id,
     day,
     rows: candidates
-      .map((p) => ({ name: p.displayName, count: counts.get(p.userId) ?? 0, eliminated: eliminatedIds.has(p.userId) }))
+      .map((p) => ({ name: p.displayName, count: counts.get(p.userId)!, eliminated: eliminatedIds.has(p.userId) }))
       .sort((a, b) => b.count - a.count),
     tieBroken: !noVotes && tieBroken,
     noVotes,
@@ -134,7 +123,7 @@ export const gameResultView = (records: GameRecords): GameResultView => {
   const { game, players } = records;
   return {
     gameId: game.id,
-    outcome: game.outcome ?? "all_dead",
+    outcome: game.outcome!,
     days: game.currentDay,
     rafts: currentStock(records).rafts,
     escaped: players.filter((p) => p.status === "escaped").map((p) => p.displayName),

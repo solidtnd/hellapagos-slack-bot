@@ -1,15 +1,35 @@
 /**
- * 時刻を指定して定時処理を動かす。モックの画面と、dev の Worker の毎時の cron が使う。
+ * 仮の時刻で定時処理を動かす。何日も待たずにゲームを通して試すために、モックの画面と開発用の cron が使う。
+ * 時刻は D1 に保存し、先にしか進めない（days.date が UNIQUE なので、戻すと同じ日を作れなくなる）。
  */
 
 import { type Clock, EVENING_HOUR, fixedClock, isBusinessDay, jstDate, jstDateTime, MORNING_HOUR, nextJobTimeFrom } from "@/calendar";
 import type { Deps } from "@/deps";
-import { ensureClockTable, readMockNow, writeMockNow } from "@/mock/clock";
 import { runEvening } from "./evening";
 import { runMorning } from "./morning";
 import type { JobReport } from "./run";
 
-export type JobAtReport = { job: "morning" | "evening" | null } & Partial<JobReport>;
+/** 仮の時刻を保存するテーブル。本番では使わないので、マイグレーションには入れない。 */
+export const CLOCK_TABLE = "CREATE TABLE IF NOT EXISTS mock_clock (id INTEGER PRIMARY KEY CHECK (id = 1), now TEXT NOT NULL)";
+
+export const ensureClockTable = async (db: D1Database): Promise<void> => {
+  await db.prepare(CLOCK_TABLE).run();
+};
+
+/** 保存した仮の時刻。まだなければ、今日の 8:00（日本時間）から始める。 */
+export const readVirtualNow = async (db: D1Database, systemNow: Date): Promise<Date> => {
+  const row = await db.prepare("SELECT now FROM mock_clock WHERE id = 1").first<{ now: string }>();
+  return row ? new Date(row.now) : jstDateTime(jstDate(systemNow), 8);
+};
+
+export const writeVirtualNow = async (db: D1Database, instant: Date): Promise<void> => {
+  await db
+    .prepare("INSERT INTO mock_clock (id, now) VALUES (1, ?) ON CONFLICT (id) DO UPDATE SET now = excluded.now")
+    .bind(instant.toISOString())
+    .run();
+};
+
+type JobAtReport = { job: "morning" | "evening" | null } & JobReport;
 
 /** 時計の時刻が定時なら、その定時処理を実行する。 */
 export const runJobAt = async (deps: Deps): Promise<JobAtReport> => {
@@ -28,7 +48,7 @@ export const runJobAt = async (deps: Deps): Promise<JobAtReport> => {
  */
 export const advanceAndRun = async (db: D1Database, scheduled: Date, makeDeps: (clock: Clock) => Deps): Promise<JobAtReport> => {
   await ensureClockTable(db);
-  const target = nextJobTimeFrom(await readMockNow(db, scheduled), scheduled);
-  await writeMockNow(db, target);
+  const target = nextJobTimeFrom(await readVirtualNow(db, scheduled), scheduled);
+  await writeVirtualNow(db, target);
   return runJobAt(makeDeps(fixedClock(target)));
 };

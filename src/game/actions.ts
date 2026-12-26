@@ -1,6 +1,6 @@
-import { ACTION_KINDS, type ActionKind, type WoodExtra } from "./constants";
+import { ACTION_KINDS, BITE_ODDS, VOYAGE_SUPPLY, type ActionKind, type WoodExtra } from "./constants";
 import type { Rng } from "./random";
-import type { Stock } from "./state";
+import type { Stock } from "./stock";
 import type { Weather } from "./weather";
 
 /** 釣り: 食料 1, 2, 3 を確率 1/2, 1/3, 1/6 で得る。 */
@@ -11,27 +11,22 @@ export const fish = (rng: Rng): { food: 1 | 2 | 3 } => {
   return { food: 3 };
 };
 
-/** 水汲み: その日の天気の水の量を得る。 */
-export const collectWater = (weather: Weather): { water: number } => {
-  return { water: weather.water };
-};
-
 /**
- * 伐採: 確実な木材1に加え、咬まれなければ追加の k を得る。咬まれる確率は k/6。
+ * 伐採: 確実な木材1に加え、咬まれなければ追加の k を得る。咬まれる確率は k / BITE_ODDS。
  * k = 0 のときは乱数を使わない。
  */
 export const gatherWood = (extra: WoodExtra, rng: Rng): { wood: number; bitten: boolean } => {
   if (extra === 0) return { wood: 1, bitten: false };
-  const bitten = rng.int(6) < extra;
+  const bitten = rng.int(BITE_ODDS) < extra;
   return bitten ? { wood: 1, bitten: true } : { wood: 1 + extra, bitten: false };
 };
 
 /**
  * 夕方に足りない物資を集めるアクション。
- * 嵐でない日は消費（🐟と💧を1人1ずつ）、嵐の日は出航（席と、🐟と💧を1人2ずつ）に対して足りないものを返す。
+ * 嵐でない日は消費（🐟と💧を1人1ずつ）、嵐の日は出航（席と、🐟と💧を1人 VOYAGE_SUPPLY ずつ）に対して足りないものを返す。
  */
 const shortageActions = (stock: Stock, survivors: number, hurricane: boolean): ActionKind[] => {
-  const perPerson = hurricane ? 2 : 1;
+  const perPerson = hurricane ? VOYAGE_SUPPLY : 1;
   return [
     ...(stock.food < survivors * perPerson ? (["fish"] as const) : []),
     ...(stock.water < survivors * perPerson ? (["water"] as const) : []),
@@ -51,7 +46,7 @@ export const chooseAutoAction = (stock: Stock, survivors: number, weather: Weath
   return pool[rng.int(pool.length)]!;
 };
 
-export interface ActionOutcome {
+interface ActionOutcome {
   woodExtra: WoodExtra | null;
   bitten: boolean;
   foodDelta: number;
@@ -59,10 +54,10 @@ export interface ActionOutcome {
   woodDelta: number;
 }
 
-/** アクションの結果を判定し、記録する増減の形で返す。伐採以外では woodExtra は null。 */
+/** アクションの結果を判定し、記録する増減の形で返す。水汲みでは、その日の天気の水の量を得る。伐採以外では woodExtra は null。 */
 export const rollAction = (kind: ActionKind, extra: WoodExtra, weather: Weather, rng: Rng): ActionOutcome => {
   if (kind === "fish") return { woodExtra: null, bitten: false, foodDelta: fish(rng).food, waterDelta: 0, woodDelta: 0 };
-  if (kind === "water") return { woodExtra: null, bitten: false, foodDelta: 0, waterDelta: collectWater(weather).water, woodDelta: 0 };
+  if (kind === "water") return { woodExtra: null, bitten: false, foodDelta: 0, waterDelta: weather.water, woodDelta: 0 };
   const { wood, bitten } = gatherWood(extra, rng);
   return { woodExtra: extra, bitten, foodDelta: 0, waterDelta: 0, woodDelta: wood };
 };

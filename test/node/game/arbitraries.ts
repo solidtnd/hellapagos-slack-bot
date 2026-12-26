@@ -1,6 +1,7 @@
-import { WOOD_PER_SEAT } from "@/game/constants";
+import { GAME_DAYS, LAST_JOIN_DAY, WOOD_PER_SEAT } from "@/game/constants";
+import type { PlayerFacts } from "@/game/players";
 import type { Rng } from "@/game/random";
-import type { Stock } from "@/game/state";
+import type { Stock } from "@/game/stock";
 import * as fc from "fast-check";
 
 /** 乱数の元にする値の列。 */
@@ -35,3 +36,30 @@ export const weather = fc.record({
   water: fc.constantFrom<0 | 1 | 2 | 3>(0, 1, 2, 3),
   hurricane: fc.boolean(),
 });
+
+/** players が使う参加者の ID。 */
+export const IDS = ["A", "B", "C", "D", "E", "F"];
+export const gameDay = fc.integer({ min: 1, max: GAME_DAYS });
+
+const player = (userId: string) =>
+  fc
+    .record({
+      joinedDay: fc.integer({ min: 1, max: LAST_JOIN_DAY }),
+      status: fc.constantFrom("alive", "eliminated", "escaped"),
+      eliminatedAfter: fc.integer({ min: 0, max: GAME_DAYS }),
+      bittenDays: fc.uniqueArray(gameDay, { maxLength: 4 }),
+    })
+    .map(({ joinedDay, status, eliminatedAfter, bittenDays }): PlayerFacts => ({
+      userId,
+      joinedDay,
+      status,
+      // 脱落した人は、参加した日以降に脱落している。
+      eliminatedDay: status === "eliminated" ? Math.min(joinedDay + eliminatedAfter, GAME_DAYS) : null,
+      bittenDays,
+    }));
+
+/** 参加者の一覧。脱落、脱出、咬まれた日のさまざまな組み合わせになる。 */
+export const players = fc
+  .subarray(IDS)
+  .chain((ids) => fc.tuple(...ids.map(player)))
+  .map((ps): PlayerFacts[] => ps);

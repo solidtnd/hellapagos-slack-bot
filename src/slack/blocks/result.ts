@@ -1,4 +1,4 @@
-import type { GameOutcome } from "@/db/repository";
+import type { GameOutcome } from "@/game/survival";
 import { ICON, MORNING_TIME, san } from "@/slack/messages";
 import type { Block, Message } from "@/slack/port";
 import { context, divider, eliminatedNames, header, names, postTitle, section } from "./parts";
@@ -6,7 +6,7 @@ import { context, divider, eliminatedNames, header, names, postTitle, section } 
 export interface VoteResultView {
   gameId: number;
   day: number;
-  /** 票の入った人と脱落者。得票の多い順に並べる。 */
+  /** その日の生存者全員。得票の多い順。 */
   rows: { name: string; count: number; eliminated: boolean }[];
   tieBroken: boolean;
   noVotes: boolean;
@@ -14,7 +14,7 @@ export interface VoteResultView {
 
 /** 投票の結果。誰が誰に投票したかは出さない。 */
 export const voteResultMessage = (view: VoteResultView): Message => {
-  const shown = view.rows.filter((r) => r.count > 0 || r.eliminated).sort((a, b) => b.count - a.count);
+  const shown = view.rows.filter((r) => r.count > 0 || r.eliminated);
   const lines = shown.map((r) => `${r.eliminated ? "❌" : "　"} ${san(r.name)} ${r.count}票`);
   const title = postTitle(view.gameId, `${view.day}日目の投票の結果`);
   const blocks: Block[] = [

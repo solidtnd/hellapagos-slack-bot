@@ -37,7 +37,7 @@ export class WebApiSlack implements SlackPort {
     await this.client.views.publish({ user_id: args.userId, view: args.view as HomeTabView });
   }
 
-  /** 表示名、なければ氏名。 */
+  /** 表示名、なければ氏名、どちらもなければユーザー ID。 */
   async getUserName(userId: string): Promise<string> {
     const { user } = await this.client.users.info({ user: userId });
     // 表示名が未設定だと空文字が返るので、?? ではなく || で空文字も飛ばす

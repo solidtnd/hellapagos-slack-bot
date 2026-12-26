@@ -1,9 +1,11 @@
-import type { GameOutcome, NewAction, Repository } from "@/db/repository";
+import type { NewAction } from "@/db/records";
+import type { Repository } from "@/db/repository";
 import { StatsRepository } from "@/db/stats";
-import type { VoteKind } from "@/game/survival";
+import type { GameOutcome, VoteKind } from "@/game/survival";
+import { weatherOf } from "@test/helpers/weather";
+import { newAction, newRepo, resetDb, seedGame } from "@test/workers/helpers/db";
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { newAction, newRepo, resetDb, seedGame, weatherOf } from "./helpers/db";
 
 beforeEach(resetDb);
 

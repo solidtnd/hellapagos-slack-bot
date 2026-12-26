@@ -70,14 +70,6 @@ export const nextBusinessDay = (date: string): string => {
   return d;
 };
 
-/** その瞬間より後の、最初の営業日の 9:00（日本時間）。 */
-export const nextMorning = (instant: Date): Date => {
-  const today = jstDate(instant);
-  const todayMorning = jstDateTime(today, MORNING_HOUR);
-  if (isBusinessDay(today) && instant < todayMorning) return todayMorning;
-  return jstDateTime(nextBusinessDay(today), MORNING_HOUR);
-};
-
 /** その瞬間より後の、最初の定時（営業日の 9:00 か 17:00）。 */
 export const nextJobTime = (instant: Date): Date => {
   const today = jstDate(instant);

@@ -1,9 +1,11 @@
 import { runEvening } from "@/jobs/evening";
 import { runMorning } from "@/jobs/morning";
 import { runOnce } from "@/jobs/run";
-import { newRepo, resetDb, seedGame, weatherOf } from "@test/workers/helpers/db";
+import { weatherOf } from "@test/helpers/weather";
+import { gameOf, newRepo, resetDb, seedGame } from "@test/workers/helpers/db";
+import { makeDeps, rngOf } from "@test/workers/helpers/deps";
 import { act, idle } from "@test/workers/helpers/game";
-import { RecordingSlack, makeDeps, rngOf } from "@test/workers/helpers/slack";
+import { RecordingSlack } from "@test/workers/helpers/slack";
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 
@@ -72,7 +74,7 @@ describe("朝の処理", () => {
     expect((await repo.getPlayer(gameId, "U2"))?.status).toBe("eliminated");
     expect((await repo.getPlayer(gameId, "U2"))?.eliminatedDay).toBe(3);
     const records = await repo.loadRecords(gameId);
-    expect(records?.consumptions).toEqual([
+    expect(records.consumptions).toEqual([
       { day: 1, survivors: 2 },
       { day: 2, survivors: 3 },
       { day: 3, survivors: 2 },
@@ -105,7 +107,7 @@ describe("朝の処理", () => {
     await repo.upsertVote(gameId, 1, "U3", "U2", "t");
     await runMorning(makeDeps("2026-12-15", 9, undefined, slack));
 
-    const game = await repo.getGame(gameId);
+    const game = await gameOf(repo, gameId);
     expect(game).toMatchObject({ status: "finished", outcome: "escaped", endedOn: "2026-12-15" });
     expect((await repo.getPlayer(gameId, "U1"))?.status).toBe("escaped");
     expect((await repo.getPlayer(gameId, "U2"))?.status).toBe("eliminated");
@@ -133,12 +135,12 @@ describe("朝の処理", () => {
     await act(repo, gameId, 1, "U2", idle);
     await runEvening(makeDeps("2026-12-14", 17, undefined, slack));
     await runMorning(makeDeps("2026-12-15", 9, undefined, slack));
-    expect(await repo.getGame(gameId)).toMatchObject({ status: "finished", currentDay: 1 });
+    expect(await gameOf(repo, gameId)).toMatchObject({ status: "finished", currentDay: 1 });
 
     // 集計の前にゲームを読み、集計の後に 1日目（closed）を読んだ処理が書こうとする batch
     const stale = makeDeps("2026-12-15", 9, undefined, slack);
     await runOnce(stale, [repo.insertJobRun(gameId, 1, "advance", "t"), ...repo.advanceDay(gameId, 2, "2026-12-15")]);
-    expect(await repo.getGame(gameId)).toMatchObject({ status: "finished", currentDay: 1 });
+    expect(await gameOf(repo, gameId)).toMatchObject({ status: "finished", currentDay: 1 });
     expect(await repo.getDay(gameId, 2)).toBeNull();
   });
 
@@ -205,7 +207,7 @@ describe("朝の処理", () => {
 
     slack.fail = (m) => m.text.endsWith("終了");
     await expect(runMorning(makeDeps("2026-12-15", 9, rngOf([0]), slack))).rejects.toThrow();
-    expect((await repo.getGame(gameId))?.status).toBe("finished");
+    expect((await gameOf(repo, gameId))?.status).toBe("finished");
 
     slack.fail = () => false;
     await runMorning(makeDeps("2026-12-15", 9, undefined, slack));
@@ -223,7 +225,7 @@ describe("朝の処理", () => {
     await act(repo, gameId, 1, "U1", { kind: "wood", foodDelta: 0, woodDelta: 6, woodExtra: 5 });
     slack.fail = (m) => m.text.endsWith("終了");
     await expect(runEvening(makeDeps("2026-12-14", 17, undefined, slack))).rejects.toThrow();
-    expect((await repo.getGame(gameId))?.outcome).toBe("escaped");
+    expect((await gameOf(repo, gameId))?.outcome).toBe("escaped");
 
     slack.fail = () => false;
     await runMorning(makeDeps("2026-12-15", 9, undefined, slack));

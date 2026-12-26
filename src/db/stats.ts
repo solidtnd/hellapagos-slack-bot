@@ -1,14 +1,13 @@
-import type { ActionKind } from "@/game/constants";
-import type { GameOutcome } from "@/game/records";
-import { raftSeats } from "@/game/state";
+import { MAX_WOOD_EXTRA, type ActionKind } from "@/game/constants";
 import type { GameBest, GameStats, MyStats, PersonStats, Trends } from "@/game/stats";
-
-type Row = Record<string, unknown>;
+import { raftSeats } from "@/game/stock";
+import type { GameOutcome } from "@/game/survival";
+import type { Row } from "./records";
 
 /**
  * 保存する集計のバージョン番号。games()、people()、trends() の返り値の形か、値の求め方（いかだの席数の式など、
  * ほかのファイルにあるものも含む）を変えたら1つ上げる。
- * 上げないと、次のゲームが終わるまで、前のコードで保存した集計が使われる。
+ * 上げないと、変える前に保存した集計が、次のゲームが終わるまで使われる。
  */
 const STATS_VERSION = 1;
 
@@ -190,7 +189,7 @@ const toBest = (encoded: number): GameBest => ({ value: Math.floor(encoded / GAM
 const PEOPLE_ACTIONS = `
   WITH per_game AS (
     SELECT a.user_id, g.id AS game_id, SUM(a.food_delta) AS food, SUM(a.water_delta) AS water, SUM(a.wood_delta) AS wood,
-      SUM(a.bitten) AS bitten, SUM(COALESCE(a.wood_extra, 0)) AS extra_total, SUM(a.wood_extra IS 5 AND a.bitten = 0) AS big_wins
+      SUM(a.bitten) AS bitten, SUM(COALESCE(a.wood_extra, 0)) AS extra_total, SUM(a.wood_extra IS ${MAX_WOOD_EXTRA} AND a.bitten = 0) AS big_wins
     FROM games g CROSS JOIN actions a ON a.game_id = g.id
     WHERE g.status = 'finished' AND a.is_auto = 0 GROUP BY g.id, a.user_id
   )
@@ -242,7 +241,7 @@ const TREND_ACTIONS = `
   WHERE g.status = 'finished' AND a.is_auto = 0
   GROUP BY a.kind, a.wood_extra ORDER BY a.kind, a.wood_extra`;
 
-/** 天気は12日分の配列なので、添字に1を足すと何日目かになる。嵐の日まで続いたゲームだけを数える。 */
+/** 天気は1日目からの配列なので、添字に1を足すと何日目かになる。嵐の日まで続いたゲームだけを数える。 */
 const TREND_HURRICANES = `
   SELECT w.key + 1 AS day, COUNT(*) AS n
   FROM games g CROSS JOIN json_each(g.weather) w

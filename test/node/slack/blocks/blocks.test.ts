@@ -7,10 +7,11 @@ import { decodeDayRef } from "@/slack/ids";
 import { EPHEMERAL, san } from "@/slack/messages";
 import type { Block, Message } from "@/slack/port";
 import { eveningView, gameResultView, morningView, voteResultView } from "@/slack/views";
+import { weatherOf } from "@test/helpers/weather";
 import * as fc from "fast-check";
 import type { Button } from "slack-edge";
 import { describe, expect, it } from "vitest";
-import { action, dayRow, game, player, records, weather } from "./fixtures";
+import { action, dayRow, game, player, records } from "./fixtures";
 
 const HOME_URL = "slack://app?team=T1&id=A1&tab=home";
 
@@ -41,7 +42,7 @@ const buttonsOf = (message: Message): Button[] => {
 
 const fiveDayRecords = () =>
   records({
-    game: game({ currentDay: 5, weather: weather({ 5: { water: 3, hurricane: false } }) }),
+    game: game({ currentDay: 5, weather: weatherOf({ 5: { water: 3, hurricane: false } }) }),
     players: [
       player("U1", "A"),
       player("U2", "B", { bittenDays: [4] }),
@@ -78,7 +79,7 @@ describe("朝の投稿", () => {
     [{ water: 3, hurricane: false }, "💧+3"],
     [{ water: 2, hurricane: true }, "嵐が来る！"],
   ] as const)("天気ごとの表示 %o", (w, expected) => {
-    const r = records({ game: game({ weather: weather({ 1: w }) }) });
+    const r = records({ game: game({ weather: weatherOf({ 1: w }) }) });
     expect(textOf(morningMessage(morningView(r, 1, true)))).toContain(expected);
   });
 
@@ -140,7 +141,7 @@ describe("朝の投稿", () => {
 
   it("嵐の日は、消費の代わりに乗れる人数を出す", () => {
     const r = records({
-      game: game({ weather: weather({ 1: { water: 2, hurricane: true } }) }),
+      game: game({ weather: weatherOf({ 1: { water: 2, hurricane: true } }) }),
       players: [player("U1", "A"), player("U2", "B")],
       actions: [action("U1", 1, { kind: "wood", foodDelta: 0, woodDelta: 6 })],
     });
@@ -156,7 +157,7 @@ describe("朝の投稿", () => {
   });
 
   it.each([0, 1, 2, 3] as const)("水汲みのボタンに確認が付くのは、水が得られない日だけ（水%i）", (water) => {
-    const r = records({ game: game({ weather: weather({ 1: { water, hurricane: false } }) }) });
+    const r = records({ game: game({ weather: weatherOf({ 1: { water, hurricane: false } }) }) });
     const confirmed = buttonsOf(morningMessage(morningView(r, 1, true))).filter((b) => b.confirm);
     expect(confirmed.map((b) => b.action_id)).toEqual(water === 0 ? ["action_water"] : []);
   });

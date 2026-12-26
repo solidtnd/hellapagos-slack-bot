@@ -1,7 +1,7 @@
-import { chooseAutoAction, collectWater, fish, gatherWood } from "@/game/actions";
+import { chooseAutoAction, fish, gatherWood, rollAction } from "@/game/actions";
 import { ACTION_KINDS, type ActionKind, type WoodExtra } from "@/game/constants";
 import type { Rng } from "@/game/random";
-import type { Stock } from "@/game/state";
+import type { Stock } from "@/game/stock";
 import type { Weather } from "@/game/weather";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
@@ -39,7 +39,7 @@ describe("水汲み", () => {
   it("その日の天気の水の量を得る", async () => {
     await fc.assert(
       fc.property(weather, (w) => {
-        expect(collectWater(w)).toEqual({ water: w.water });
+        expect(rollAction("water", 0, w, fixedRng(0))).toMatchObject({ foodDelta: 0, waterDelta: w.water, woodDelta: 0, bitten: false });
       }),
     );
   });

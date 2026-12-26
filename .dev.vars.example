@@ -2,6 +2,6 @@
 # MOCK=1 で http://localhost:8787/mock のモック画面が有効になる。本番では設定しない。
 MOCK=1
 
-# Slack の値（dev 用のアプリのもの）。ローカルから本物の Slack に投稿するとき、/slack/events を受けるときだけ要る。
+# Slack の値（開発用のアプリのもの）。ローカルから本物の Slack に投稿するとき、/slack/events を受けるときだけ要る。
 # SLACK_BOT_TOKEN=xoxb-...
 # SLACK_SIGNING_SECRET=...

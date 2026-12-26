@@ -1,25 +1,15 @@
 import { type Clock, fixedClock } from "./calendar";
+import { CRON } from "./cron";
 import { createDeps, type Deps } from "./deps";
 import type { AppEnv } from "./env";
-import { advanceAndRun } from "./jobs/advance";
 import { runEvening } from "./jobs/evening";
 import { runMorning } from "./jobs/morning";
-import type { JobReport } from "./jobs/run";
+import { advanceAndRun } from "./jobs/virtual-clock";
+import { createMockDeps } from "./mock/deps";
 import { handleMock } from "./mock/routes";
-import { MockSlack } from "./mock/slack";
 import { ensureMockTables } from "./mock/store";
 import { handleSlackRequest } from "./slack/app";
-import type { SlackPort } from "./slack/port";
 import { WebApiSlack } from "./slack/web-api";
-
-/** cron の文字列で、朝の処理か夕方の処理かを選ぶ（cloudflare.config.ts の triggers と合わせる）。 */
-const JOBS: Record<string, (deps: Deps) => Promise<JobReport>> = {
-  "0 0 * * MON-FRI": runMorning, // 日本時間 9:00
-  "0 8 * * MON-FRI": runEvening, // 日本時間 17:00
-};
-
-/** dev の Worker だけに付ける cron。日本時間の平日 9:00〜18:00 に毎時起動し、仮の時刻を次の定時へ進める。 */
-const DEV_CRON = "0 0-9 * * MON-FRI";
 
 const isMockEnabled = (env: AppEnv): boolean => {
   return env.MOCK === "1";
@@ -40,20 +30,22 @@ export default {
 
   async scheduled(controller: ScheduledController, env: AppEnv): Promise<void> {
     if (isMockEnabled(env)) await ensureMockTables(env.DB);
-    const makeDeps = (clock: Clock): Deps => {
-      const slack: SlackPort = isMockEnabled(env)
-        ? new MockSlack(env.DB, () => clock.now().toISOString())
-        : new WebApiSlack(env.SLACK_BOT_TOKEN);
-      return createDeps(env, clock, slack);
-    };
-    const scheduled = new Date(controller.scheduledTime);
-    if (controller.cron === DEV_CRON) {
-      await advanceAndRun(env.DB, scheduled, makeDeps);
-      return;
-    }
-    const job = JOBS[controller.cron];
-    if (!job) throw new Error(`知らない cron: ${controller.cron}`);
+    const makeDeps = (clock: Clock): Deps =>
+      isMockEnabled(env) ? createMockDeps(env, clock) : createDeps(env, clock, new WebApiSlack(env.SLACK_BOT_TOKEN));
     // 時計は cron の予定時刻から作る。実行が遅れても、予定していた日の処理として扱うため
-    await job(makeDeps(fixedClock(scheduled)));
+    const scheduled = new Date(controller.scheduledTime);
+    switch (controller.cron) {
+      case CRON.morning:
+        await runMorning(makeDeps(fixedClock(scheduled)));
+        return;
+      case CRON.evening:
+        await runEvening(makeDeps(fixedClock(scheduled)));
+        return;
+      case CRON.virtualClock:
+        await advanceAndRun(env.DB, scheduled, makeDeps);
+        return;
+      default:
+        throw new Error(`知らない cron: ${controller.cron}`);
+    }
   },
 } satisfies ExportedHandler<AppEnv>;

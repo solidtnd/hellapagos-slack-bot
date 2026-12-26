@@ -1,10 +1,15 @@
-import { MAX_WOOD_EXTRA } from "@/game/constants";
+import { BITE_ODDS, MAX_WOOD_EXTRA } from "@/game/constants";
 import { encodeDayRef, INPUT_IDS, MODAL_IDS, type DayRef } from "@/slack/ids";
-import { MORNING_TIME, woodChoiceLabel } from "@/slack/messages";
+import { MORNING_TIME, plainSan } from "@/slack/messages";
 import type { ModalView, OptionObject } from "@/slack/port";
 import { context, plain, section } from "./parts";
 
-/** 伐採のモーダル。追加の本数を 0〜5 から選ぶ。嵐の日は翌日が来ないので、咬まれて失うのは今日の投票だけになる。 */
+const woodChoiceLabel = (extra: number): string => {
+  if (extra === 0) return "追加0本（安全）";
+  return `追加${extra}本（咬まれる確率 ${Math.round((extra / BITE_ODDS) * 100)}%）`;
+};
+
+/** 伐採のモーダル。嵐の日は翌日が来ないので、咬まれて失うのは今日の投票だけになる。 */
 export const woodModal = (ref: DayRef, hurricane: boolean): ModalView => {
   const penalty = hurricane ? "今日の投票ができない" : "今日の投票と、翌営業日のアクションができない";
   const options: OptionObject[] = Array.from({ length: MAX_WOOD_EXTRA + 1 }, (_, extra) => ({
@@ -30,7 +35,7 @@ export const woodModal = (ref: DayRef, hurricane: boolean): ModalView => {
   };
 };
 
-export interface VoteModalInput {
+interface VoteModalInput {
   candidates: { userId: string; name: string }[];
   voterId: string;
   /** この投票で脱落する人数。 */
@@ -42,7 +47,7 @@ export interface VoteModalInput {
 /** 投票のモーダル。自分も含めた生存者から1人選ぶ。 */
 export const voteModal = (ref: DayRef, input: VoteModalInput): ModalView => {
   const options: OptionObject[] = input.candidates.map((c) => ({
-    text: plain(`${c.name}さん${c.userId === input.voterId ? "（自分）" : ""}`),
+    text: plain(`${plainSan(c.name)}${c.userId === input.voterId ? "（自分）" : ""}`),
     value: c.userId,
   }));
   const initial = options.find((o) => o.value === input.currentTargetId);

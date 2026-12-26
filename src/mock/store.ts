@@ -1,4 +1,4 @@
-import { CLOCK_TABLE } from "./clock";
+import { CLOCK_TABLE } from "@/jobs/virtual-clock";
 
 /**
  * モック専用のテーブル。マイグレーションには入れず、/mock へのリクエストのたびに

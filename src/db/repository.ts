@@ -1,191 +1,67 @@
-import type { ActionKind, WoodExtra } from "@/game/constants";
-import type { GameOutcome, PlayerStatus } from "@/game/records";
-import type { VoteKind } from "@/game/survival";
+import type { GameOutcome, VoteKind } from "@/game/survival";
 import type { Weather } from "@/game/weather";
+import { isDuplicateActionError } from "./errors";
+import {
+  SELECT_PLAYERS,
+  toAction,
+  toDay,
+  toGame,
+  toPlayer,
+  type Day,
+  type Game,
+  type GameRecords,
+  type JobStep,
+  type NewAction,
+  type Phase,
+  type Player,
+  type Row,
+  type VoteRecord,
+} from "./records";
 
-export type GameStatus = "active" | "finished";
-export type Phase = "action" | "closing" | "vote" | "tallying" | "closed";
-export type { GameOutcome, PlayerStatus };
-export type JobStep = "evening" | "tally" | "advance";
+const ACTION_COLUMNS = [
+  "game_id",
+  "day",
+  "user_id",
+  "kind",
+  "is_auto",
+  "wood_extra",
+  "bitten",
+  "food_delta",
+  "water_delta",
+  "wood_delta",
+  "created_at",
+];
+const ACTION_PLACEHOLDERS = ACTION_COLUMNS.map(() => "?").join(", ");
 
-export interface Game {
-  id: number;
-  status: GameStatus;
-  weather: Weather[];
-  currentDay: number;
-  outcome: GameOutcome | null;
-  startedOn: string;
-  endedOn: string | null;
-  resultTs: string | null;
-}
+/** ACTION_COLUMNS の順に並べた値。 */
+const actionValues = (gameId: number, day: number, a: NewAction): unknown[] => [
+  gameId,
+  day,
+  a.userId,
+  a.kind,
+  a.isAuto ? 1 : 0,
+  a.woodExtra,
+  a.bitten ? 1 : 0,
+  a.foodDelta,
+  a.waterDelta,
+  a.woodDelta,
+  a.createdAt,
+];
 
-export interface Day {
-  gameId: number;
-  day: number;
-  date: string;
-  phase: Phase;
-  voteKind: VoteKind | null;
-  eliminateCount: number | null;
-  morningTs: string | null;
-  eveningTs: string | null;
-  voteResultTs: string | null;
-}
+type ActionResult = { status: "ok"; joined: boolean } | { status: "already_acted" } | { status: "closed" };
 
-export interface Player {
-  gameId: number;
-  userId: string;
-  displayName: string;
-  joinedDay: number;
-  status: PlayerStatus;
-  eliminatedDay: number | null;
-  bittenDays: number[];
-}
-
-export interface ActionRecord {
-  gameId: number;
-  day: number;
-  userId: string;
-  kind: ActionKind;
-  isAuto: boolean;
-  woodExtra: WoodExtra | null;
-  bitten: boolean;
-  foodDelta: number;
-  waterDelta: number;
-  woodDelta: number;
-}
-
-export interface Consumption {
-  day: number;
-  survivors: number;
-}
-export interface VoteRecord {
-  voterId: string;
-  targetId: string;
-}
-
-/** ゲームの判定に使う記録の一式。 */
-export interface GameRecords {
-  game: Game;
-  players: Player[];
-  actions: ActionRecord[];
-  consumptions: Consumption[];
-}
-
-/** 新しく書き込むアクション。 */
-export type NewAction = Omit<ActionRecord, "gameId" | "day"> & { createdAt: string };
-
-type Row = Record<string, unknown>;
-
-/** 参加者を読む SELECT。咬まれた日の一覧を、アクションの記録から JSON の配列で添える。 */
-const SELECT_PLAYERS = `SELECT p.*,
-  (SELECT json_group_array(a.day) FROM actions a WHERE a.game_id = p.game_id AND a.user_id = p.user_id AND a.bitten = 1) AS bitten_days
-  FROM players p`;
-
-const toGame = (r: Row): Game => {
-  return {
-    id: r.id as number,
-    status: r.status as GameStatus,
-    weather: JSON.parse(r.weather as string) as Weather[],
-    currentDay: r.current_day as number,
-    outcome: (r.outcome as GameOutcome | null) ?? null,
-    startedOn: r.started_on as string,
-    endedOn: (r.ended_on as string | null) ?? null,
-    resultTs: (r.result_ts as string | null) ?? null,
-  };
-};
-
-const toDay = (r: Row): Day => {
-  return {
-    gameId: r.game_id as number,
-    day: r.day as number,
-    date: r.date as string,
-    phase: r.phase as Phase,
-    voteKind: (r.vote_kind as VoteKind | null) ?? null,
-    eliminateCount: (r.eliminate_count as number | null) ?? null,
-    morningTs: (r.morning_ts as string | null) ?? null,
-    eveningTs: (r.evening_ts as string | null) ?? null,
-    voteResultTs: (r.vote_result_ts as string | null) ?? null,
-  };
-};
-
-const toPlayer = (r: Row): Player => {
-  return {
-    gameId: r.game_id as number,
-    userId: r.user_id as string,
-    displayName: r.display_name as string,
-    joinedDay: r.joined_day as number,
-    status: r.status as PlayerStatus,
-    eliminatedDay: (r.eliminated_day as number | null) ?? null,
-    bittenDays: JSON.parse(r.bitten_days as string) as number[],
-  };
-};
-
-const toAction = (r: Row): ActionRecord => {
-  return {
-    gameId: r.game_id as number,
-    day: r.day as number,
-    userId: r.user_id as string,
-    kind: r.kind as ActionKind,
-    isAuto: r.is_auto === 1,
-    woodExtra: (r.wood_extra as WoodExtra | null) ?? null,
-    bitten: r.bitten === 1,
-    foodDelta: r.food_delta as number,
-    waterDelta: r.water_delta as number,
-    woodDelta: r.wood_delta as number,
-  };
-};
-
-/** D1 のエラーから、制約違反になった列（例: "job_runs.game_id, job_runs.day, job_runs.step"）を取り出す。 */
-const constraintColumns = (error: unknown): string | null => {
-  // エラーの文言は公式の仕様ではないので、見分ける処理はここだけに置く。
-  const messages: string[] = [];
-  let e: unknown = error;
-  while (e instanceof Error) {
-    messages.push(e.message);
-    e = e.cause;
-  }
-  const match = /(?:UNIQUE|PRIMARY KEY) constraint failed: ([^:\n]+)/.exec(messages.join("\n"));
-  return match ? match[1]!.trim() : null;
-};
-
-/** アクションの主キーの重複（同じ人が同じ日に2回）か。 */
-export const isDuplicateActionError = (error: unknown): boolean => {
-  return constraintColumns(error)?.startsWith("actions.") ?? false;
-};
-
-/**
- * 定時処理の「済んでいる」を表す制約違反か。
- * job_runs の主キー、アクティブなゲームの一意（games_one_active）、days.date の一意だけを対象にする。
- * それ以外の制約違反はバグなので、呼び出し側で投げ直す。
- */
-export const isAlreadyDoneError = (error: unknown): boolean => {
-  const columns = constraintColumns(error);
-  if (columns === null) return false;
-  // 同じ日を2回作ろうとしたときは、days の主キーと date の両方に反する。SQLite は主キーの方を報告する
-  return columns.startsWith("job_runs.") || columns === "games.status" || columns === "days.date" || columns === "days.game_id, days.day";
-};
-
-export type ActionResult = { status: "ok"; joined: boolean } | { status: "already_acted" } | { status: "closed" };
-
-/**
- * D1 の読み書きをまとめる。書き込みは文の組（D1PreparedStatement[]）を返し、呼び出し側が1つの batch で実行する。
- * queries は、この Repository が D1 を呼んだ回数（batch は1回）。1回の定時処理で50回未満に保つため。
- */
+/** D1 の読み書きをまとめる。書き込みは文の組（D1PreparedStatement[]）を返し、呼び出し側が1つの batch で実行する。 */
 export class Repository {
-  queries = 0;
-
   constructor(private readonly db: D1Database) {}
 
   // ---- 実行 ----
 
   async batch(statements: D1PreparedStatement[]): Promise<D1Result[]> {
     if (statements.length === 0) return [];
-    this.queries++;
     return this.db.batch(statements);
   }
 
   private async first(sql: string, ...params: unknown[]): Promise<Row | null> {
-    this.queries++;
     return this.db
       .prepare(sql)
       .bind(...params)
@@ -193,7 +69,6 @@ export class Repository {
   }
 
   private async all(sql: string, ...params: unknown[]): Promise<Row[]> {
-    this.queries++;
     const result = await this.db
       .prepare(sql)
       .bind(...params)
@@ -202,7 +77,6 @@ export class Repository {
   }
 
   private async run(sql: string, ...params: unknown[]): Promise<D1Result> {
-    this.queries++;
     return this.db
       .prepare(sql)
       .bind(...params)
@@ -217,11 +91,6 @@ export class Repository {
 
   async getActiveGame(): Promise<Game | null> {
     const row = await this.first("SELECT * FROM games WHERE status = 'active'");
-    return row ? toGame(row) : null;
-  }
-
-  async getGame(gameId: number): Promise<Game | null> {
-    const row = await this.first("SELECT * FROM games WHERE id = ?", gameId);
     return row ? toGame(row) : null;
   }
 
@@ -252,6 +121,11 @@ export class Repository {
     return row ? toDay(row) : null;
   }
 
+  /** ゲームの今の日。日の行は、ゲームを作るときと次の日へ進めるときに current_day と一緒に書くので、必ずある。 */
+  async getCurrentDay(game: Game): Promise<Day> {
+    return (await this.getDay(game.id, game.currentDay))!;
+  }
+
   async getDays(gameId: number): Promise<Day[]> {
     return (await this.all("SELECT * FROM days WHERE game_id = ? ORDER BY day", gameId)).map(toDay);
   }
@@ -270,12 +144,6 @@ export class Repository {
     return (await this.first("SELECT 1 AS found FROM actions WHERE game_id = ? AND day = ? AND user_id = ?", gameId, day, userId)) !== null;
   }
 
-  /** そのゲームに一度でも登録した人数（脱落者を含む）。 */
-  async countPlayers(gameId: number): Promise<number> {
-    const row = await this.first("SELECT COUNT(*) AS n FROM players WHERE game_id = ?", gameId);
-    return (row?.n as number | undefined) ?? 0;
-  }
-
   async getVotes(gameId: number, day: number): Promise<VoteRecord[]> {
     const rows = await this.all("SELECT voter_id, target_id FROM votes WHERE game_id = ? AND day = ? ORDER BY rowid", gameId, day);
     return rows.map((r) => ({ voterId: r.voter_id as string, targetId: r.target_id as string }));
@@ -292,7 +160,7 @@ export class Repository {
   }
 
   /** ゲームの判定に使う記録を、1回の batch でまとめて読む。 */
-  async loadRecords(gameId: number): Promise<GameRecords | null> {
+  async loadRecords(gameId: number): Promise<GameRecords> {
     const [games, players, actions, consumptions] = await this.batch([
       this.stmt("SELECT * FROM games WHERE id = ?", gameId),
       this.stmt(`${SELECT_PLAYERS} WHERE p.game_id = ? ORDER BY p.rowid`, gameId),
@@ -300,7 +168,7 @@ export class Repository {
       this.stmt("SELECT day, survivors FROM consumptions WHERE game_id = ? ORDER BY day", gameId),
     ]);
     const gameRow = (games!.results as Row[])[0];
-    if (!gameRow) return null;
+    if (!gameRow) throw new Error(`ゲーム ${gameId} がない`);
     return {
       game: toGame(gameRow),
       players: (players!.results as Row[]).map(toPlayer),
@@ -354,21 +222,7 @@ export class Repository {
 
   /** 夕方の代行など、受付の条件を付けないアクションの INSERT。 */
   insertAction(gameId: number, day: number, a: NewAction): D1PreparedStatement {
-    return this.stmt(
-      `INSERT INTO actions (game_id, day, user_id, kind, is_auto, wood_extra, bitten, food_delta, water_delta, wood_delta, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      gameId,
-      day,
-      a.userId,
-      a.kind,
-      a.isAuto ? 1 : 0,
-      a.woodExtra,
-      a.bitten ? 1 : 0,
-      a.foodDelta,
-      a.waterDelta,
-      a.woodDelta,
-      a.createdAt,
-    );
+    return this.stmt(`INSERT INTO actions (${ACTION_COLUMNS.join(", ")}) VALUES (${ACTION_PLACEHOLDERS})`, ...actionValues(gameId, day, a));
   }
 
   recordConsumption(gameId: number, day: number, survivors: number): D1PreparedStatement {
@@ -434,18 +288,8 @@ export class Repository {
     }
     statements.push(
       this.stmt(
-        `INSERT INTO actions (game_id, day, user_id, kind, is_auto, wood_extra, bitten, food_delta, water_delta, wood_delta, created_at)
-         SELECT ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ? WHERE ${open}`,
-        gameId,
-        day,
-        action.userId,
-        action.kind,
-        action.woodExtra,
-        action.bitten ? 1 : 0,
-        action.foodDelta,
-        action.waterDelta,
-        action.woodDelta,
-        action.createdAt,
+        `INSERT INTO actions (${ACTION_COLUMNS.join(", ")}) SELECT ${ACTION_PLACEHOLDERS} WHERE ${open}`,
+        ...actionValues(gameId, day, action),
         gameId,
         day,
       ),

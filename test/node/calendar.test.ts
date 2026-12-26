@@ -1,4 +1,4 @@
-import { isBusinessDay, jstDate, jstDateTime, nextBusinessDay, nextJobTime, nextJobTimeFrom, nextMorning } from "@/calendar";
+import { isBusinessDay, jstDate, jstDateTime, nextBusinessDay, nextJobTime, nextJobTimeFrom } from "@/calendar";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
@@ -41,28 +41,6 @@ describe("営業日", () => {
   it("次の営業日は休業日を飛ばす", () => {
     expect(nextBusinessDay("2026-12-18")).toBe("2026-12-21");
     expect(nextBusinessDay("2026-12-28")).toBe("2027-01-04");
-  });
-});
-
-describe("次の 9:00", () => {
-  it("金曜 17:00 の次の 9:00 は翌週の月曜", () => {
-    expect(nextMorning(jstDateTime("2026-12-11", 17))).toEqual(jstDateTime("2026-12-14", 9));
-  });
-
-  it("翌週の月曜が祝日なら火曜", () => {
-    expect(nextMorning(jstDateTime("2027-01-08", 17))).toEqual(jstDateTime("2027-01-12", 9));
-  });
-
-  it("2026-12-25（金）17:00 の次の 9:00 は 2026-12-28（月）", () => {
-    expect(nextMorning(jstDateTime("2026-12-25", 17))).toEqual(jstDateTime("2026-12-28", 9));
-  });
-
-  it("2026-12-28 17:00 の次の 9:00 は 2027-01-04", () => {
-    expect(nextMorning(jstDateTime("2026-12-28", 17))).toEqual(jstDateTime("2027-01-04", 9));
-  });
-
-  it("営業日の朝 8:00 なら、その日の 9:00", () => {
-    expect(nextMorning(jstDateTime("2026-12-15", 8))).toEqual(jstDateTime("2026-12-15", 9));
   });
 });
 
@@ -123,10 +101,10 @@ describe("日付と定時の性質", () => {
   };
 
   /** その瞬間より後で、to より前にある営業日の定時。 */
-  const jobTimesBetween = (from: Date, to: Date, hours: number[]): Date[] => {
+  const jobTimesBetween = (from: Date, to: Date): Date[] => {
     return [jstDate(from), ...datesBetween(jstDate(from), jstDate(to)), jstDate(to)]
       .filter(isBusinessDay)
-      .flatMap((d) => hours.map((h) => jstDateTime(d, h)))
+      .flatMap((d) => [9, 17].map((h) => jstDateTime(d, h)))
       .filter((t) => from < t && t < to);
   };
 
@@ -146,7 +124,7 @@ describe("日付と定時の性質", () => {
         expect(isBusinessDay(jstDate(next))).toBe(true);
         expect([jstDateTime(jstDate(next), 9), jstDateTime(jstDate(next), 17)]).toContainEqual(next);
         const lower = new Date(Math.max(after.getTime(), from.getTime() - 1));
-        expect(jobTimesBetween(lower, next, [9, 17])).toEqual([]);
+        expect(jobTimesBetween(lower, next)).toEqual([]);
       }),
     );
   });
@@ -162,18 +140,6 @@ describe("日付と定時の性質", () => {
     );
   });
 
-  it("次の 9:00 は、その瞬間より後の営業日の 9:00 で、間に営業日の 9:00 を挟まない", async () => {
-    await fc.assert(
-      fc.property(instant, (t) => {
-        const next = nextMorning(t);
-        expect(next > t).toBe(true);
-        expect(isBusinessDay(jstDate(next))).toBe(true);
-        expect(next).toEqual(jstDateTime(jstDate(next), 9));
-        expect(jobTimesBetween(t, next, [9])).toEqual([]);
-      }),
-    );
-  });
-
   it("次の定時は、その瞬間より後の営業日の 9:00 か 17:00 で、間に定時を挟まない", async () => {
     await fc.assert(
       fc.property(instant, (t) => {
@@ -181,7 +147,7 @@ describe("日付と定時の性質", () => {
         expect(next > t).toBe(true);
         expect(isBusinessDay(jstDate(next))).toBe(true);
         expect([jstDateTime(jstDate(next), 9), jstDateTime(jstDate(next), 17)]).toContainEqual(next);
-        expect(jobTimesBetween(t, next, [9, 17])).toEqual([]);
+        expect(jobTimesBetween(t, next)).toEqual([]);
       }),
     );
   });

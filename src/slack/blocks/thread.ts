@@ -1,6 +1,6 @@
-import { ICON, san } from "@/slack/messages";
+/** アクションの結果として、朝の投稿のスレッドに書き込む文。 */
 
-/** スレッドへの書き込み。 */
+import { ICON, san } from "@/slack/messages";
 
 export const joinedText = (name: string, food: number, water: number): string => {
   return `🌊 ${san(name)}が島に流れ着いた！（${ICON.food}+${food} ${ICON.water}+${water}）`;

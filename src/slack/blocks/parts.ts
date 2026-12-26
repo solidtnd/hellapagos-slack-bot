@@ -1,5 +1,5 @@
 import { WOOD_PER_SEAT } from "@/game/constants";
-import type { Stock } from "@/game/state";
+import type { Stock } from "@/game/stock";
 import { ICON, san } from "@/slack/messages";
 import type { ButtonElement } from "@/slack/port";
 import type { ContextBlock, DividerBlock, HeaderBlock, MrkdwnTextField, PlainTextField, SectionBlock } from "slack-edge";

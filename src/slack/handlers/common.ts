@@ -1,4 +1,4 @@
-import type { Day, Game } from "@/db/repository";
+import type { Day, Game } from "@/db/records";
 import type { Deps } from "@/deps";
 import { decodeDayRef } from "@/slack/ids";
 import { EPHEMERAL } from "@/slack/messages";
@@ -27,10 +27,5 @@ export const currentDayOf = async (
     await tell(deps, userId, EPHEMERAL.stale);
     return null;
   }
-  const day = await deps.repo.getDay(game.id, game.currentDay);
-  if (!day) {
-    await tell(deps, userId, EPHEMERAL.stale);
-    return null;
-  }
-  return { game, day };
+  return { game, day: await deps.repo.getCurrentDay(game) };
 };

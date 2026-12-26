@@ -1,6 +1,6 @@
 import { WebApiSlack } from "@/slack/web-api";
+import { stubSlackApi } from "@test/workers/helpers/slack-api";
 import { afterEach, describe, expect, it } from "vitest";
-import { stubSlackApi } from "./helpers/slack-api";
 
 let api: ReturnType<typeof stubSlackApi>;
 

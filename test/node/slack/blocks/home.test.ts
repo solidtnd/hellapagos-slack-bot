@@ -1,4 +1,4 @@
-import type { GameStats, MyStats, PersonStats, Trends } from "@/game/stats";
+import type { GameStats, MyStats, Trends } from "@/game/stats";
 import {
   emptyHomeView,
   gamesBlocks,
@@ -11,47 +11,18 @@ import {
 } from "@/slack/blocks/home";
 import { HOME_SCREENS } from "@/slack/ids";
 import type { HomeBlock } from "@/slack/port";
+import { gameStats, person } from "@test/node/helpers/stats";
 import { describe, expect, it } from "vitest";
 
-const gameStats = (id: number, partial: Partial<GameStats> = {}): GameStats => {
-  return {
-    id,
-    outcome: "escaped",
-    days: 9,
-    startedOn: "2026-12-01",
-    endedOn: "2026-12-11",
-    players: 18,
-    escaped: 14,
-    food: 60,
-    water: 70,
-    wood: 92,
-    rafts: 15,
-    ...partial,
-  };
-};
-
-const person = (name: string, partial: Partial<PersonStats> = {}): PersonStats => {
-  return {
-    name,
-    joined: 1,
-    escaped: 0,
-    votedOut: 0,
-    bitten: 0,
-    extraTotal: 0,
-    bigWins: 0,
-    firstActs: 0,
-    bestFood: null,
-    bestWater: null,
-    bestWood: null,
-    closestCall: null,
-    ...partial,
-  };
+/** 参加者のいた、脱出したゲーム。 */
+const playedGame = (id: number, partial: Partial<GameStats> = {}): GameStats => {
+  return gameStats(id, { players: 18, escaped: 14, food: 60, water: 70, wood: 92, rafts: 15, ...partial });
 };
 
 const GAMES = [
-  gameStats(3, { startedOn: "2026-12-21", endedOn: "2027-01-06" }),
-  gameStats(2, { outcome: "all_dead", days: 5, players: 11, escaped: 0, rafts: 3 }),
-  gameStats(1, { outcome: "no_players", days: 6, players: 0, escaped: 0, food: 0, water: 0, wood: 0, rafts: 0 }),
+  playedGame(3, { startedOn: "2026-12-21", endedOn: "2027-01-06" }),
+  playedGame(2, { outcome: "all_dead", days: 5, players: 11, escaped: 0, rafts: 3 }),
+  playedGame(1, { outcome: "no_players", days: 6, players: 0, escaped: 0, food: 0, water: 0, wood: 0, rafts: 0 }),
 ];
 const PEOPLE = [
   person("佐藤", {
@@ -193,7 +164,7 @@ describe("記録が少ないとき", () => {
 
 describe("過去のゲームの表", () => {
   it("201件あれば、200行と1行の2つの表に分ける", () => {
-    const games = Array.from({ length: 201 }, (_, i) => gameStats(201 - i));
+    const games = Array.from({ length: 201 }, (_, i) => playedGame(201 - i));
     const tables = gamesBlocks(games).filter((b) => b.type === "data_table");
     // 1行目は見出し
     expect(tables.map((t) => t.rows.length)).toEqual([201, 2]);

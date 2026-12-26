@@ -1,12 +1,6 @@
-import { fixedClock, jstDateTime } from "@/calendar";
-import { Repository } from "@/db/repository";
-import { StatsRepository } from "@/db/stats";
-import type { Deps } from "@/deps";
-import type { Rng } from "@/game/random";
 import type { HomeView, Message, ModalView, SlackPort } from "@/slack/port";
-import { env } from "cloudflare:workers";
 
-export type Post = { ts: string; channel: string; threadTs?: string } & Message;
+type Post = { ts: string; channel: string; threadTs?: string } & Message;
 
 /** 呼び出しを記録する SlackPort（テスト用）。fail が true を返す投稿は例外にする。 */
 export class RecordingSlack implements SlackPort {
@@ -17,7 +11,7 @@ export class RecordingSlack implements SlackPort {
   homes: { userId: string; view: HomeView }[] = [];
   names = new Map<string, string>();
   fail: (message: Message & { threadTs?: string }) => boolean = () => false;
-  /** 投稿した時刻。makeDeps が、その deps の時計に合わせる */
+  /** 投稿した時刻。makeDeps と depsAt が、その deps の時計に合わせる */
   now = new Date(0);
   private seq = 0;
 
@@ -58,29 +52,3 @@ export class RecordingSlack implements SlackPort {
     return this.posts.filter((p) => !p.threadTs).map((p) => p.text);
   }
 }
-
-/** いつも 0 を返す Rng。 */
-export const zeroRng: Rng = { int: () => 0 };
-
-/** 渡した値を順に返し、使い切った後は 0 を返す Rng。 */
-export const rngOf = (values: number[]): Rng => {
-  let i = 0;
-  return { int: (max) => Math.min(values[i++] ?? 0, max - 1) };
-};
-
-export type TestDeps = Deps & { slack: RecordingSlack };
-
-/** 日本時間の日付と時刻で、テスト用の deps を作る。 */
-export const makeDeps = (date: string, hour: number, rng: Rng = zeroRng, slack = new RecordingSlack()): TestDeps => {
-  const clock = fixedClock(jstDateTime(date, hour));
-  slack.now = clock.now();
-  return {
-    repo: new Repository(env.DB),
-    stats: new StatsRepository(env.DB),
-    slack,
-    clock,
-    rng,
-    channelId: "C1",
-    homeUrl: "slack://app?team=T1&id=A1&tab=home",
-  };
-};

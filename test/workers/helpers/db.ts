@@ -1,5 +1,6 @@
-import { Repository, type NewAction } from "@/db/repository";
-import type { Weather } from "@/game/weather";
+import type { Game, NewAction } from "@/db/records";
+import { Repository } from "@/db/repository";
+import { weatherOf } from "@test/helpers/weather";
 import { applyD1Migrations, reset } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 
@@ -7,14 +8,6 @@ import { env } from "cloudflare:workers";
 export const resetDb = async (): Promise<void> => {
   await reset();
   await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
-};
-
-/** 天気を指定した12日分の並び。指定のない日は水2。 */
-export const weatherOf = (overrides: Partial<Record<number, Weather>> = {}, hurricaneDay = 12): Weather[] => {
-  return Array.from({ length: 12 }, (_, i) => {
-    const day = i + 1;
-    return overrides[day] ?? { water: 2, hurricane: day === hurricaneDay };
-  });
 };
 
 /** アクティブなゲームと1日目を作り、そのゲームの ID を返す。 */
@@ -43,4 +36,9 @@ export const newAction = (userId: string, partial: Partial<NewAction> = {}): New
 
 export const newRepo = (): Repository => {
   return new Repository(env.DB);
+};
+
+/** 終わったゲームも含めて、ゲームを読む。 */
+export const gameOf = async (repo: Repository, gameId: number): Promise<Game> => {
+  return (await repo.loadRecords(gameId)).game;
 };

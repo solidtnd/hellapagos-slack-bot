@@ -19,20 +19,3 @@ export const cryptoRng: Rng = {
     }
   },
 };
-
-/** 渡した値を順に返す Rng（テスト用）。値が範囲外のときや、値を使い切ったときは例外を投げる。 */
-export const sequenceRng = (values: readonly number[]): Rng => {
-  let index = 0;
-  return {
-    int(maxExclusive: number): number {
-      if (index >= values.length) {
-        throw new Error(`sequenceRng の値を使い切りました（int(${maxExclusive}) が呼ばれた）`);
-      }
-      const value = values[index++]!;
-      if (!Number.isInteger(value) || value < 0 || value >= maxExclusive) {
-        throw new RangeError(`sequenceRng の値 ${value} は int(${maxExclusive}) の範囲外です`);
-      }
-      return value;
-    },
-  };
-};

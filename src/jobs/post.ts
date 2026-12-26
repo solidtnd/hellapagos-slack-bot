@@ -3,19 +3,12 @@
  * 投稿に失敗しても状態はずれない。次に実行したときに、まだ投稿していないものから投稿し直す。
  */
 
-import type { Day, Game, GameRecords, VoteRecord } from "@/db/repository";
+import type { Day, Game, GameRecords, VoteRecord } from "@/db/records";
 import type { Deps } from "@/deps";
 import { eveningMessage } from "@/slack/blocks/evening";
 import { morningMessage } from "@/slack/blocks/morning";
 import { gameResultMessage, voteResultMessage } from "@/slack/blocks/result";
 import { eveningView, gameResultView, morningView, voteResultView } from "@/slack/views";
-
-/**
- * 投稿が、定時処理の予定時刻より前に出ていたか。Slack の ts は投稿した時刻（UNIX 秒.連番）。
- */
-export const postedBefore = (ts: string | null, at: Date): boolean => {
-  return ts !== null && Number(ts.split(".")[0]) * 1000 < at.getTime();
-};
 
 /** 判定が済み、夕方の投稿を出せる phase。 */
 const JUDGED: ReadonlySet<Day["phase"]> = new Set(["vote", "tallying", "closed"]);
@@ -39,7 +32,7 @@ const postGame = async (deps: Deps, game: Game): Promise<void> => {
   const { repo, slack, channelId, homeUrl } = deps;
   const days = await repo.getDays(game.id);
   let records: GameRecords | null = null;
-  const load = async () => (records ??= (await repo.loadRecords(game.id))!);
+  const load = async () => (records ??= await repo.loadRecords(game.id));
 
   for (const day of days) {
     let votes: VoteRecord[] | null = null;

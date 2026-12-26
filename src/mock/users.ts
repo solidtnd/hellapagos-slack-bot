@@ -1,6 +1,6 @@
 /** モックで操作できるユーザー。表示名は Slack の代わりにこの一覧から返す。 */
 
-export interface MockUser {
+interface MockUser {
   id: string;
   name: string;
   dummy: boolean;

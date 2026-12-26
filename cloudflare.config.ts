@@ -1,4 +1,5 @@
 import { bindings, defineConfig, triggers } from "cf/config";
+import { CRON } from "./src/cron.ts";
 
 /** Slack のワークスペースの ID。ワークスペースは1つなので、開発用と本番用で同じ。 */
 const TEAM_ID = "T05JQG6HM5K";
@@ -42,10 +43,9 @@ export default defineConfig(({ mode }) => {
         TEAM_ID: bindings.text(TEAM_ID),
         APP_ID: bindings.text(env.appId),
       },
-      // 本番は、ゲームを始めるときに "0 0 * * MON-FRI" と "0 8 * * MON-FRI"（日本時間の 9:00 / 17:00）を足す。
-      // 開発用は、日本時間の平日 9:00〜18:00 に毎時起動し、仮の時刻を次の定時へ進めてその定時処理を動かす。
-      // dev チャンネルで試さないときは、開発用の triggers を空にしてデプロイし直す（毎時投稿されて邪魔になるため）。
-      triggers: production ? [] : [triggers.scheduled({ schedule: "0 0-9 * * MON-FRI" })],
+      // 本番は、ゲームを始めるときに CRON.morning と CRON.evening を足す。
+      // 開発用は、#hellapagos-dev で試さないときは空にしてデプロイし直す（毎時投稿されて邪魔になるため）。
+      triggers: production ? [] : [triggers.scheduled({ schedule: CRON.virtualClock })],
     },
   };
 });

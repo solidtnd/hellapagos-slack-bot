@@ -39,7 +39,7 @@ export const encodeDayRef = (ref: DayRef): string => {
   return JSON.stringify({ g: ref.gameId, d: ref.day });
 };
 
-/** 読めない値は null（古い形式や改ざん）。 */
+/** 値は外から届くので、どんな値でも例外にせず、読めなければ null を返す。 */
 export const decodeDayRef = (value: string | undefined | null): DayRef | null => {
   if (!value) return null;
   try {

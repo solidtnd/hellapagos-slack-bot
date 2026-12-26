@@ -3,10 +3,9 @@
  * 本番は Slack API、テストは呼び出しを記録する実装、モックは D1 のモック用テーブルで実装する。
  */
 
-// ---- Block Kit（型だけを slack-edge から借りる。Slack の仕様どおりに組めているかを型で確かめるため） ----
-
 import type { AnyHomeTabBlock, AnyMessageBlock, DataVisualizationBlock, ModalView as SlackModalView, TableBlock } from "slack-edge";
 
+// Block Kit は型だけを slack-edge から借りる。Slack の仕様どおりに組めているかを型で確かめるため
 export type { AnyMessageBlock as Block, Button as ButtonElement, PlainTextOption as OptionObject } from "slack-edge";
 
 /** モーダル。ハンドラーが送信を受け取るので、callback_id と private_metadata を必ず持たせる。 */
@@ -38,6 +37,6 @@ export interface SlackPort {
   openModal(args: { triggerId: string; view: ModalView }): Promise<void>;
   /** 指定した人の App Home を置き換える（views.publish）。 */
   publishHome(args: { userId: string; view: HomeView }): Promise<void>;
-  /** 表示名を取得する（users.info）。優先順は表示名 → 氏名。 */
+  /** 表示名を取得する（users.info）。優先順は 表示名 → 氏名 → ユーザー ID。 */
   getUserName(userId: string): Promise<string>;
 }

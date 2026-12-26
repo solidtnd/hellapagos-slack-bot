@@ -1,12 +1,14 @@
 import { runEvening } from "@/jobs/evening";
 import { runMorning } from "@/jobs/morning";
 import { ACTION_IDS, encodeDayRef, homeActionId, INPUT_IDS, MODAL_IDS } from "@/slack/ids";
+import { weatherOf } from "@test/helpers/weather";
+import { newRepo, resetDb, seedGame } from "@test/workers/helpers/db";
+import { makeDeps } from "@test/workers/helpers/deps";
+import { act, idle } from "@test/workers/helpers/game";
+import { RecordingSlack } from "@test/workers/helpers/slack";
+import { stubSlackApi } from "@test/workers/helpers/slack-api";
+import { buttonPayload, eventRequest, homeOpenedPayload, send, slackRequest, submissionPayload } from "@test/workers/helpers/slack-request";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { newRepo, resetDb, seedGame, weatherOf } from "./helpers/db";
-import { act, idle } from "./helpers/game";
-import { makeDeps, RecordingSlack } from "./helpers/slack";
-import { stubSlackApi } from "./helpers/slack-api";
-import { buttonPayload, eventRequest, homeOpenedPayload, send, slackRequest, submissionPayload } from "./helpers/slack-request";
 
 beforeEach(resetDb);
 
@@ -58,7 +60,7 @@ describe("/slack/events", () => {
     expect(res.status).toBe(200);
     expect(await res.text()).toBe("");
     const records = await repo.loadRecords(gameId);
-    expect(records?.actions).toEqual([expect.objectContaining({ userId: "U1", kind: "wood", woodExtra: 2 })]);
+    expect(records.actions).toEqual([expect.objectContaining({ userId: "U1", kind: "wood", woodExtra: 2 })]);
   });
 
   it("投票のモーダルの送信: 投票を記録し、本人だけのメッセージを送る", async () => {

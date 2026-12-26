@@ -3,8 +3,8 @@
  * 人ごと、ゲームごとの合計は SQL で求めておき、ここでは順位と対象の条件だけを決める。
  */
 
-import type { ActionKind } from "./constants";
-import type { GameOutcome } from "./records";
+import { BITE_ODDS, type ActionKind } from "./constants";
+import type { GameOutcome } from "./survival";
 
 /** 1ゲーム、または1回の投票での記録と、そのゲーム。 */
 export interface GameBest {
@@ -23,7 +23,7 @@ export interface PersonStats {
   bitten: number;
   /** 伐採で挑戦した追加の数の合計。 */
   extraTotal: number;
-  /** 追加5本に成功した回数。 */
+  /** 追加の最大の数に成功した回数。 */
   bigWins: number;
   /** その日最初にアクションした回数。 */
   firstActs: number;
@@ -105,10 +105,10 @@ export const survivalRanking = (people: readonly PersonStats[]): Place<PersonSta
 
 /** 伐採で咬まれた回数が、確率どおりの場合よりどれだけ少ないかの順。少なくない人は載せない。 */
 export const luckRanking = (people: readonly PersonStats[]): Place<PersonStats & { luck: number }>[] => {
-  // 追加 k で咬まれる確率は k/6。小数の誤差を避けるため、順位は6倍した整数で決める
-  const score = (p: PersonStats) => p.extraTotal - 6 * p.bitten;
+  // 追加 k で咬まれる確率は k / BITE_ODDS。小数の誤差を避けるため、順位は BITE_ODDS 倍した整数で決める
+  const score = (p: PersonStats) => p.extraTotal - BITE_ODDS * p.bitten;
   return rankTop(
-    people.filter((p) => score(p) > 0).map((p) => ({ ...p, luck: score(p) / 6 })),
+    people.filter((p) => score(p) > 0).map((p) => ({ ...p, luck: score(p) / BITE_ODDS })),
     (a, b) => score(a) - score(b),
     RANKING_PLACES,
   );
@@ -152,7 +152,7 @@ export const titleWinners = (people: readonly PersonStats[]): Record<TitleKey, T
   };
 };
 
-export interface Summary {
+interface Summary {
   games: number;
   /** 参加者のいたゲームの数。脱出成功率の分母。 */
   played: number;

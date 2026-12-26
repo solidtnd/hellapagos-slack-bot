@@ -1,10 +1,7 @@
 import { type Clock, jstDateTime } from "@/calendar";
-import { Repository } from "@/db/repository";
-import { StatsRepository } from "@/db/stats";
-import { advanceAndRun } from "@/jobs/advance";
-import { ensureClockTable, readMockNow, writeMockNow } from "@/mock/clock";
+import { advanceAndRun, ensureClockTable, readVirtualNow, writeVirtualNow } from "@/jobs/virtual-clock";
 import { resetDb } from "@test/workers/helpers/db";
-import { RecordingSlack, type TestDeps, zeroRng } from "@test/workers/helpers/slack";
+import { depsAt, type TestDeps } from "@test/workers/helpers/deps";
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 
@@ -14,17 +11,7 @@ beforeEach(resetDb);
 const recorder = () => {
   const made: TestDeps[] = [];
   const makeDeps = (clock: Clock): TestDeps => {
-    const slack = new RecordingSlack();
-    slack.now = clock.now();
-    const deps = {
-      repo: new Repository(env.DB),
-      stats: new StatsRepository(env.DB),
-      slack,
-      clock,
-      rng: zeroRng,
-      channelId: "C1",
-      homeUrl: "slack://app",
-    };
+    const deps = depsAt(clock);
     made.push(deps);
     return deps;
   };
@@ -37,7 +24,7 @@ describe("仮の時刻を次の定時へ進めて実行する", () => {
     const report = await advanceAndRun(env.DB, jstDateTime("2026-12-14", 9), makeDeps);
     expect(report.job).toBe("morning");
     expect(made[0]?.clock.now()).toEqual(jstDateTime("2026-12-14", 9));
-    expect(await readMockNow(env.DB, new Date())).toEqual(jstDateTime("2026-12-14", 9));
+    expect(await readVirtualNow(env.DB, new Date())).toEqual(jstDateTime("2026-12-14", 9));
     expect((await made[0]!.repo.getActiveGame())?.startedOn).toBe("2026-12-14");
   });
 
@@ -54,7 +41,7 @@ describe("仮の時刻を次の定時へ進めて実行する", () => {
 
   it("仮の時刻が実際の時刻より遅れていたら、予定時刻以後の定時まで追いつく", async () => {
     await ensureClockTable(env.DB);
-    await writeMockNow(env.DB, jstDateTime("2026-12-14", 17));
+    await writeVirtualNow(env.DB, jstDateTime("2026-12-14", 17));
     const { made, makeDeps } = recorder();
     const report = await advanceAndRun(env.DB, jstDateTime("2026-12-16", 10), makeDeps);
     expect(report.job).toBe("evening");
