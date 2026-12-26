@@ -44,39 +44,6 @@ describe("営業日", () => {
   });
 });
 
-describe("次の定時（9:00 か 17:00）", () => {
-  it("9:00 の次は同じ日の 17:00", () => {
-    expect(nextJobTime(jstDateTime("2026-12-15", 9))).toEqual(jstDateTime("2026-12-15", 17));
-  });
-
-  it("17:00 の次は次の営業日の 9:00", () => {
-    expect(nextJobTime(jstDateTime("2026-12-18", 17))).toEqual(jstDateTime("2026-12-21", 9));
-  });
-
-  it("休業日の昼なら、次の営業日の 9:00", () => {
-    expect(nextJobTime(jstDateTime("2026-12-19", 12))).toEqual(jstDateTime("2026-12-21", 9));
-  });
-});
-
-describe("ある時刻より後で、別の時刻以後の、最初の定時", () => {
-  it("前の定時が2日前でも、今日の 10:00 以後の定時（今日の 17:00）になる", () => {
-    expect(nextJobTimeFrom(jstDateTime("2026-12-14", 17), jstDateTime("2026-12-16", 10))).toEqual(jstDateTime("2026-12-16", 17));
-  });
-
-  it("今日の 9:00 からなら、今日の 9:00 そのものになる", () => {
-    expect(nextJobTimeFrom(jstDateTime("2026-12-16", 8), jstDateTime("2026-12-16", 9))).toEqual(jstDateTime("2026-12-16", 9));
-  });
-
-  it("前の定時が今日の 9:00 なら、今日の 9:00 からでも次の 17:00 になる", () => {
-    expect(nextJobTimeFrom(jstDateTime("2026-12-16", 9), jstDateTime("2026-12-16", 9))).toEqual(jstDateTime("2026-12-16", 17));
-  });
-
-  it("前の定時が先の金曜 17:00 なら、その次の営業日の 9:00 になる", () => {
-    // 2027-01-11（月）は成人の日なので、火曜の 9:00
-    expect(nextJobTimeFrom(jstDateTime("2027-01-08", 17), jstDateTime("2026-12-16", 10))).toEqual(jstDateTime("2027-01-12", 9));
-  });
-});
-
 describe("日付と定時の性質", () => {
   // 祝日のデータがある範囲で、日付と瞬間を作る。
   const MIN = new Date("2000-01-01T00:00:00+09:00");

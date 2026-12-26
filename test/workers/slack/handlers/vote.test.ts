@@ -153,4 +153,16 @@ describe("投票", () => {
     expect(lastEphemeral(slack, "U1")).toBe(EPHEMERAL.voteClosed);
     expect(await repo.getVotes(gameId, 1)).toEqual([]);
   });
+
+  it("確かめてから保存するまでの間に締め切られた送信: 保存されず、「締め切られました」だけを伝える", async () => {
+    const { repo, slack, gameId, deps, ref } = await voteDay();
+    // 投票先を確かめるときには締め切られていた、という順を再現する
+    deps.repo.getPlayer = async (id, userId) => {
+      if (userId === "U2") await repo.changePhase(gameId, 1, "vote", "tallying");
+      return repo.getPlayer(id, userId);
+    };
+    await handleVoteSubmit(deps, { userId: "U1", privateMetadata: ref, targetId: "U2" });
+    expect(slack.ephemerals.map((e) => e.text)).toEqual([EPHEMERAL.voteClosed]);
+    expect(await repo.getVotes(gameId, 1)).toEqual([]);
+  });
 });

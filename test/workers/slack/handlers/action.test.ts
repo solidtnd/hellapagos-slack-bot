@@ -1,3 +1,4 @@
+import type { Repository } from "@/db/repository";
 import { runEvening } from "@/jobs/evening";
 import { runMorning } from "@/jobs/morning";
 import { handleActionButton, handleWoodSubmit } from "@/slack/handlers/action";
@@ -228,5 +229,47 @@ describe("アクションボタン", () => {
     expect(records.actions[0]).toMatchObject({ kind: "wood", woodExtra: 2, bitten: true, woodDelta: 1 });
     expect((await repo.getPlayer(gameId, "U1"))?.bittenDays).toEqual([1]);
     expect(slack.posts.at(-1)?.text).toBe("🐍 name-U1さんが伐採で追加2本に挑戦… ヘビに咬まれた！ 🪵+1（次の営業日の夕方まで動けない）");
+  });
+
+  it("伐採のモーダルを開いている間に締め切られた送信: 本人に「受付終了」と伝え、参加者もアクションも記録しない", async () => {
+    const { repo, slack, gameId } = await startGame();
+    await handleActionButton(makeDeps(DATES[0]!, 16, undefined, slack), press(gameId, 1, "wood"));
+    await repo.changePhase(gameId, 1, "action", "closing");
+    await handleWoodSubmit(makeDeps(DATES[0]!, 17, undefined, slack), {
+      userId: "U1",
+      privateMetadata: encodeDayRef({ gameId, day: 1 }),
+      extra: 2,
+    });
+    expect(lastEphemeral(slack)).toBe(EPHEMERAL.closed);
+    expect(await repo.getPlayer(gameId, "U1")).toBeNull();
+    expect((await repo.loadRecords(gameId)).actions).toEqual([]);
+  });
+
+  describe("確かめてから書き込むまでの間に状況が変わったとき", () => {
+    /** 初めての参加では、確かめた後、書き込む前に表示名を取得する。その間に change を起こしてから釣りをする。 */
+    const fishDuring = async (change: (repo: Repository, gameId: number) => Promise<unknown>) => {
+      const { repo, slack, gameId } = await startGame();
+      slack.getUserName = async () => {
+        await change(repo, gameId);
+        return "A";
+      };
+      await handleActionButton(makeDeps(DATES[0]!, 16, undefined, slack), press(gameId, 1, "fish"));
+      return { slack, records: await repo.loadRecords(gameId) };
+    };
+
+    it("締め切られたら、本人に「受付終了」と伝え、何も記録せず、スレッドにも書かない", async () => {
+      const { slack, records } = await fishDuring((repo, gameId) => repo.changePhase(gameId, 1, "action", "closing"));
+      expect(lastEphemeral(slack)).toBe(EPHEMERAL.closed);
+      expect(records.players).toEqual([]);
+      expect(records.actions).toEqual([]);
+      expect(slack.posts.filter((p) => p.threadTs)).toEqual([]);
+    });
+
+    it("同じ人のアクションが先に記録されたら、本人に「アクション済み」と伝え、先の記録だけが残る", async () => {
+      const { slack, records } = await fishDuring((repo, gameId) => act(repo, gameId, 1, "U1", { foodDelta: 3 }));
+      expect(lastEphemeral(slack)).toBe(EPHEMERAL.alreadyActed);
+      expect(records.actions.map((a) => a.foodDelta)).toEqual([3]);
+      expect(slack.posts.filter((p) => p.threadTs)).toEqual([]);
+    });
   });
 });

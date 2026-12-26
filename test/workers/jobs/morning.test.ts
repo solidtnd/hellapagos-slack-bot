@@ -243,6 +243,24 @@ describe("朝の処理", () => {
     expect((await repo.getDay(gameId, 1))?.phase).toBe("closed");
   });
 
+  it("投票のない日の夕方の投稿に失敗した翌朝: 前の日の夕方の投稿、次の日の朝の投稿の順に出る", async () => {
+    const repo = newRepo();
+    const slack = new RecordingSlack();
+    const gameId = await seedGame(repo, "2026-12-14");
+    await runMorning(makeDeps("2026-12-14", 9, undefined, slack));
+    await act(repo, gameId, 1, "U1");
+    slack.fail = (m) => m.text.includes("夕方");
+    await expect(runEvening(makeDeps("2026-12-14", 17, undefined, slack))).rejects.toThrow();
+    expect((await repo.getDay(gameId, 1))?.phase).toBe("closed");
+
+    slack.fail = () => false;
+    await runMorning(makeDeps("2026-12-15", 9, undefined, slack));
+    expect(slack.channelTexts().slice(-2)).toEqual([
+      `🏝 ヘルパゴス 第${gameId}ゲーム ─ 1日目の夕方`,
+      `🏝 ヘルパゴス 第${gameId}ゲーム ─ 2日目の朝`,
+    ]);
+  });
+
   it("朝の集計でゲームが終わり、結果を投稿する前に止まった場合: 同じ朝の再実行で、新しいゲームは作られず、ゲームの結果が投稿される", async () => {
     const repo = newRepo();
     const slack = new RecordingSlack();

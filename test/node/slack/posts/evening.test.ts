@@ -25,6 +25,14 @@ describe("夕方の投稿", () => {
     expect(buttonsOf(message)).toHaveLength(0);
   });
 
+  it("消費した後に脱出の条件を満たした日は、消費に続けて脱出を書く", () => {
+    const r = { ...base(), consumptions: [...base().consumptions, { day: 2, survivors: 3 }] };
+    r.game = { ...r.game, status: "finished", outcome: "escaped" };
+    const text = textOf(eveningMessage(eveningView(r, dayRow(2, { phase: "closed" }), [])));
+    expect(text).toContain("3人分を消費した");
+    expect(text).toContain("全員で島を脱出する！");
+  });
+
   it("不足の投票: 投票ボタンと「投票済み k / m人」がある", () => {
     const view = eveningView(base(), dayRow(2, { phase: "vote", voteKind: "shortage", eliminateCount: 1 }), [
       { voterId: "U1", targetId: "U2" },

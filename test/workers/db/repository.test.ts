@@ -44,7 +44,7 @@ describe("ゲーム", () => {
     expect((await repo.getDay(gameId, 1))?.phase).toBe("action");
   });
 
-  it("「済んでいる」とみなす制約違反は、job_runs、アクティブなゲーム、days.date だけ", async () => {
+  it("消費の重複は「済んでいる」とみなさず、エラーのままにする", async () => {
     const repo = newRepo();
     const gameId = await seedGame(repo);
     await repo.batch([repo.recordConsumption(gameId, 1, 3)]);

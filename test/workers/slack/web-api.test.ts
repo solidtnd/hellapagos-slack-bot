@@ -71,6 +71,11 @@ describe("WebApiSlack", () => {
     expect(await new WebApiSlack("xoxb-test").getUserName("U1")).toBe("山田 太郎");
   });
 
+  it("getUserName: 表示名も氏名もなければユーザー ID", async () => {
+    api = stubSlackApi({ "users.info": { user: { real_name: "", profile: { display_name: "", real_name: "" } } } });
+    expect(await new WebApiSlack("xoxb-test").getUserName("U1")).toBe("U1");
+  });
+
   it("Slack が ok: false を返すと、例外になる", async () => {
     api = stubSlackApi({ "chat.postMessage": { ok: false, error: "not_in_channel" } });
     await expect(new WebApiSlack("xoxb-test").postMessage({ channel: "C1", text: "x" })).rejects.toThrow("not_in_channel");
