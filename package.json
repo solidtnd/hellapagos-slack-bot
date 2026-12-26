@@ -4,9 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "cf d1 migrations apply 284b4e95-a08b-4738-b118-8cab5f4b55e4 --local && cf dev",
-    "deploy:dev": "cf d1 migrations apply 284b4e95-a08b-4738-b118-8cab5f4b55e4 && cf deploy",
-    "deploy:prod": "cf d1 migrations apply 2695333a-8493-4352-a0e6-9c68fe8a1df7 && cf deploy --mode production",
+    "dev": "cf d1 migrations apply 41392ac1-c4ff-4006-86bd-2bd3c3c07a0c --local && cf dev",
+    "deploy:dev": "cf d1 migrations apply 41392ac1-c4ff-4006-86bd-2bd3c3c07a0c && cf deploy",
+    "deploy:prod": "cf d1 migrations apply c7cc906e-486d-42ba-8934-79824818f2f8 && cf deploy --mode production",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test --config e2e/playwright.config.ts",

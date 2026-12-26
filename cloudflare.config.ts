@@ -6,17 +6,18 @@ const TEAM_ID = "T05JQG6HM5K";
 /**
  * 環境ごとに違う値。
  * --mode production のときだけ本番になり、それ以外（ローカルの開発、テスト、--mode なしのデプロイ）は開発用になる。
+ * Slack が米国東部から Worker を呼ぶので、D1 も往復が短くなるように米国東部（作成時に enam を指定）に置いている。
  */
 const ENVIRONMENTS = {
   development: {
     name: "hellapagos-dev",
-    database: { name: "hellapagos-dev", id: "284b4e95-a08b-4738-b118-8cab5f4b55e4" },
+    database: { name: "hellapagos-dev", id: "41392ac1-c4ff-4006-86bd-2bd3c3c07a0c" },
     channelId: "C0CU8T8EVEJ",
     appId: "A0CUAR4BN82",
   },
   production: {
     name: "hellapagos",
-    database: { name: "hellapagos", id: "2695333a-8493-4352-a0e6-9c68fe8a1df7" },
+    database: { name: "hellapagos", id: "c7cc906e-486d-42ba-8934-79824818f2f8" },
     channelId: "C0CTVEVHWMV",
     appId: "A0CUCTAQUDP",
   },
