@@ -33,6 +33,8 @@ export default defineConfig(({ mode }) => {
       compatibilityDate: "2026-12-01",
       // ダッシュボードで、あとからログを見られるようにする。
       observability: { enabled: true },
+      // 過去のバージョンを直接開ける URL を閉じる。開けたままだと、穴を直しても古いコードを外から呼べてしまうため。
+      previewUrls: false,
       env: {
         DB: bindings.d1(env.database),
         CHANNEL_ID: bindings.text(env.channelId),
