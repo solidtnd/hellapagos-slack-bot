@@ -19,7 +19,7 @@ const ENVIRONMENTS = {
   production: {
     name: "hellapagos",
     database: { name: "hellapagos", id: "c7cc906e-486d-42ba-8934-79824818f2f8" },
-    channelId: "C0CTVEVHWMV",
+    channelId: "C0D0HK31960",
     appId: "A0CUCTAQUDP",
   },
 };
