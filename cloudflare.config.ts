@@ -43,9 +43,9 @@ export default defineConfig(({ mode }) => {
         TEAM_ID: bindings.text(TEAM_ID),
         APP_ID: bindings.text(env.appId),
       },
-      // 本番は、ゲームを始めるときに CRON.morning と CRON.evening を足す。
+      // 本番は、デプロイした後の最初の営業日の 9:00 に、ゲームが始まる。
       // 開発用は、#hellapagos-dev で試さないときは空にしてデプロイし直す（毎時投稿されて邪魔になるため）。
-      triggers: production ? [] : [triggers.scheduled({ schedule: CRON.virtualClock })],
+      triggers: (production ? [CRON.morning, CRON.evening] : [CRON.virtualClock]).map((schedule) => triggers.scheduled({ schedule })),
     },
   };
 });

@@ -69,7 +69,11 @@ bot はチャンネルに招待しないと投稿できません（`/invite @hel
 
 開発用の Worker は、日本時間の平日 9:00〜18:00 に毎時起動し、仮の時刻を次の定時（9:00 か 17:00）へ1つ進めて、その定時処理を `#hellapagos-dev` に投稿します。1時間ごとに半日進むので、何日も待たずに1ゲームを通して試せます。
 
-試さないときは、`cloudflare.config.ts` の開発用の `triggers` を空にして `npm run deploy:dev` し直してください。本番の `triggers` は、ゲームを始めるときに足します。
+試さないときは、`cloudflare.config.ts` の開発用の `triggers` を空にして `npm run deploy:dev` し直してください。
+
+### 本番の cron
+
+本番の Worker は、営業日の 9:00 と 17:00 に定時処理を行います。`npm run deploy:prod` した後の最初の営業日の 9:00 に1日目が始まるので、secret の登録、bot の招待、チャンネルの公開は、それまでに済ませてください。
 
 ## テスト
 
