@@ -1,9 +1,8 @@
 import { gameResultMessage, gameResultView } from "@/slack/posts/game-result";
+import { HOME_URL } from "@test/helpers/home-url";
 import { textOf } from "@test/node/helpers/message";
 import { action, game, player, records } from "@test/node/helpers/records";
 import { describe, expect, it } from "vitest";
-
-const HOME_URL = "slack://app?team=T1&id=A1&tab=home";
 
 describe("ゲームの結果", () => {
   it.each(["escaped", "all_dead", "hurricane_lost", "no_players"] as const)("%s", (outcome) => {

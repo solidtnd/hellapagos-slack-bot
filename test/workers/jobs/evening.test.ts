@@ -1,5 +1,6 @@
 import { runEvening } from "@/jobs/evening";
 import { runMorning } from "@/jobs/morning";
+import { HOME_URL } from "@test/helpers/home-url";
 import { weatherOf } from "@test/helpers/weather";
 import { gameOf, newRepo, resetDb, seedGame } from "@test/workers/helpers/db";
 import { makeDeps, rngOf } from "@test/workers/helpers/deps";
@@ -99,7 +100,7 @@ describe("夕方の処理", () => {
       `🏝 ヘルパゴス 第${gameId}ゲーム ─ 1日目の夕方`,
       `🏝 ヘルパゴス 第${gameId}ゲーム ─ 終了`,
     ]);
-    expect(JSON.stringify(slack.posts.at(-1)?.blocks)).toContain("<slack://app?team=T1&id=A1&tab=home|");
+    expect(JSON.stringify(slack.posts.at(-1)?.blocks)).toContain(`<${HOME_URL}|`);
   });
 
   it("嵐の日の脱出: 嵐の判定で全員が乗れると、消費して全員が escaped になり、嵐の脱出として投稿される", async () => {

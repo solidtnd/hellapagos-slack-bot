@@ -5,9 +5,11 @@ import { isDuplicateActionError } from "./errors";
 import {
   SELECT_PLAYERS,
   toAction,
+  toConsumption,
   toDay,
   toGame,
   toPlayer,
+  toVote,
   type Day,
   type Game,
   type GameRecords,
@@ -60,30 +62,20 @@ export class Repository {
     return this.db.batch(statements);
   }
 
+  private stmt(sql: string, ...params: unknown[]): D1PreparedStatement {
+    return this.db.prepare(sql).bind(...params);
+  }
+
   private async first(sql: string, ...params: unknown[]): Promise<Row | null> {
-    return this.db
-      .prepare(sql)
-      .bind(...params)
-      .first<Row>();
+    return this.stmt(sql, ...params).first<Row>();
   }
 
   private async all(sql: string, ...params: unknown[]): Promise<Row[]> {
-    const result = await this.db
-      .prepare(sql)
-      .bind(...params)
-      .all<Row>();
-    return result.results;
+    return (await this.stmt(sql, ...params).all<Row>()).results;
   }
 
   private async run(sql: string, ...params: unknown[]): Promise<D1Result> {
-    return this.db
-      .prepare(sql)
-      .bind(...params)
-      .run();
-  }
-
-  private stmt(sql: string, ...params: unknown[]): D1PreparedStatement {
-    return this.db.prepare(sql).bind(...params);
+    return this.stmt(sql, ...params).run();
   }
 
   // ---- 読み取り ----
@@ -144,8 +136,7 @@ export class Repository {
   }
 
   async getVotes(gameId: number, day: number): Promise<Vote[]> {
-    const rows = await this.all("SELECT voter_id, target_id FROM votes WHERE game_id = ? AND day = ? ORDER BY rowid", gameId, day);
-    return rows.map((r) => ({ voterId: r.voter_id as string, targetId: r.target_id as string }));
+    return (await this.all("SELECT voter_id, target_id FROM votes WHERE game_id = ? AND day = ? ORDER BY rowid", gameId, day)).map(toVote);
   }
 
   async getVote(gameId: number, day: number, voterId: string): Promise<Vote | null> {
@@ -155,7 +146,7 @@ export class Repository {
       day,
       voterId,
     );
-    return row ? { voterId: row.voter_id as string, targetId: row.target_id as string } : null;
+    return row ? toVote(row) : null;
   }
 
   /** ゲームの判定に使う記録を、1回の batch でまとめて読む。 */
@@ -170,7 +161,7 @@ export class Repository {
       game: toGame((games!.results as Row[])[0]!),
       players: (players!.results as Row[]).map(toPlayer),
       actions: (actions!.results as Row[]).map(toAction),
-      consumptions: (consumptions!.results as Row[]).map((r) => ({ day: r.day as number, survivors: r.survivors as number })),
+      consumptions: (consumptions!.results as Row[]).map(toConsumption),
     };
   }
 

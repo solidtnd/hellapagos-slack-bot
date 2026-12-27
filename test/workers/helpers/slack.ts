@@ -47,6 +47,11 @@ export class RecordingSlack implements SlackPort {
     return Promise.resolve(this.names.get(userId) ?? `name-${userId}`);
   }
 
+  /** その人に送った、最後の「本人だけに見えるメッセージ」のテキスト。 */
+  lastEphemeral(user: string): string | undefined {
+    return this.ephemerals.filter((e) => e.user === user).at(-1)?.text;
+  }
+
   /** チャンネルへの投稿（スレッドを除く）のテキスト。 */
   channelTexts(): string[] {
     return this.posts.filter((p) => !p.threadTs).map((p) => p.text);

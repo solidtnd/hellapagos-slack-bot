@@ -14,11 +14,7 @@ export const currentDayOf = async (
 ): Promise<{ game: Game; day: Day } | null> => {
   const ref = decodeDayRef(encodedRef);
   const game = await deps.repo.getActiveGame();
-  if (!game) {
-    await tell(deps, userId, ref ? EPHEMERAL.stale : EPHEMERAL.noGame);
-    return null;
-  }
-  if (ref?.gameId !== game.id || ref.day !== game.currentDay) {
+  if (!game || ref?.gameId !== game.id || ref.day !== game.currentDay) {
     await tell(deps, userId, EPHEMERAL.stale);
     return null;
   }

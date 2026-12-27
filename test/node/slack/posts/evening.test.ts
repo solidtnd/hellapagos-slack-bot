@@ -18,6 +18,19 @@ describe("夕方の投稿", () => {
       consumptions: [{ day: 1, survivors: 3 }],
     });
 
+  /** 3日目の夕方。3人が2日分を消費し終え、在庫は、持ち込みの後に集めた food と water だけになっている。 */
+  const thirdDay = (food: number, water: number) =>
+    records({
+      game: game({ currentDay: 3 }),
+      players: [player("U1", "A"), player("U2", "B"), player("U3", "C", { bittenDays: [3] })],
+      actions: [
+        action("U1", 1, { foodDelta: food }),
+        action("U2", 3, { isAuto: true, kind: "water", foodDelta: 0, waterDelta: water }),
+        action("U3", 3, { kind: "wood", bitten: true, woodExtra: 2, foodDelta: 0, woodDelta: 1 }),
+      ],
+      consumptions: [1, 2].map((day) => ({ day, survivors: 3 })),
+    });
+
   it("不足なし", () => {
     const r = { ...base(), consumptions: [...base().consumptions, { day: 2, survivors: 3 }] };
     const message = eveningMessage(eveningView(r, dayRow(2, { phase: "closed" }), []));
@@ -34,7 +47,7 @@ describe("夕方の投稿", () => {
   });
 
   it("不足の投票: 投票ボタンと「投票済み k / m人」がある", () => {
-    const view = eveningView(base(), dayRow(2, { phase: "vote", voteKind: "shortage", eliminateCount: 1 }), [
+    const view = eveningView(thirdDay(3, 2), dayRow(3, { phase: "vote", voteKind: "shortage", eliminateCount: 1 }), [
       { voterId: "U1", targetId: "U2" },
       // その日に咬まれた人の票は数えない
       { voterId: "U3", targetId: "U2" },
@@ -43,7 +56,16 @@ describe("夕方の投稿", () => {
     expect(textOf(message)).toMatchSnapshot();
     expect(textOf(message)).toContain("投票済み 1 / 2人");
     const [vote] = buttonsOf(message);
-    expect(decodeDayRef(vote?.value)).toEqual({ gameId: 3, day: 2 });
+    expect(decodeDayRef(vote?.value)).toEqual({ gameId: 3, day: 3 });
+  });
+
+  it.each([
+    [2, 3, "食料"],
+    [3, 2, "水"],
+    [2, 2, "水と食料"],
+  ])("不足の投票: 3人で食料が%i、水が%iなら「%sが足りない」と書く", (food, water, name) => {
+    const day = dayRow(3, { phase: "vote", voteKind: "shortage", eliminateCount: 1 });
+    expect(textOf(eveningMessage(eveningView(thirdDay(food, water), day, [])))).toContain(`⚠️ ${name}が足りない！ *1人が犠牲になる。*`);
   });
 
   it("嵐の投票", () => {
@@ -79,7 +101,9 @@ describe("夕方の投稿", () => {
   });
 
   it("投票を締め切った後には、投票ボタンがない", () => {
-    const message = eveningMessage(eveningView(base(), dayRow(2, { phase: "closed", voteKind: "shortage", eliminateCount: 1 }), []));
+    const message = eveningMessage(
+      eveningView(thirdDay(3, 2), dayRow(3, { phase: "closed", voteKind: "shortage", eliminateCount: 1 }), []),
+    );
     expect(buttonsOf(message)).toHaveLength(0);
     expect(textOf(message)).toContain("投票締め切り");
   });

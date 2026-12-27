@@ -19,7 +19,7 @@ export interface PlayerFacts {
 
 /** day 日目の夕方の時点で生存していた参加者（その日の投票で脱落した人と、脱出した人を含む）。 */
 export const survivorsOnDay = <P extends PlayerFacts>(players: readonly P[], day: number): P[] => {
-  return players.filter((p) => p.joinedDay <= day && !(p.status === "eliminated" && p.eliminatedDay !== null && p.eliminatedDay < day));
+  return players.filter((p) => p.joinedDay <= day && !(p.eliminatedDay !== null && p.eliminatedDay < day));
 };
 
 /** day 日目にアクションできない病気の参加者か。前の日に咬まれた人は、その日はアクションできない。 */
@@ -32,16 +32,19 @@ const isBittenOn = (player: PlayerFacts, day: number): boolean => {
   return player.bittenDays.includes(day);
 };
 
-/** 登録済みの参加者が、day 日目にアクションできない理由。できるなら null。 */
-export const whyCannotAct = (player: PlayerFacts, day: number, hasActed: boolean): "eliminated" | "escaped" | "sick" | "acted" | null => {
-  if (player.status !== "alive") return player.status;
+/**
+ * 登録済みの参加者が、day 日目にアクションできない理由。できるなら null。
+ * 脱出はゲームの終わりと同時なので、進行中のゲームで生存していない人は、脱落した人だけになる。
+ */
+export const whyCannotAct = (player: PlayerFacts, day: number, hasActed: boolean): "eliminated" | "sick" | "acted" | null => {
+  if (player.status !== "alive") return "eliminated";
   if (isSickOn(player, day)) return "sick";
   return hasActed ? "acted" : null;
 };
 
 /** 登録済みの参加者が、今日（day 日目）の投票の受付中に投票できない理由。できるなら null。前の日に咬まれた人は投票できる。 */
-export const whyCannotVote = (player: PlayerFacts, day: number): "eliminated" | "escaped" | "bitten" | null => {
-  if (player.status !== "alive") return player.status;
+export const whyCannotVote = (player: PlayerFacts, day: number): "eliminated" | "bitten" | null => {
+  if (player.status !== "alive") return "eliminated";
   return isBittenOn(player, day) ? "bitten" : null;
 };
 

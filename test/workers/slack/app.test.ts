@@ -1,10 +1,8 @@
-import { runEvening } from "@/jobs/evening";
 import { runMorning } from "@/jobs/morning";
 import { ACTION_IDS, encodeDayRef, homeActionId, INPUT_IDS, MODAL_IDS } from "@/slack/ids";
-import { weatherOf } from "@test/helpers/weather";
 import { newRepo, resetDb, seedGame } from "@test/workers/helpers/db";
 import { makeDeps } from "@test/workers/helpers/deps";
-import { act, idle } from "@test/workers/helpers/game";
+import { finishedGame, hurricaneVote } from "@test/workers/helpers/game";
 import { RecordingSlack } from "@test/workers/helpers/slack";
 import { stubSlackApi } from "@test/workers/helpers/slack-api";
 import { buttonPayload, eventRequest, homeOpenedPayload, send, slackRequest, submissionPayload } from "@test/workers/helpers/slack-request";
@@ -64,17 +62,20 @@ describe("/slack/events", () => {
     expect(records.actions).toEqual([expect.objectContaining({ userId: "U1", kind: "wood", woodExtra: 2 })]);
   });
 
+  it("投票ボタン: 押した人の trigger_id で、投票のモーダルを開く", async () => {
+    const { gameId } = await hurricaneVote(["U2", "U3"]);
+    api = stubSlackApi();
+
+    const ref = encodeDayRef({ gameId, day: 1 });
+    await send(await slackRequest(buttonPayload("U2", ACTION_IDS.vote, ref)));
+
+    const [call] = api.of("views.open");
+    expect(call?.params.trigger_id).toBe("trig-U2");
+    expect(JSON.parse(call!.params.view!)).toMatchObject({ callback_id: MODAL_IDS.vote, private_metadata: ref });
+  });
+
   it("投票のモーダルの送信: 投票を記録し、本人だけのメッセージを送る", async () => {
-    const repo = newRepo();
-    const gameId = await seedGame(repo, "2026-12-14", weatherOf({}, 1));
-    const slack = new RecordingSlack();
-    await runMorning(makeDeps("2026-12-14", 9, undefined, slack));
-    // 嵐の日に、U1 だけがいかだを1席作る → 投票の日になる
-    await act(repo, gameId, 1, "U1", { kind: "wood", foodDelta: 0, woodDelta: 6, woodExtra: 5 });
-    await act(repo, gameId, 1, "U2", idle);
-    await act(repo, gameId, 1, "U3", idle);
-    await runEvening(makeDeps("2026-12-14", 17, undefined, slack));
-    expect((await repo.getDay(gameId, 1))?.phase).toBe("vote");
+    const { repo, gameId } = await hurricaneVote(["U2", "U3"]);
     api = stubSlackApi();
 
     const ref = encodeDayRef({ gameId, day: 1 });
@@ -119,15 +120,8 @@ describe("App Home", () => {
     return view.blocks.find((b) => b.type === "actions")?.elements?.find((e) => e.style === "primary")?.value;
   };
 
-  const finishedGame = async () => {
-    const repo = newRepo();
-    const gameId = await seedGame(repo);
-    await act(repo, gameId, 1, "U1");
-    await repo.batch([repo.escapeAllAlive(gameId), repo.finishGame(gameId, "escaped", "2026-12-14")]);
-  };
-
   it("ホームを開くと、開いた人のホームに「みんなの記録」を出す", async () => {
-    await finishedGame();
+    await finishedGame({ U1: 1 });
     api = stubSlackApi();
 
     const res = await send(await eventRequest(homeOpenedPayload("U1", "home")));
@@ -139,14 +133,14 @@ describe("App Home", () => {
   });
 
   it("メッセージのタブを開いたときは、何もしない", async () => {
-    await finishedGame();
+    await finishedGame({ U1: 1 });
     api = stubSlackApi();
     expect((await send(await eventRequest(homeOpenedPayload("U1", "messages")))).status).toBe(200);
     expect(api.calls).toEqual([]);
   });
 
   it("署名が合わないイベントは 401 で、Slack を呼ばない", async () => {
-    await finishedGame();
+    await finishedGame({ U1: 1 });
     api = stubSlackApi();
     expect((await send(await eventRequest(homeOpenedPayload("U1", "home"), "wrong-secret"))).status).toBe(401);
     expect(api.calls).toEqual([]);
@@ -160,7 +154,7 @@ describe("App Home", () => {
   });
 
   it("切り替えボタンを押すと、押した人のホームをその画面にする", async () => {
-    await finishedGame();
+    await finishedGame({ U1: 1 });
     api = stubSlackApi();
     await send(await slackRequest(buttonPayload("U2", homeActionId("games"), "games")));
     expect(api.calls.map((c) => c.method)).toEqual(["views.publish"]);

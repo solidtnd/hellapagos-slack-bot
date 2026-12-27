@@ -8,6 +8,7 @@
 import { systemClock } from "@/calendar";
 import { createDeps } from "@/deps";
 import type { AppEnv } from "@/env";
+import { ACTION_KINDS } from "@/game/constants";
 import { SlackApp } from "slack-edge";
 import { handleActionButton, handleWoodSubmit } from "./handlers/action";
 import { handleHome, handleHomeHelp } from "./handlers/home";
@@ -27,13 +28,12 @@ export const handleSlackRequest = (request: Request, env: AppEnv, ctx: Execution
     authorize: () => Promise.resolve({ botToken: env.SLACK_BOT_TOKEN, botId: "", botUserId: "", botScopes: [] }),
   });
 
-  for (const actionId of [ACTION_IDS.fish, ACTION_IDS.water, ACTION_IDS.wood]) {
-    app.action({ type: "button", action_id: actionId }, noop, async ({ payload }) => {
-      const action = payload.actions[0]!;
+  for (const kind of ACTION_KINDS) {
+    app.action({ type: "button", action_id: ACTION_IDS[kind] }, noop, async ({ payload }) => {
       await handleActionButton(deps(), {
         userId: payload.user.id,
-        actionId: action.action_id,
-        value: action.value,
+        kind,
+        value: payload.actions[0]!.value,
         triggerId: payload.trigger_id,
       });
     });
@@ -60,7 +60,7 @@ export const handleSlackRequest = (request: Request, env: AppEnv, ctx: Execution
   });
   for (const screen of HOME_SCREENS) {
     app.action({ type: "button", action_id: homeActionId(screen) }, noop, async ({ payload }) => {
-      await handleHome(deps(), { userId: payload.user.id, screen: payload.actions[0]!.value });
+      await handleHome(deps(), { userId: payload.user.id, screen });
     });
   }
   app.action({ type: "button", action_id: ACTION_IDS.homeHelp }, noop, async ({ payload }) => {

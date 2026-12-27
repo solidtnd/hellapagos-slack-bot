@@ -6,12 +6,12 @@ import { morningMessage, morningView } from "@/slack/posts/morning";
 import { fishText, joinedText, waterText, woodText } from "@/slack/posts/thread";
 import { voteResultMessage, voteResultView } from "@/slack/posts/vote-result";
 import { san } from "@/slack/wording";
+import { HOME_URL } from "@test/helpers/home-url";
+import { voteSelectOf } from "@test/helpers/modal";
 import { textOf } from "@test/node/helpers/message";
 import { action, dayRow, game, player, records } from "@test/node/helpers/records";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-
-const HOME_URL = "slack://app?team=T1&id=A1&tab=home";
 
 // 表示名はユーザーが自由に付けるので、そのまま mrkdwn に入れると全体へのメンションや偽のリンクになりうる
 describe("名前の表示", () => {
@@ -110,8 +110,6 @@ describe("名前の表示", () => {
       { gameId: 3, day: 2 },
       { candidates: [{ userId: "U2", name: RAW }], voterId: "U1", eliminate: 1, currentTargetId: null },
     );
-    const input = view.blocks.find((b) => b.type === "input");
-    if (input?.type !== "input" || input.element.type !== "static_select") throw new Error("セレクトメニューがない");
-    expect(input.element.options?.[0]?.text.text).toBe(`${RAW}さん`);
+    expect(voteSelectOf(view).options?.[0]?.text.text).toBe(`${RAW}さん`);
   });
 });

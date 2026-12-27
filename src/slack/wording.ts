@@ -35,8 +35,10 @@ export const san = (name: string): string => {
 
 export const ACTION_NAME: Record<ActionKind, string> = { fish: "釣り", water: "水汲み", wood: "伐採" };
 
+export const ACTION_ICON: Record<ActionKind, string> = { fish: "🎣", water: "🪣", wood: "🪓" };
+
 export const ACTION_LABEL: Record<ActionKind, string> = {
-  fish: `🎣 ${ACTION_NAME.fish}`,
-  water: `🪣 ${ACTION_NAME.water}`,
-  wood: `🪓 ${ACTION_NAME.wood}`,
+  fish: `${ACTION_ICON.fish} ${ACTION_NAME.fish}`,
+  water: `${ACTION_ICON.water} ${ACTION_NAME.water}`,
+  wood: `${ACTION_ICON.wood} ${ACTION_NAME.wood}`,
 };

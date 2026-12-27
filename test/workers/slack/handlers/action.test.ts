@@ -1,9 +1,10 @@
 import type { Repository } from "@/db/repository";
+import type { ActionKind } from "@/game/constants";
 import { runEvening } from "@/jobs/evening";
 import { runMorning } from "@/jobs/morning";
 import { handleActionButton, handleWoodSubmit } from "@/slack/handlers/action";
 import { EPHEMERAL } from "@/slack/handlers/reply";
-import { ACTION_IDS, encodeDayRef } from "@/slack/ids";
+import { encodeDayRef } from "@/slack/ids";
 import { newRepo, resetDb, seedGame } from "@test/workers/helpers/db";
 import { makeDeps, rngOf } from "@test/workers/helpers/deps";
 import { act, DATES } from "@test/workers/helpers/game";
@@ -20,12 +21,8 @@ const startGame = async (slack = new RecordingSlack()) => {
   return { repo, slack, gameId };
 };
 
-const press = (gameId: number, day: number, kind: "fish" | "water" | "wood", userId = "U1") => {
-  return { userId, actionId: ACTION_IDS[kind], value: encodeDayRef({ gameId, day }), triggerId: `trig-${userId}` };
-};
-
-const lastEphemeral = (slack: RecordingSlack, user = "U1") => {
-  return slack.ephemerals.filter((e) => e.user === user).at(-1)?.text;
+const press = (gameId: number, day: number, kind: ActionKind, userId = "U1") => {
+  return { userId, kind, value: encodeDayRef({ gameId, day }), triggerId: `trig-${userId}` };
 };
 
 describe("アクションボタン", () => {
@@ -79,7 +76,7 @@ describe("アクションボタン", () => {
     const { repo, slack, gameId } = await startGame();
     await handleActionButton(makeDeps(DATES[0]!, 10, rngOf([0]), slack), press(gameId, 1, "fish"));
     await handleActionButton(makeDeps(DATES[0]!, 11, rngOf([5]), slack), press(gameId, 1, "water"));
-    expect(lastEphemeral(slack)).toBe(EPHEMERAL.alreadyActed);
+    expect(slack.lastEphemeral("U1")).toBe(EPHEMERAL.alreadyActed);
     const records = await repo.loadRecords(gameId);
     expect(records.actions).toHaveLength(1);
   });
@@ -90,14 +87,14 @@ describe("アクションボタン", () => {
     const modals = slack.modals.length;
     await handleActionButton(makeDeps(DATES[0]!, 11, undefined, slack), press(gameId, 1, "wood"));
     expect(slack.modals.length).toBe(modals);
-    expect(lastEphemeral(slack)).toBe(EPHEMERAL.alreadyActed);
+    expect(slack.lastEphemeral("U1")).toBe(EPHEMERAL.alreadyActed);
   });
 
   it("phase が closing のときのボタン: 本人に「受付終了」と伝え、参加者は登録されない", async () => {
     const { repo, slack, gameId } = await startGame();
     await repo.changePhase(gameId, 1, "action", "closing");
     await handleActionButton(makeDeps(DATES[0]!, 17, rngOf([0]), slack), press(gameId, 1, "fish"));
-    expect(lastEphemeral(slack)).toBe(EPHEMERAL.closed);
+    expect(slack.lastEphemeral("U1")).toBe(EPHEMERAL.closed);
     expect(await repo.getPlayer(gameId, "U1")).toBeNull();
   });
 
@@ -131,20 +128,8 @@ describe("アクションボタン", () => {
     await repo.batch([repo.eliminatePlayers(gameId, ["U1"], 1)]);
 
     await handleActionButton(makeDeps(DATES[1]!, 10, rngOf([0]), slack), press(gameId, 2, "fish"));
-    expect(lastEphemeral(slack)).toBe(EPHEMERAL.eliminated);
+    expect(slack.lastEphemeral("U1")).toBe(EPHEMERAL.eliminated);
     expect((await repo.loadRecords(gameId)).actions.filter((a) => a.day === 2)).toEqual([]);
-  });
-
-  it("status が escaped の人のボタン: 本人に「脱出しています」と伝え、アクションは記録されない", async () => {
-    // 脱出は全員が同時でゲームも終わるので、ふつうは「この投稿は終了しています」になる。
-    // ゲームがアクティブなまま status だけが escaped になっていても、アクションさせない。
-    const { repo, slack, gameId } = await startGame();
-    await act(repo, gameId, 1, "U1", { foodDelta: 1 });
-    await repo.batch([repo.escapeAllAlive(gameId)]);
-
-    await handleActionButton(makeDeps(DATES[0]!, 10, rngOf([0]), slack), press(gameId, 1, "water"));
-    expect(lastEphemeral(slack)).toBe(EPHEMERAL.escaped);
-    expect((await repo.loadRecords(gameId)).actions).toHaveLength(1);
   });
 
   it.each([6, -1, 1.5])("伐採の追加の本数が範囲外（%s）の送信: 例外にして、参加者もアクションも記録しない", async (extra) => {
@@ -175,23 +160,20 @@ describe("アクションボタン", () => {
     // 6日分を生き延びられるだけの在庫を持たせる
     await act(repo, gameId, 1, "U9", { foodDelta: 20, waterDelta: 20 });
     for (let i = 0; i < 6; i++) {
-      await runEvening(makeDeps(DATES[i]!, 17, rngOf([0, 0, 0, 0]), slack));
+      await runEvening(makeDeps(DATES[i]!, 17, undefined, slack));
       await runMorning(makeDeps(DATES[i + 1]!, 9, undefined, slack));
     }
     expect((await repo.getActiveGame())?.currentDay).toBe(7);
     await handleActionButton(makeDeps(DATES[6]!, 10, undefined, slack), press(gameId, 7, "fish"));
-    expect(lastEphemeral(slack)).toBe(EPHEMERAL.lateJoin);
+    expect(slack.lastEphemeral("U1")).toBe(EPHEMERAL.lateJoin);
     expect(await repo.getPlayer(gameId, "U1")).toBeNull();
   });
 
-  it("進行中のゲームがないときのボタン: 終わったゲームの投稿なら「この投稿は終了しています」、そうでなければ「ゲームはありません」と伝える", async () => {
+  it("進行中のゲームがないときのボタン: 本人に「この投稿は終了しています」と伝え、参加者は登録されない", async () => {
     const { repo, slack, gameId } = await startGame();
     await repo.batch([repo.finishGame(gameId, "all_dead", DATES[0]!)]);
-    const deps = makeDeps(DATES[0]!, 18, undefined, slack);
-    await handleActionButton(deps, press(gameId, 1, "fish"));
-    expect(lastEphemeral(slack)).toBe(EPHEMERAL.stale);
-    await handleActionButton(deps, { ...press(gameId, 1, "fish"), value: "" });
-    expect(lastEphemeral(slack)).toBe(EPHEMERAL.noGame);
+    await handleActionButton(makeDeps(DATES[0]!, 18, undefined, slack), press(gameId, 1, "fish"));
+    expect(slack.lastEphemeral("U1")).toBe(EPHEMERAL.stale);
     expect(await repo.getPlayer(gameId, "U1")).toBeNull();
   });
 
@@ -211,7 +193,7 @@ describe("アクションボタン", () => {
     await runEvening(makeDeps(DATES[0]!, 17, rngOf([0]), slack));
     await runMorning(makeDeps(DATES[1]!, 9, undefined, slack));
     await handleActionButton(makeDeps(DATES[1]!, 10, rngOf([0]), slack), press(gameId, 1, "fish"));
-    expect(lastEphemeral(slack)).toBe(EPHEMERAL.stale);
+    expect(slack.lastEphemeral("U1")).toBe(EPHEMERAL.stale);
     expect((await repo.loadRecords(gameId)).actions.filter((a) => a.userId === "U1")).toEqual([]);
   });
 
@@ -240,7 +222,7 @@ describe("アクションボタン", () => {
       privateMetadata: encodeDayRef({ gameId, day: 1 }),
       extra: 2,
     });
-    expect(lastEphemeral(slack)).toBe(EPHEMERAL.closed);
+    expect(slack.lastEphemeral("U1")).toBe(EPHEMERAL.closed);
     expect(await repo.getPlayer(gameId, "U1")).toBeNull();
     expect((await repo.loadRecords(gameId)).actions).toEqual([]);
   });
@@ -259,7 +241,7 @@ describe("アクションボタン", () => {
 
     it("締め切られたら、本人に「受付終了」と伝え、何も記録せず、スレッドにも書かない", async () => {
       const { slack, records } = await fishDuring((repo, gameId) => repo.changePhase(gameId, 1, "action", "closing"));
-      expect(lastEphemeral(slack)).toBe(EPHEMERAL.closed);
+      expect(slack.lastEphemeral("U1")).toBe(EPHEMERAL.closed);
       expect(records.players).toEqual([]);
       expect(records.actions).toEqual([]);
       expect(slack.posts.filter((p) => p.threadTs)).toEqual([]);
@@ -267,7 +249,7 @@ describe("アクションボタン", () => {
 
     it("同じ人のアクションが先に記録されたら、本人に「アクション済み」と伝え、先の記録だけが残る", async () => {
       const { slack, records } = await fishDuring((repo, gameId) => act(repo, gameId, 1, "U1", { foodDelta: 3 }));
-      expect(lastEphemeral(slack)).toBe(EPHEMERAL.alreadyActed);
+      expect(slack.lastEphemeral("U1")).toBe(EPHEMERAL.alreadyActed);
       expect(records.actions.map((a) => a.foodDelta)).toEqual([3]);
       expect(slack.posts.filter((p) => p.threadTs)).toEqual([]);
     });

@@ -1,5 +1,6 @@
 import { decodeDayRef } from "@/slack/ids";
 import { voteModal, woodModal } from "@/slack/modals";
+import { voteSelectOf } from "@test/helpers/modal";
 import { describe, expect, it } from "vitest";
 
 describe("モーダル", () => {
@@ -30,11 +31,10 @@ describe("モーダル", () => {
         currentTargetId: "U3",
       },
     );
-    const input = view.blocks.find((b) => b.type === "input");
-    if (input?.type !== "input" || input.element.type !== "static_select") throw new Error("セレクトメニューがない");
-    expect(input.element.options?.map((o) => o.value)).toEqual(["U2", "U3"]);
-    expect(input.element.initial_option?.value).toBe("U3");
-    expect(input.element.options?.map((o) => o.text.text)).toEqual(["Bさん（自分）", "Cさん"]);
+    const select = voteSelectOf(view);
+    expect(select.options?.map((o) => o.value)).toEqual(["U2", "U3"]);
+    expect(select.initial_option?.value).toBe("U3");
+    expect(select.options?.map((o) => o.text.text)).toEqual(["Bさん（自分）", "Cさん"]);
     expect(JSON.stringify(view.blocks)).toContain("得票の多い順に 2人が犠牲になります");
   });
 

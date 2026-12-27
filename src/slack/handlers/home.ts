@@ -9,13 +9,12 @@ import { homeHelpModal, rankingBlocks } from "@/slack/home/ranking";
 import { summaryBlocks } from "@/slack/home/summary";
 import { trendsBlocks } from "@/slack/home/trends";
 import { emptyHomeView, homeView } from "@/slack/home/view";
-import { HOME_SCREENS, type HomeScreen } from "@/slack/ids";
+import type { HomeScreen } from "@/slack/ids";
 import type { HomeBlock } from "@/slack/port";
 
 interface HomeInput {
   userId: string;
-  /** 切り替えボタンの value。 */
-  screen: string;
+  screen: HomeScreen;
 }
 
 /** その画面に要る記録だけを読む。 */
@@ -36,12 +35,11 @@ const screenBlocks = async (deps: Deps, screen: HomeScreen, userId: string): Pro
 
 /** 開いた人のホームを、その画面にする。 */
 export const handleHome = async (deps: Deps, input: HomeInput): Promise<void> => {
-  const screen = HOME_SCREENS.find((s) => s === input.screen);
-  if (!screen) throw new Error(`知らない画面: ${input.screen}`);
+  const { userId, screen } = input;
   // D1 との往復を待つ時間を1回分で済ませるため、終わったゲームの有無を待たずに、画面の記録も同時に読む
-  const [hasFinishedGame, blocks] = await Promise.all([deps.stats.hasFinishedGame(), screenBlocks(deps, screen, input.userId)]);
+  const [hasFinishedGame, blocks] = await Promise.all([deps.stats.hasFinishedGame(), screenBlocks(deps, screen, userId)]);
   const view = hasFinishedGame ? homeView(deps.channelId, screen, blocks) : emptyHomeView(deps.channelId);
-  await deps.slack.publishHome({ userId: input.userId, view });
+  await deps.slack.publishHome({ userId, view });
 };
 
 /** 「ランキングと称号の説明を見る」。 */

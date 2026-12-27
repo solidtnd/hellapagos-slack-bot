@@ -3,7 +3,7 @@
 import type { Day, GameRecords } from "@/db/records";
 import { LAST_JOIN_DAY, type ActionKind } from "@/game/constants";
 import { eligibleVoters, survivorsOnDay } from "@/game/players";
-import { stockAfterConsumption, stockBeforeConsumption, type Stock } from "@/game/stock";
+import { shortage, stockAfterConsumption, stockBeforeConsumption, type Stock } from "@/game/stock";
 import type { VoteKind } from "@/game/survival";
 import { validVotes, type Vote } from "@/game/vote";
 import { weatherOn } from "@/game/weather";
@@ -97,11 +97,11 @@ const delta = (a: AutoActionView): string => {
   return `${ICON.wood}+${a.wood}`;
 };
 
-const shortageOf = (stock: Stock, survivors: number): string => {
-  const water = stock.water < survivors;
-  const food = stock.food < survivors;
-  if (water && food) return "水と食料";
-  return water ? "水" : "食料";
+/** 足りない物資の名前。 */
+const shortageName = (stock: Stock, survivors: number): string => {
+  const { food, water } = shortage(stock, survivors);
+  if (water > 0 && food > 0) return "水と食料";
+  return water > 0 ? "水" : "食料";
 };
 
 const resultBlocks = (view: EveningView): Block[] => {
@@ -121,14 +121,14 @@ const resultBlocks = (view: EveningView): Block[] => {
     case "escape":
       return [section(`⛈ 嵐が来た！ ${r.survivors}人全員がいかだに乗って出航した。\n*消費後の在庫:* ${stockLine(r.stockAfter)}`)];
     case "all_dead":
-      return [section(`*夕方の在庫:* ${stockLine(r.stock)}\n💀 ${shortageOf(r.stock, r.survivors)}が尽きた… 参加者は全滅した。`)];
+      return [section(`*夕方の在庫:* ${stockLine(r.stock)}\n💀 ${shortageName(r.stock, r.survivors)}が尽きた… 参加者は全滅した。`)];
     case "hurricane_lost":
       return [section(`*夕方の在庫:* ${stockLine(r.stock)}\n⛈ 嵐が来た！ いかだに乗れる人がいない… 全員の敗北。`)];
     case "vote": {
       const reason =
         r.kind === "hurricane"
           ? `⛈ 嵐が来た！ いかだに乗れるのは ${r.survivors - r.eliminate}人だけ。 *${r.eliminate}人が犠牲になる。*`
-          : `⚠️ ${shortageOf(r.stock, r.survivors)}が足りない！ *${r.eliminate}人が犠牲になる。*`;
+          : `⚠️ ${shortageName(r.stock, r.survivors)}が足りない！ *${r.eliminate}人が犠牲になる。*`;
       const blocks: Block[] = [section(`*夕方の在庫:* ${stockLine(r.stock)}\n${ICON.people} 生存者 ${r.survivors}`), section(reason)];
       if (r.open) {
         blocks.push(

@@ -7,7 +7,7 @@ import type { Deps } from "@/deps";
 import { whyCannotVote } from "@/game/players";
 import { voteModal } from "@/slack/modals";
 import { eveningMessage, eveningView } from "@/slack/posts/evening";
-import { currentDayOf } from "./common";
+import { currentDayOf } from "./current-day";
 import { EPHEMERAL, tell } from "./reply";
 
 interface VoteButtonInput {
@@ -23,7 +23,6 @@ interface VoteSubmitInput {
 
 const CANNOT_VOTE_TEXT: Record<NonNullable<ReturnType<typeof whyCannotVote>>, string> = {
   eliminated: EPHEMERAL.cannotVoteEliminated,
-  escaped: EPHEMERAL.cannotVoteEliminated,
   bitten: EPHEMERAL.cannotVoteSick,
 };
 

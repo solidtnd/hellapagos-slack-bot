@@ -5,6 +5,7 @@ import type { ActionKind, WoodExtra } from "@/game/constants";
 import type { PlayerFacts, PlayerStatus } from "@/game/players";
 import type { Consumption } from "@/game/stock";
 import type { GameOutcome, VoteKind } from "@/game/survival";
+import type { Vote } from "@/game/vote";
 import type { Weather } from "@/game/weather";
 
 type GameStatus = "active" | "finished";
@@ -118,4 +119,12 @@ export const toAction = (r: Row): ActionRecord => {
     waterDelta: r.water_delta as number,
     woodDelta: r.wood_delta as number,
   };
+};
+
+export const toConsumption = (r: Row): Consumption => {
+  return { day: r.day as number, survivors: r.survivors as number };
+};
+
+export const toVote = (r: Row): Vote => {
+  return { voterId: r.voter_id as string, targetId: r.target_id as string };
 };

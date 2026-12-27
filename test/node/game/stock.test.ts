@@ -4,6 +4,7 @@ import {
   currentStock,
   deriveStock,
   morningStock,
+  shortage,
   startingSupply,
   stockAfterConsumption,
   stockBeforeConsumption,
@@ -11,7 +12,7 @@ import {
 } from "@/game/stock";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { gameDay } from "./arbitraries";
+import { gameDay, stock, survivors } from "./arbitraries";
 
 // 持ち込み物資の数はルールで決まった値なので、性質ではなく具体的な値で確かめる。
 describe("持ち込み物資", () => {
@@ -66,6 +67,18 @@ describe("消費", () => {
     await fc.assert(
       fc.property(registeredCount, actions, consumptions, fc.integer({ min: 0, max: 30 }), (n, as, cs, survivors) => {
         expect(consume(deriveStock(n, as, cs), survivors)).toEqual(deriveStock(n, as, [...cs, survivors]));
+      }),
+    );
+  });
+});
+
+describe("不足", () => {
+  it("足りない数を足すと必要な数にちょうど届き、足りていれば 0", async () => {
+    await fc.assert(
+      fc.property(stock, survivors, fc.constantFrom(1, 2), (st, n, perPerson) => {
+        const short = shortage(st, n, perPerson);
+        expect(st.food + short.food).toBe(Math.max(st.food, n * perPerson));
+        expect(st.water + short.water).toBe(Math.max(st.water, n * perPerson));
       }),
     );
   });

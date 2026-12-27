@@ -2,23 +2,15 @@ import { handleHome } from "@/slack/handlers/home";
 import { HOME_SCREENS } from "@/slack/ids";
 import { newRepo, resetDb, seedGame } from "@test/workers/helpers/db";
 import { makeDeps } from "@test/workers/helpers/deps";
-import { act } from "@test/workers/helpers/game";
+import { finishedGame } from "@test/workers/helpers/game";
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 
 beforeEach(resetDb);
 
-const finishedGame = async () => {
-  const repo = newRepo();
-  const gameId = await seedGame(repo);
-  await act(repo, gameId, 1, "U1", { foodDelta: 3 });
-  await act(repo, gameId, 1, "U2", { foodDelta: 1 });
-  await repo.batch([repo.escapeAllAlive(gameId), repo.finishGame(gameId, "escaped", "2026-12-14")]);
-};
-
 describe("App Home の表示", () => {
   it("「あなたの記録」は、開いた人ごとに自分の記録になる", async () => {
-    await finishedGame();
+    await finishedGame({ U1: 3, U2: 1 });
     const deps = makeDeps("2026-12-15", 9);
     await handleHome(deps, { userId: "U1", screen: "me" });
     await handleHome(deps, { userId: "U2", screen: "me" });
@@ -36,8 +28,8 @@ describe("App Home の表示", () => {
     ["me", "🙋 あなたの記録"],
     ["trends", "📊 傾向"],
     ["games", "📜 過去のゲーム"],
-  ])("%s を求められたら「%s」の画面を出す", async (screen, title) => {
-    await finishedGame();
+  ] as const)("%s を求められたら「%s」の画面を出す", async (screen, title) => {
+    await finishedGame({ U1: 1 });
     const deps = makeDeps("2026-12-15", 9);
     await handleHome(deps, { userId: "U1", screen });
     const headers = deps.slack.homes[0]!.view.blocks.filter((b) => b.type === "header");
@@ -45,9 +37,9 @@ describe("App Home の表示", () => {
   });
 
   it("「みんなの記録」と「過去のゲーム」は同じ集計を使い、「あなたの記録」は集計を保存しない", async () => {
-    await finishedGame();
+    await finishedGame({ U1: 1 });
     const deps = makeDeps("2026-12-15", 9);
-    for (const screen of ["me", "summary", "games"]) await handleHome(deps, { userId: "U1", screen });
+    for (const screen of ["me", "summary", "games"] as const) await handleHome(deps, { userId: "U1", screen });
     const { results } = await env.DB.prepare("SELECT id FROM saved_stats").all();
     expect(results).toEqual([{ id: "games" }]);
   });
@@ -58,10 +50,5 @@ describe("App Home の表示", () => {
     await handleHome(deps, { userId: "U1", screen });
     expect(deps.slack.homes[0]?.view.blocks).toHaveLength(2);
     expect(JSON.stringify(deps.slack.homes[0]?.view)).toContain("まだ記録はありません");
-  });
-
-  it("知らない画面なら例外にする", async () => {
-    await finishedGame();
-    await expect(handleHome(makeDeps("2026-12-15", 9), { userId: "U1", screen: "unknown" })).rejects.toThrow("知らない画面");
   });
 });

@@ -4,7 +4,7 @@ import { BITE_ODDS, MAX_WOOD_EXTRA } from "@/game/constants";
 import { context, plain, section } from "./blocks";
 import { encodeDayRef, INPUT_IDS, MODAL_IDS, type DayRef } from "./ids";
 import type { ModalView, OptionObject } from "./port";
-import { MORNING_TIME, plainSan } from "./wording";
+import { ACTION_LABEL, MORNING_TIME, plainSan } from "./wording";
 
 const woodChoiceLabel = (extra: number): string => {
   if (extra === 0) return "追加0本（安全）";
@@ -22,7 +22,7 @@ export const woodModal = (ref: DayRef, hurricane: boolean): ModalView => {
     type: "modal",
     callback_id: MODAL_IDS.wood,
     private_metadata: encodeDayRef(ref),
-    title: plain("🪓 伐採"),
+    title: plain(ACTION_LABEL.wood),
     submit: plain("伐採する"),
     close: plain("やめる"),
     blocks: [

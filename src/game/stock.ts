@@ -55,6 +55,12 @@ export const consume = (stock: Stock, survivors: number): Stock => {
   return withWood(stock.food - survivors, stock.water - survivors, stock.wood);
 };
 
+/** survivors 人が食料と水を perPerson ずつ使うのに、足りない数。足りていれば 0。 */
+export const shortage = (stock: Stock, survivors: number, perPerson = 1): { food: number; water: number } => {
+  const need = survivors * perPerson;
+  return { food: Math.max(0, need - stock.food), water: Math.max(0, need - stock.water) };
+};
+
 // ---- ある時点の在庫 ----
 
 /** 1日の消費。survivors は、消費で数えた生存者数。 */

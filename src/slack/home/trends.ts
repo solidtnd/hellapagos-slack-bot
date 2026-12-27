@@ -4,7 +4,7 @@ import { FIRST_HURRICANE_DAY, GAME_DAYS } from "@/game/constants";
 import type { Trends } from "@/game/stats";
 import { header, section } from "@/slack/blocks";
 import type { HomeBlock } from "@/slack/port";
-import { ACTION_NAME } from "@/slack/wording";
+import { ACTION_LABEL, ACTION_NAME } from "@/slack/wording";
 import type { DataVisualizationBlock } from "slack-edge";
 import { field, HOME_SCREEN_LABEL, percent } from "./parts";
 
@@ -47,7 +47,7 @@ const dayBars = (counts: Trends["votedOutDays"], from: number): Bar[] => {
 export const trendsBlocks = (trends: Trends): HomeBlock[] => {
   const { wood, actions, hurricaneDays, votedOutDays } = trends;
   const title = {
-    wood: "🪓 伐採で咬まれなかった割合",
+    wood: `${ACTION_LABEL.wood}で咬まれなかった割合`,
     actions: "🎲 選ばれたアクション",
     hurricane: "⛈ 嵐が来た日",
     votedOut: "🗳 投票で脱落した日",

@@ -3,6 +3,7 @@ import { Repository } from "@/db/repository";
 import { StatsRepository } from "@/db/stats";
 import type { Deps } from "@/deps";
 import type { Rng } from "@/game/random";
+import { HOME_URL } from "@test/helpers/home-url";
 import { env } from "cloudflare:workers";
 import { RecordingSlack } from "./slack";
 
@@ -27,7 +28,7 @@ export const depsAt = (clock: Clock, rng: Rng = zeroRng, slack = new RecordingSl
     clock,
     rng,
     channelId: "C1",
-    homeUrl: "slack://app?team=T1&id=A1&tab=home",
+    homeUrl: HOME_URL,
   };
 };
 

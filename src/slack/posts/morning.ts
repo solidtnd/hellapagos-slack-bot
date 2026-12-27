@@ -3,7 +3,7 @@
 import type { GameRecords } from "@/db/records";
 import { LAST_JOIN_DAY, VOYAGE_SUPPLY, WOOD_PER_SEAT } from "@/game/constants";
 import { isSickOn, survivorsOnDay } from "@/game/players";
-import { morningStock, stockBeforeConsumption, type Stock } from "@/game/stock";
+import { morningStock, shortage, stockBeforeConsumption, type Stock } from "@/game/stock";
 import { hurricaneCapacity } from "@/game/survival";
 import { weatherOn, type Weather } from "@/game/weather";
 import { button, context, divider, fields, header, plain, section } from "@/slack/blocks";
@@ -103,11 +103,12 @@ const outlook = (view: MorningView): string => {
     const mark = k >= s ? "✅ 全員が乗れる" : `⚠️ ${s - k}人が乗れない`;
     return `*夕方の出航:* 乗れるのは ${k} / ${s}人${GAP}${mark}`;
   }
-  const short = [
-    ...(stock.food < s ? [`${ICON.food}あと ${s - stock.food}`] : []),
-    ...(stock.water < s ? [`${ICON.water}あと ${s - stock.water}`] : []),
+  const short = shortage(stock, s);
+  const notes = [
+    ...(short.food > 0 ? [`${ICON.food}あと ${short.food}`] : []),
+    ...(short.water > 0 ? [`${ICON.water}あと ${short.water}`] : []),
   ];
-  const mark = short.length === 0 ? "✅ 足りている" : `⚠️ 足りない（${short.join("、")}）`;
+  const mark = notes.length === 0 ? "✅ 足りている" : `⚠️ 足りない（${notes.join("、")}）`;
   return [
     `*夕方の消費:* ${ICON.food}-${s}・${ICON.water}-${s}${GAP}${mark}`,
     `*脱出に必要:* ${ICON.raft} いかだの席 ${s}・${ICON.food}×${s * VOYAGE_SUPPLY}・${ICON.water}×${s * VOYAGE_SUPPLY}`,

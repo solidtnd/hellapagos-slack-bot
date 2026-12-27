@@ -1,6 +1,6 @@
-import { ACTION_KINDS, BITE_ODDS, VOYAGE_SUPPLY, type ActionKind, type WoodExtra } from "./constants";
+import { ACTION_KINDS, BITE_ODDS, MAX_WOOD_EXTRA, VOYAGE_SUPPLY, type ActionKind, type WoodExtra } from "./constants";
 import type { Rng } from "./random";
-import type { Stock, StockDelta } from "./stock";
+import { shortage, type Stock, type StockDelta } from "./stock";
 import type { Weather } from "./weather";
 
 /** 釣り: 食料 1, 2, 3 を確率 1/2, 1/3, 1/6 で得る。 */
@@ -10,6 +10,9 @@ export const fish = (rng: Rng): { food: 1 | 2 | 3 } => {
   if (roll <= 4) return { food: 2 };
   return { food: 3 };
 };
+
+/** 伐採で追加に挑戦できる数か。 */
+export const isWoodExtra = (n: number): n is WoodExtra => Number.isInteger(n) && n >= 0 && n <= MAX_WOOD_EXTRA;
 
 /**
  * 伐採: 確実な木材1に加え、咬まれなければ追加の k を得る。咬まれる確率は k / BITE_ODDS。
@@ -26,10 +29,10 @@ export const gatherWood = (extra: WoodExtra, rng: Rng): { wood: number; bitten: 
  * 嵐でない日は消費（🐟と💧を1人1ずつ）、嵐の日は出航（席と、🐟と💧を1人 VOYAGE_SUPPLY ずつ）に対して足りないものを返す。
  */
 const shortageActions = (stock: Stock, survivors: number, hurricane: boolean): ActionKind[] => {
-  const perPerson = hurricane ? VOYAGE_SUPPLY : 1;
+  const short = shortage(stock, survivors, hurricane ? VOYAGE_SUPPLY : 1);
   return [
-    ...(stock.food < survivors * perPerson ? (["fish"] as const) : []),
-    ...(stock.water < survivors * perPerson ? (["water"] as const) : []),
+    ...(short.food > 0 ? (["fish"] as const) : []),
+    ...(short.water > 0 ? (["water"] as const) : []),
     ...(hurricane && stock.rafts < survivors ? (["wood"] as const) : []),
   ];
 };

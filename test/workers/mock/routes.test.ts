@@ -2,7 +2,7 @@ import type { AppEnv } from "@/env";
 import { handleMock } from "@/mock/routes";
 import { homeActionId } from "@/slack/ids";
 import { newRepo, resetDb, seedGame } from "@test/workers/helpers/db";
-import { act } from "@test/workers/helpers/game";
+import { finishedGame } from "@test/workers/helpers/game";
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 
@@ -44,10 +44,7 @@ describe("App Home", () => {
   };
 
   it("開いた人のホームだけができ、切り替えボタンで画面が変わり、初期化で消える", async () => {
-    const repo = newRepo();
-    const gameId = await seedGame(repo);
-    await act(repo, gameId, 1, "U_AOI");
-    await repo.batch([repo.escapeAllAlive(gameId), repo.finishGame(gameId, "escaped", "2026-12-14")]);
+    await finishedGame({ U_AOI: 1 });
 
     await post("home", { userId: "U_AOI" });
     expect(await homeOf("U_AOI")).toContain("🏝 みんなの記録");

@@ -5,7 +5,8 @@
 
 import { EVENING_HOUR, fixedClock, jstDateTime, MORNING_HOUR, nextJobTime } from "@/calendar";
 import type { AppEnv } from "@/env";
-import { ACTION_KINDS, MAX_WOOD_EXTRA, type ActionKind, type WoodExtra } from "@/game/constants";
+import { isWoodExtra } from "@/game/actions";
+import { ACTION_KINDS, type ActionKind } from "@/game/constants";
 import { readVirtualNow, runJobAt, writeVirtualNow } from "@/jobs/virtual-clock";
 import { handleActionButton, handleWoodSubmit } from "@/slack/handlers/action";
 import { handleHome, handleHomeHelp } from "@/slack/handlers/home";
@@ -41,8 +42,8 @@ const dummyChoice = (body: Json): DummyChoice => {
   const kind = body.kind;
   if (kind !== "random" && !ACTION_KINDS.includes(kind as ActionKind)) throw new BadRequest("kind が不正");
   const extra = Number(body.extra ?? 0);
-  if (!Number.isInteger(extra) || extra < 0 || extra > MAX_WOOD_EXTRA) throw new BadRequest("extra が不正");
-  return { kind: kind as DummyChoice["kind"], extra: extra as WoodExtra };
+  if (!isWoodExtra(extra)) throw new BadRequest("extra が不正");
+  return { kind: kind as DummyChoice["kind"], extra };
 };
 
 export const handleMock = async (request: Request, env: AppEnv): Promise<Response> => {
@@ -73,11 +74,15 @@ export const handleMock = async (request: Request, env: AppEnv): Promise<Respons
     switch (path) {
       case "/mock/api/action": {
         const userId = str(body, "userId");
-        const input = { userId, actionId: str(body, "actionId"), value: str(body, "value"), triggerId: mockTriggerId(userId) };
-        if (input.actionId === ACTION_IDS.vote) await handleVoteButton(deps, input);
-        else if (input.actionId === ACTION_IDS.homeHelp) await handleHomeHelp(deps, input);
-        else if (HOME_SCREENS.some((s) => homeActionId(s) === input.actionId)) await handleHome(deps, { userId, screen: input.value });
-        else await handleActionButton(deps, input);
+        const actionId = str(body, "actionId");
+        const input = { userId, value: str(body, "value"), triggerId: mockTriggerId(userId) };
+        const kind = ACTION_KINDS.find((k) => ACTION_IDS[k] === actionId);
+        const screen = HOME_SCREENS.find((s) => homeActionId(s) === actionId);
+        if (kind) await handleActionButton(deps, { ...input, kind });
+        else if (screen) await handleHome(deps, { userId, screen });
+        else if (actionId === ACTION_IDS.vote) await handleVoteButton(deps, input);
+        else if (actionId === ACTION_IDS.homeHelp) await handleHomeHelp(deps, input);
+        else throw new BadRequest(`知らないボタン: ${actionId}`);
         return json({ ok: true });
       }
       case "/mock/api/home":
