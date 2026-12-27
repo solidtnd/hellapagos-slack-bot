@@ -13,7 +13,7 @@ const woodChoiceLabel = (extra: number): string => {
 
 /** 伐採のモーダル。嵐の日は翌日が来ないので、咬まれて失うのは今日の投票だけになる。 */
 export const woodModal = (ref: DayRef, hurricane: boolean): ModalView => {
-  const penalty = hurricane ? "今日の投票ができない" : "今日の投票と、翌営業日のアクションができない";
+  const penalty = hurricane ? "今日の投票ができない" : "今日の投票と、次の営業日のアクションができない";
   const options: OptionObject[] = Array.from({ length: MAX_WOOD_EXTRA + 1 }, (_, extra) => ({
     text: plain(woodChoiceLabel(extra)),
     value: String(extra),
@@ -74,7 +74,7 @@ export const voteModal = (ref: DayRef, input: VoteModalInput): ModalView => {
           ...(initial ? { initial_option: initial } : {}),
         },
       },
-      context(`投票先は他の参加者には公開されません。締め切り（翌営業日の ${MORNING_TIME}）までは変更できます。`),
+      context(`投票先は他の参加者には公開されません。締め切り（次の営業日の ${MORNING_TIME}）までは変更できます。`),
     ],
   };
 };

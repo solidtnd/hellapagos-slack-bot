@@ -40,8 +40,8 @@ describe("モーダル", () => {
 
   it("伐採: 咬まれたときにできなくなることを書く。嵐の日は翌日が来ないので、投票だけを書く", () => {
     const textFor = (hurricane: boolean) => JSON.stringify(woodModal({ gameId: 3, day: 2 }, hurricane).blocks);
-    expect(textFor(false)).toContain("今日の投票と、翌営業日のアクションができない。");
+    expect(textFor(false)).toContain("今日の投票と、次の営業日のアクションができない。");
     expect(textFor(true)).toContain("今日の投票ができない。");
-    expect(textFor(true)).not.toContain("翌営業日");
+    expect(textFor(true)).not.toContain("次の営業日");
   });
 });

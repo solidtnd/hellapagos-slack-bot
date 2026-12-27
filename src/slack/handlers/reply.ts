@@ -17,7 +17,7 @@ export const EPHEMERAL = {
   cannotVoteEliminated: "脱落した人は投票できません。",
   cannotVoteSick: `${ICON.sick} 今日ヘビに咬まれたので、今日の投票には参加できません。`,
   invalidTarget: "その人には投票できません。もう一度選んでください。",
-  voted: (name: string) => `${san(name)}に投票しました（翌営業日の ${MORNING_TIME} まで変更できます）。`,
+  voted: (name: string) => `${san(name)}に投票しました（次の営業日の ${MORNING_TIME} まで変更できます）。`,
 } as const;
 
 /** 本人だけに見えるメッセージを送る。 */

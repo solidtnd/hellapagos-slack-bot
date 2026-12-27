@@ -114,7 +114,7 @@ describe("朝の処理", () => {
     // 朝の集計でゲームが終わった日に、朝の処理をもう一度実行しても、新しいゲームは始まらない
     await runMorning(makeDeps("2026-12-15", 9, undefined, slack));
     expect(await repo.getActiveGame()).toBeNull();
-    // 翌営業日に次のゲームが始まる
+    // 次の営業日に次のゲームが始まる
     await runMorning(makeDeps("2026-12-16", 9, undefined, slack));
     expect((await repo.getActiveGame())?.id).toBe(gameId + 1);
   });
@@ -180,7 +180,7 @@ describe("朝の処理", () => {
     expect(results).toEqual([{ status: "active", current_day: 1 }]);
   });
 
-  it("夕方の処理が1日実行されなかった場合: 翌営業日の朝は新しい日を作らず、その日の夕方に前の日の分が処理される", async () => {
+  it("夕方の処理が1日実行されなかった場合: 次の営業日の朝は新しい日を作らず、その日の夕方に前の日の分が処理される", async () => {
     const repo = newRepo();
     const slack = new RecordingSlack();
     const gameId = await seedGame(repo, "2026-12-14");

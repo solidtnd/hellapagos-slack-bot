@@ -47,6 +47,10 @@ export const gameResultMessage = (view: GameResultView, homeUrl: string): Messag
       section(`かかった日数: ${view.days} ／ いかだの席: ${view.rafts}`),
     );
   }
-  blocks.push(divider, section(`🏆 <${homeUrl}|これまでの記録を見る>`), context(`次のゲームは翌営業日の ${MORNING_TIME} から始まります。`));
+  blocks.push(
+    divider,
+    section(`🏆 <${homeUrl}|これまでの記録を見る>`),
+    context(`次のゲームは次の営業日の ${MORNING_TIME} から始まります。`),
+  );
   return { text: title, blocks };
 };
