@@ -147,6 +147,12 @@ export const rankingBlocks = (people: readonly PersonStats[]): HomeBlock[] => {
 /** ランキングと称号の説明。読むだけなので、送信ボタンは付けない。 */
 export const homeHelpModal = (): ModalView => {
   const help = (label: string, text: string) => `*${label}*: ${text}`;
+  const titles = (scope: TitleScope) =>
+    section(
+      TITLES.filter((t) => t.scope === scope)
+        .map((t) => help(`:${t.emoji}: ${t.name}`, t.help))
+        .join("\n"),
+    );
   return {
     type: "modal",
     callback_id: MODAL_IDS.homeHelp,
@@ -155,7 +161,8 @@ export const homeHelpModal = (): ModalView => {
     close: plain("閉じる"),
     blocks: [
       section([help(RANKING_LABEL.survival, RANKING_HELP.survival), help(RANKING_LABEL.luck, RANKING_HELP.luck)].join("\n")),
-      section(TITLES.map((t) => help(`:${t.emoji}: ${t.name}`, t.help)).join("\n")),
+      titles("game"),
+      titles("total"),
       context("どれも終わったゲームの記録です。bot が代行したアクションは数えません（参加と脱出の回数には入ります）。"),
     ],
   };
