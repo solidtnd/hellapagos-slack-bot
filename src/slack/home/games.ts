@@ -3,18 +3,17 @@
 import type { GameStats } from "@/game/stats";
 import { header } from "@/slack/blocks";
 import type { HomeBlock } from "@/slack/port";
-import { ICON } from "@/slack/wording";
-import type { DataTableBlock, TableRawNumberCell } from "slack-edge";
-import { HOME_SCREEN_LABEL, text } from "./parts";
+import type { DataTableBlock, DataTableCell, TableRawNumberCell } from "slack-edge";
+import { emojiText, HOME_SCREEN_LABEL, text } from "./parts";
 
 /** data_table に入る行数（見出しを除く）。 */
 const TABLE_ROWS = 200;
 
-const OUTCOME_LABEL: Record<GameStats["outcome"], string> = {
-  escaped: `${ICON.raft} 脱出`,
-  all_dead: "💀 全滅",
-  hurricane_lost: "⛈ 嵐で全員敗北",
-  no_players: "参加者なし",
+const OUTCOME_CELL: Record<GameStats["outcome"], DataTableCell> = {
+  escaped: emojiText("canoe", "脱出"),
+  all_dead: emojiText("skull", "全滅"),
+  hurricane_lost: emojiText("thunder_cloud_and_rain", "嵐で全員敗北"),
+  no_players: text("参加者なし"),
 };
 
 /** 表の見出しを押したときに、文字ではなく数の順に並べ替えられるセル。 */
@@ -41,7 +40,7 @@ const gamesTable = (games: readonly GameStats[]): DataTableBlock => {
       ...games.map((g) => [
         number(g.id, `第${g.id}ゲーム`),
         text(period(g.startedOn, g.endedOn)),
-        text(OUTCOME_LABEL[g.outcome]),
+        OUTCOME_CELL[g.outcome],
         number(g.days, `${g.days}日`),
         text(`${g.escaped}/${g.players}人`),
         number(g.rafts, `${g.rafts}席`),

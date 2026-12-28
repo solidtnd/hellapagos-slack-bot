@@ -8,6 +8,7 @@ import { emptyHomeView, homeView } from "@/slack/home/view";
 import { HOME_SCREENS } from "@/slack/ids";
 import type { HomeBlock } from "@/slack/port";
 import { gameStats, person } from "@test/node/helpers/stats";
+import type { DataTableCell } from "slack-edge";
 import { describe, expect, it } from "vitest";
 
 /** 参加者のいた、脱出したゲーム。 */
@@ -51,6 +52,15 @@ const TRENDS: Trends = {
 };
 const NO_TRENDS: Trends = { wood: [], actions: [], hurricaneDays: [], votedOutDays: [] };
 
+/** 表のセルの文字。絵文字の要素は「:名前:」にする。 */
+const cellText = (cell: DataTableCell): string => {
+  if (cell.type !== "rich_text") return "text" in cell ? cell.text! : "?";
+  return cell.elements
+    .flatMap((e) => (e.type === "rich_text_section" ? e.elements : []))
+    .map((e) => (e.type === "emoji" ? `:${e.name}:` : e.type === "text" ? e.text : "?"))
+    .join("");
+};
+
 /** ブロックの文字の部分をつなげる（表示の確認用）。 */
 const textOf = (blocks: readonly HomeBlock[]): string => {
   return blocks
@@ -61,7 +71,7 @@ const textOf = (blocks: readonly HomeBlock[]): string => {
       if (b.type === "actions")
         return b.elements.map((e) => (e.type === "button" ? `[${e.text.text}${e.style ? `:${e.style}` : ""}]` : "")).join(" ");
       if (b.type === "data_table" || b.type === "table") {
-        const rows = b.rows.map((r) => r.map((c) => ("text" in c ? c.text : "?")).join(" | "));
+        const rows = b.rows.map((r) => r.map(cellText).join(" | "));
         return (b.type === "data_table" ? [b.caption, ...rows] : rows).join("\n");
       }
       if (b.type === "data_visualization") {
@@ -114,7 +124,7 @@ describe("App Home の画面", () => {
 describe("ランキングと称号の名前", () => {
   it("称号は、同じ記録の人を全員出す", () => {
     const people = Array.from({ length: 5 }, (_, i) => person(`P${i + 1}`, { escaped: 1 }));
-    expect(textOf(rankingBlocks(people))).toContain("🛶 脱出王 | P1さん, P2さん, P3さん, P4さん, P5さん | 1回");
+    expect(textOf(rankingBlocks(people))).toContain(":canoe: 脱出王 | P1さん, P2さん, P3さん, P4さん, P5さん | 1回");
   });
 
   it("ランキングも、同じ順位の人を全員出す", () => {

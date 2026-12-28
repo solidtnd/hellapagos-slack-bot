@@ -3,7 +3,7 @@
 import { section } from "@/slack/blocks";
 import type { HomeScreen } from "@/slack/ids";
 import { ICON } from "@/slack/wording";
-import type { LayoutBlock, TableRawTextCell } from "slack-edge";
+import type { LayoutBlock, RichTextBlock, TableRawTextCell } from "slack-edge";
 
 /** 画面の名前。切り替えボタンと、画面の見出しに使う。 */
 export const HOME_SCREEN_LABEL: Record<HomeScreen, string> = {
@@ -37,6 +37,25 @@ export const suppliesText = (s: { food: number; water: number; wood: number }): 
 /** 表のセル。mrkdwn として読まれないので、名前もそのまま入れられる。 */
 export const text = (value: string): TableRawTextCell => {
   return { type: "raw_text", text: value };
+};
+
+/**
+ * 先頭に絵文字を付けた表のセル。emoji は Slack での絵文字の名前。
+ * raw_text に入れた絵文字は Slack の絵文字に変換されず、ほかの場所と絵柄が変わるので、絵文字の要素として入れる。
+ */
+export const emojiText = (emoji: string, value: string): RichTextBlock => {
+  return {
+    type: "rich_text",
+    elements: [
+      {
+        type: "rich_text_section",
+        elements: [
+          { type: "emoji", name: emoji },
+          { type: "text", text: ` ${value}` },
+        ],
+      },
+    ],
+  };
 };
 
 /** 見出しと、その下に並べる行のまとまり。 */

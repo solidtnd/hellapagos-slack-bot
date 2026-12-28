@@ -15,8 +15,8 @@ import { button, context, header, plain, section } from "@/slack/blocks";
 import { ACTION_IDS, MODAL_IDS } from "@/slack/ids";
 import type { HomeBlock, ModalView } from "@/slack/port";
 import { plainSan } from "@/slack/wording";
-import type { TableBlock } from "slack-edge";
-import { ratio, text } from "./parts";
+import type { TableBlock, TableCell } from "slack-edge";
+import { emojiText, ratio, text } from "./parts";
 
 const RANKING_LABEL = { survival: "🏖 生存率ランキング", luck: "🍀 強運ランキング" } as const;
 
@@ -30,44 +30,89 @@ type TitleScope = "game" | "total";
 
 const TITLE_SCOPE_LABEL: Record<TitleScope, string> = { game: "🏅 称号（1ゲームの記録）", total: "🏅 称号（通算の記録）" };
 
-/** 称号。並べる順に書く。record は記録の書き方、scope は「1ゲームの記録」か「通算の記録」か、help は説明のモーダルに出す説明。 */
-const TITLES: readonly { key: TitleKey; scope: TitleScope; label: string; record: (value: number) => string; help: string }[] = [
-  { key: "fishing", scope: "game", label: "🎣 釣り名人", record: (n) => `食料${n}`, help: "1ゲームで集めた食料が一番多い人。" },
-  { key: "water", scope: "game", label: "🪣 水汲み名人", record: (n) => `水${n}`, help: "1ゲームで集めた水が一番多い人。" },
-  { key: "wood", scope: "game", label: "🪓 きこり", record: (n) => `木材${n}`, help: "1ゲームで集めた木材が一番多い人。" },
-  { key: "escaped", scope: "total", label: "🛶 脱出王", record: (n) => `${n}回`, help: "島を脱出した回数が一番多い人。" },
-  { key: "joined", scope: "total", label: "🏝 島の常連", record: (n) => `${n}回`, help: "ゲームに参加した回数が一番多い人。" },
-  { key: "bitten", scope: "total", label: "🐍 ヘビの友", record: (n) => `${n}回`, help: "ヘビに咬まれた回数が一番多い人。" },
-  { key: "votedOut", scope: "total", label: "🗳 尊い犠牲", record: (n) => `${n}回`, help: "投票で脱落した回数が一番多い人。" },
+interface Title {
+  key: TitleKey;
+  /** 「1ゲームの記録」か「通算の記録」か。 */
+  scope: TitleScope;
+  /** Slack での絵文字の名前。 */
+  emoji: string;
+  name: string;
+  /** 記録の書き方。 */
+  record: (value: number) => string;
+  /** 説明のモーダルに出す説明。 */
+  help: string;
+}
+
+/** 称号。画面の表にも説明のモーダルにも、この順に並べる。 */
+const TITLES: readonly Title[] = [
+  {
+    key: "fishing",
+    scope: "game",
+    emoji: "fishing_pole_and_fish",
+    name: "釣り名人",
+    record: (n) => `食料${n}`,
+    help: "1ゲームで集めた食料が一番多い人。",
+  },
+  { key: "water", scope: "game", emoji: "bucket", name: "水汲み名人", record: (n) => `水${n}`, help: "1ゲームで集めた水が一番多い人。" },
+  { key: "wood", scope: "game", emoji: "axe", name: "きこり", record: (n) => `木材${n}`, help: "1ゲームで集めた木材が一番多い人。" },
+  {
+    key: "closestCall",
+    scope: "game",
+    emoji: "innocent",
+    name: "九死に一生",
+    record: (n) => `${n}票`,
+    help: "脱落しなかった投票で、一番多くの票を集めた人。1回の投票の得票数で比べる。",
+  },
+  {
+    key: "joined",
+    scope: "total",
+    emoji: "desert_island",
+    name: "島の常連",
+    record: (n) => `${n}回`,
+    help: "ゲームに参加した回数が一番多い人。",
+  },
+  { key: "escaped", scope: "total", emoji: "canoe", name: "脱出王", record: (n) => `${n}回`, help: "島を脱出した回数が一番多い人。" },
+  { key: "bitten", scope: "total", emoji: "snake", name: "ヘビの友", record: (n) => `${n}回`, help: "ヘビに咬まれた回数が一番多い人。" },
+  {
+    key: "votedOut",
+    scope: "total",
+    emoji: "ballot_box_with_ballot",
+    name: "尊い犠牲",
+    record: (n) => `${n}回`,
+    help: "投票で脱落した回数が一番多い人。",
+  },
   {
     key: "bigWins",
     scope: "total",
-    label: "💰 一攫千金",
+    emoji: "moneybag",
+    name: "一攫千金",
     record: (n) => `${n}回`,
     help: `伐採で追加${MAX_WOOD_EXTRA}本に成功した回数が一番多い人。`,
   },
   {
-    key: "closestCall",
-    scope: "game",
-    label: "😇 九死に一生",
-    record: (n) => `${n}票`,
-    help: "脱落しなかった投票で、一番多くの票を集めた人。1回の投票の得票数で比べる。",
+    key: "firstActs",
+    scope: "total",
+    emoji: "sunrise",
+    name: "一番乗り",
+    record: (n) => `${n}回`,
+    help: "その日最初にアクションした回数が一番多い人。",
   },
-  { key: "firstActs", scope: "total", label: "🌅 一番乗り", record: (n) => `${n}回`, help: "その日最初にアクションした回数が一番多い人。" },
 ];
 
 /** 該当する人がいないときに出す。 */
 const NOBODY = "まだいない";
 
-/** 1行目を見出しにした表。長い名前の一覧は、セルの中で折り返す。 */
-const table = (rows: readonly (readonly string[])[]): TableBlock => {
-  return { type: "table", rows: rows.map((r) => r.map(text)), column_settings: rows[0]!.map(() => ({ is_wrapped: true })) };
+/** head を見出しにした表。長い名前の一覧は、セルの中で折り返す。 */
+const table = (head: readonly string[], rows: TableCell[][]): TableBlock => {
+  return { type: "table", rows: [head.map(text), ...rows], column_settings: head.map(() => ({ is_wrapped: true })) };
 };
 
 const rankingTable = <T extends PersonStats>(title: string, places: readonly Place<T>[], record: (p: T) => string): HomeBlock[] => {
   if (places.length === 0) return [header(title), section(NOBODY)];
-  const rows = places.map(({ rank, people }) => [`${rank}位`, people.map((p) => plainSan(p.name)).join(", "), record(people[0]!)]);
-  return [header(title), table([["順位", "人", "記録"], ...rows])];
+  const rows = places.map(({ rank, people }) =>
+    [`${rank}位`, people.map((p) => plainSan(p.name)).join(", "), record(people[0]!)].map(text),
+  );
+  return [header(title), table(["順位", "人", "記録"], rows)];
 };
 
 /** 称号の「人」と「記録」。同じ記録の人は全員出す。ゲームは記録に添え、人によって違うときだけ名前に添える。 */
@@ -84,8 +129,11 @@ export const rankingBlocks = (people: readonly PersonStats[]): HomeBlock[] => {
   const winners = titleWinners(people);
   // Slack は背の高い table の下の方の行を隠すので、称号は2つの表に分ける
   const titleTable = (scope: TitleScope): HomeBlock[] => {
-    const rows = TITLES.filter((t) => t.scope === scope).map((t) => [t.label, ...winnersCells(winners[t.key], t.record)]);
-    return [header(TITLE_SCOPE_LABEL[scope]), table([["称号", "人", "記録"], ...rows])];
+    const rows = TITLES.filter((t) => t.scope === scope).map((t) => [
+      emojiText(t.emoji, t.name),
+      ...winnersCells(winners[t.key], t.record).map(text),
+    ]);
+    return [header(TITLE_SCOPE_LABEL[scope]), table(["称号", "人", "記録"], rows)];
   };
   return [
     ...rankingTable(RANKING_LABEL.survival, survivalRanking(people), (p) => ratio(p.escaped, p.joined, "回")),
@@ -107,7 +155,7 @@ export const homeHelpModal = (): ModalView => {
     close: plain("閉じる"),
     blocks: [
       section([help(RANKING_LABEL.survival, RANKING_HELP.survival), help(RANKING_LABEL.luck, RANKING_HELP.luck)].join("\n")),
-      section(TITLES.map((t) => help(t.label, t.help)).join("\n")),
+      section(TITLES.map((t) => help(`:${t.emoji}: ${t.name}`, t.help)).join("\n")),
       context("どれも終わったゲームの記録です。bot が代行したアクションは数えません（参加と脱出の回数には入ります）。"),
     ],
   };
