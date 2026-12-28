@@ -133,8 +133,8 @@ const NO_WATER_CONFIRM: ButtonElement["confirm"] = {
 /** 朝の投稿。アクションのたびと 17:00 に、同じ形で作り直す。 */
 export const morningMessage = (view: MorningView): Message => {
   const ref = encodeDayRef({ gameId: view.gameId, day: view.day });
-  const joinNote = view.day <= LAST_JOIN_DAY ? `途中参加は ${LAST_JOIN_DAY}日目まで（ボタンを押すと参加）` : "途中参加は締め切りました";
-  const actedNote = view.canAct > 0 ? `アクション済み ${view.acted} / ${view.canAct}人 ／ ` : "";
+  const joinNote = view.day <= LAST_JOIN_DAY ? `途中参加は ${LAST_JOIN_DAY}日目まで（ボタンを押すと参加）。` : "途中参加は締め切りました。";
+  const actedNote = view.canAct > 0 ? `アクション済み ${view.acted} / ${view.canAct}人。` : "";
 
   const title = postTitle(view.gameId, `${view.day}日目の朝`);
   const blocks: Block[] = [header(title), section(weatherLabel(view.weather)), divider];
@@ -154,7 +154,7 @@ export const morningMessage = (view: MorningView): Message => {
           button(ACTION_IDS.wood, ACTION_LABEL.wood, ref),
         ],
       },
-      context(`${actedNote}受付は ${EVENING_TIME} まで ／ ${joinNote}`),
+      context(`${actedNote}受付は ${EVENING_TIME} まで。${joinNote}`),
     );
   } else {
     blocks.push(context("🔒 今日のアクションの受付は終了しました"));

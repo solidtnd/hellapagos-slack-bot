@@ -136,7 +136,7 @@ const resultBlocks = (view: EveningView): Block[] => {
             type: "actions",
             elements: [button(ACTION_IDS.vote, "🗳 投票する", encodeDayRef({ gameId: view.gameId, day: view.day }), "danger")],
           },
-          context(`投票済み ${r.voted} / ${r.eligible}人 ／ 締め切りは次の営業日の ${MORNING_TIME} ／ 投票先は公開されません`),
+          context(`投票済み ${r.voted} / ${r.eligible}人。締め切りは次の営業日の ${MORNING_TIME}。投票先は公開されません。`),
         );
       } else {
         blocks.push(context(`🔒 投票締め切り（投票 ${r.voted} / ${r.eligible}人）`));
