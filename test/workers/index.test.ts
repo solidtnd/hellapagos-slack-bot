@@ -20,14 +20,9 @@ const scheduled = async (cron: string, iso: string, e: AppEnv) => {
 };
 
 describe("scheduled()", () => {
-  it("開発用の設定の cron は月〜金の指定で、scheduled() が処理できる", async () => {
+  it("開発用の設定には cron がない", () => {
     const { worker: settings } = config({ mode: "development", isPreview: false });
-    const schedules = settings.triggers.map((t) => t.schedule);
-    expect(schedules).toHaveLength(1);
-    // Cloudflare の曜日の番号は 1 が日曜なので、1-5 と書くと日〜木になる
-    expect(schedules[0]).toMatch(/ MON-FRI$/);
-    await scheduled(schedules[0]!, "2026-12-14T00:00:00Z", mockEnv);
-    expect(await new Repository(env.DB).getActiveGame()).not.toBeNull();
+    expect(settings.triggers).toEqual([]);
   });
 
   it("本番の設定の cron は朝と夕方の2つで、scheduled() が順に処理できる", async () => {

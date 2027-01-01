@@ -1,6 +1,5 @@
 /**
  * 定時処理を起動する cron（UTC）。cloudflare.config.ts の triggers と index.ts の振り分けが、同じ値を使う。
- * 曜日は名前で書く。Cloudflare の番号は 1 が日曜なので、1-5 と書くと日〜木になる。
  */
 export const CRON = {
   /** 日本時間の平日 9:00。 */
