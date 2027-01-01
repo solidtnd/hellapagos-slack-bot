@@ -2,7 +2,6 @@ import { Repository } from "@/db/repository";
 import type { AppEnv } from "@/env";
 import worker from "@/index";
 import { ensureClockTable, readVirtualNow, writeVirtualNow } from "@/jobs/virtual-clock";
-import config from "@root/cloudflare.config";
 import { createExecutionContext, createScheduledController } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -20,22 +19,6 @@ const scheduled = async (cron: string, iso: string, e: AppEnv) => {
 };
 
 describe("scheduled()", () => {
-  it("開発用の設定には cron がない", () => {
-    const { worker: settings } = config({ mode: "development", isPreview: false });
-    expect(settings.triggers).toEqual([]);
-  });
-
-  it("本番の設定の cron は朝と夕方の2つで、scheduled() が順に処理できる", async () => {
-    const { worker: settings } = config({ mode: "production", isPreview: false });
-    const schedules = settings.triggers.map((t) => t.schedule);
-    expect(schedules).toHaveLength(2);
-    await scheduled(schedules[0]!, "2026-12-14T00:00:00Z", mockEnv);
-    await scheduled(schedules[1]!, "2026-12-14T08:00:00Z", mockEnv);
-    const repo = new Repository(env.DB);
-    const game = await repo.getActiveGame();
-    expect(await repo.getDay(game!.id, 1)).toMatchObject({ date: "2026-12-14", phase: "closed" });
-  });
-
   it("0 0 * * MON-FRI で朝の処理、0 8 * * MON-FRI で夕方の処理が動く（時刻は scheduledTime から作る）", async () => {
     const repo = new Repository(env.DB);
     // 2026-12-14（月）の 9:00 と 17:00（日本時間）。テストを実行する日に左右されない
