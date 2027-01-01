@@ -1,0 +1,44 @@
+import type { Game, NewAction } from "@/db/records";
+import { Repository } from "@/db/repository";
+import { weatherOf } from "@test/helpers/weather";
+import { applyD1Migrations, reset } from "cloudflare:test";
+import { env } from "cloudflare:workers";
+
+/** D1 を空にして、マイグレーションを当て直す。beforeEach で呼ぶ。 */
+export const resetDb = async (): Promise<void> => {
+  await reset();
+  await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
+};
+
+/** アクティブなゲームと1日目を作り、そのゲームの ID を返す。 */
+export const seedGame = async (repo: Repository, date = "2026-12-14", weather = weatherOf()): Promise<number> => {
+  await repo.batch(repo.createGame(weather, date));
+  const game = await repo.getActiveGame();
+  if (!game) throw new Error("ゲームを作れなかった");
+  return game.id;
+};
+
+/** 新しいアクションの値を作る。 */
+export const newAction = (userId: string, partial: Partial<NewAction> = {}): NewAction => {
+  return {
+    userId,
+    kind: "fish",
+    isAuto: false,
+    woodExtra: null,
+    bitten: false,
+    foodDelta: 1,
+    waterDelta: 0,
+    woodDelta: 0,
+    createdAt: "2026-12-14T01:00:00.000Z",
+    ...partial,
+  };
+};
+
+export const newRepo = (): Repository => {
+  return new Repository(env.DB);
+};
+
+/** 終わったゲームも含めて、ゲームを読む。 */
+export const gameOf = async (repo: Repository, gameId: number): Promise<Game> => {
+  return (await repo.loadRecords(gameId)).game;
+};

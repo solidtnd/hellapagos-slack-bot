@@ -1,0 +1,329 @@
+import type { GameOutcome, VoteKind } from "@/game/survival";
+import type { Vote } from "@/game/vote";
+import type { Weather } from "@/game/weather";
+import { isDuplicateActionError } from "./errors";
+import {
+  SELECT_PLAYERS,
+  toAction,
+  toConsumption,
+  toDay,
+  toGame,
+  toPlayer,
+  toVote,
+  type Day,
+  type Game,
+  type GameRecords,
+  type JobStep,
+  type NewAction,
+  type Phase,
+  type Player,
+  type Row,
+} from "./records";
+
+const ACTION_COLUMNS = [
+  "game_id",
+  "day",
+  "user_id",
+  "kind",
+  "is_auto",
+  "wood_extra",
+  "bitten",
+  "food_delta",
+  "water_delta",
+  "wood_delta",
+  "created_at",
+];
+const ACTION_PLACEHOLDERS = ACTION_COLUMNS.map(() => "?").join(", ");
+
+/** ACTION_COLUMNS の順に並べた値。 */
+const actionValues = (gameId: number, day: number, a: NewAction): unknown[] => [
+  gameId,
+  day,
+  a.userId,
+  a.kind,
+  a.isAuto ? 1 : 0,
+  a.woodExtra,
+  a.bitten ? 1 : 0,
+  a.foodDelta,
+  a.waterDelta,
+  a.woodDelta,
+  a.createdAt,
+];
+
+type ActionResult = { status: "ok"; joined: boolean } | { status: "already_acted" } | { status: "closed" };
+
+/** D1 の読み書きをまとめる。書き込みは文の組（D1PreparedStatement[]）を返し、呼び出し側が1つの batch で実行する。 */
+export class Repository {
+  constructor(private readonly db: D1Database) {}
+
+  // ---- 実行 ----
+
+  async batch(statements: D1PreparedStatement[]): Promise<D1Result[]> {
+    return this.db.batch(statements);
+  }
+
+  private stmt(sql: string, ...params: unknown[]): D1PreparedStatement {
+    return this.db.prepare(sql).bind(...params);
+  }
+
+  private async first(sql: string, ...params: unknown[]): Promise<Row | null> {
+    return this.stmt(sql, ...params).first<Row>();
+  }
+
+  private async all(sql: string, ...params: unknown[]): Promise<Row[]> {
+    return (await this.stmt(sql, ...params).all<Row>()).results;
+  }
+
+  private async run(sql: string, ...params: unknown[]): Promise<D1Result> {
+    return this.stmt(sql, ...params).run();
+  }
+
+  // ---- 読み取り ----
+
+  async getActiveGame(): Promise<Game | null> {
+    const row = await this.first("SELECT * FROM games WHERE status = 'active'");
+    return row ? toGame(row) : null;
+  }
+
+  /** いちばん新しいゲーム。アクティブなゲームがあれば、それになる。 */
+  async getLatestGame(): Promise<Game | null> {
+    const row = await this.first("SELECT * FROM games ORDER BY id DESC LIMIT 1");
+    return row ? toGame(row) : null;
+  }
+
+  /** 結果をまだ投稿していない、最新の終了済みゲーム。 */
+  async getLatestUnpostedFinishedGame(): Promise<Game | null> {
+    const row = await this.first("SELECT * FROM games WHERE status = 'finished' AND result_ts IS NULL ORDER BY id DESC LIMIT 1");
+    return row ? toGame(row) : null;
+  }
+
+  /** その日（日本時間）に終わったゲームがあるか。 */
+  async hasGameEndedOn(date: string): Promise<boolean> {
+    return (await this.first("SELECT 1 AS found FROM games WHERE ended_on = ? LIMIT 1", date)) !== null;
+  }
+
+  async getDayByDate(date: string): Promise<Day | null> {
+    const row = await this.first("SELECT * FROM days WHERE date = ?", date);
+    return row ? toDay(row) : null;
+  }
+
+  async getDay(gameId: number, day: number): Promise<Day | null> {
+    const row = await this.first("SELECT * FROM days WHERE game_id = ? AND day = ?", gameId, day);
+    return row ? toDay(row) : null;
+  }
+
+  /** ゲームの今の日。日の行は、ゲームを作るときと次の日へ進めるときに current_day と一緒に書くので、必ずある。 */
+  async getCurrentDay(game: Game): Promise<Day> {
+    return (await this.getDay(game.id, game.currentDay))!;
+  }
+
+  async getDays(gameId: number): Promise<Day[]> {
+    return (await this.all("SELECT * FROM days WHERE game_id = ? ORDER BY day", gameId)).map(toDay);
+  }
+
+  async getPlayer(gameId: number, userId: string): Promise<Player | null> {
+    const row = await this.first(`${SELECT_PLAYERS} WHERE p.game_id = ? AND p.user_id = ?`, gameId, userId);
+    return row ? toPlayer(row) : null;
+  }
+
+  async getPlayers(gameId: number): Promise<Player[]> {
+    return (await this.all(`${SELECT_PLAYERS} WHERE p.game_id = ? ORDER BY p.rowid`, gameId)).map(toPlayer);
+  }
+
+  /** その日にもうアクションしたか。 */
+  async hasActed(gameId: number, day: number, userId: string): Promise<boolean> {
+    return (await this.first("SELECT 1 AS found FROM actions WHERE game_id = ? AND day = ? AND user_id = ?", gameId, day, userId)) !== null;
+  }
+
+  async getVotes(gameId: number, day: number): Promise<Vote[]> {
+    return (await this.all("SELECT voter_id, target_id FROM votes WHERE game_id = ? AND day = ? ORDER BY rowid", gameId, day)).map(toVote);
+  }
+
+  async getVote(gameId: number, day: number, voterId: string): Promise<Vote | null> {
+    const row = await this.first(
+      "SELECT voter_id, target_id FROM votes WHERE game_id = ? AND day = ? AND voter_id = ?",
+      gameId,
+      day,
+      voterId,
+    );
+    return row ? toVote(row) : null;
+  }
+
+  /** ゲームの判定に使う記録を、1回の batch でまとめて読む。 */
+  async loadRecords(gameId: number): Promise<GameRecords> {
+    const [games, players, actions, consumptions] = await this.batch([
+      this.stmt("SELECT * FROM games WHERE id = ?", gameId),
+      this.stmt(`${SELECT_PLAYERS} WHERE p.game_id = ? ORDER BY p.rowid`, gameId),
+      this.stmt("SELECT * FROM actions WHERE game_id = ? ORDER BY day, created_at, rowid", gameId),
+      this.stmt("SELECT day, survivors FROM consumptions WHERE game_id = ? ORDER BY day", gameId),
+    ]);
+    return {
+      game: toGame((games!.results as Row[])[0]!),
+      players: (players!.results as Row[]).map(toPlayer),
+      actions: (actions!.results as Row[]).map(toAction),
+      consumptions: (consumptions!.results as Row[]).map(toConsumption),
+    };
+  }
+
+  // ---- 書き込み（文の組を返す） ----
+
+  /** 定時処理の二重実行の防止。状態を進める batch の先頭に置く。 */
+  insertJobRun(gameId: number, day: number, step: JobStep, at: string): D1PreparedStatement {
+    return this.stmt("INSERT INTO job_runs (game_id, day, step, ran_at) VALUES (?, ?, ?, ?)", gameId, day, step, at);
+  }
+
+  /** 新しいゲームと1日目を作る。ゲームの ID は同じ batch の中で、アクティブなゲームから引く。 */
+  createGame(weather: Weather[], date: string): D1PreparedStatement[] {
+    return [
+      this.stmt("INSERT INTO games (status, weather, current_day, started_on) VALUES ('active', ?, 1, ?)", JSON.stringify(weather), date),
+      this.stmt("INSERT INTO days (game_id, day, date, phase) SELECT id, 1, ?, 'action' FROM games WHERE status = 'active'", date),
+    ];
+  }
+
+  /** 次の日へ進める（current_day を +1 し、新しい日を作る）。 */
+  advanceDay(gameId: number, nextDay: number, date: string): D1PreparedStatement[] {
+    return [
+      this.stmt("UPDATE games SET current_day = ? WHERE id = ? AND current_day = ? AND status = 'active'", nextDay, gameId, nextDay - 1),
+      this.stmt("INSERT INTO days (game_id, day, date, phase) VALUES (?, ?, ?, 'action')", gameId, nextDay, date),
+    ];
+  }
+
+  /** phase を from から to へ進める。すでに進んでいれば0件。 */
+  async changePhase(gameId: number, day: number, from: Phase, to: Phase): Promise<boolean> {
+    const result = await this.run("UPDATE days SET phase = ? WHERE game_id = ? AND day = ? AND phase = ?", to, gameId, day, from);
+    return result.meta.changes > 0;
+  }
+
+  setPhase(gameId: number, day: number, phase: Phase): D1PreparedStatement {
+    return this.stmt("UPDATE days SET phase = ? WHERE game_id = ? AND day = ?", phase, gameId, day);
+  }
+
+  openVote(gameId: number, day: number, kind: VoteKind, eliminate: number): D1PreparedStatement {
+    return this.stmt(
+      "UPDATE days SET phase = 'vote', vote_kind = ?, eliminate_count = ? WHERE game_id = ? AND day = ?",
+      kind,
+      eliminate,
+      gameId,
+      day,
+    );
+  }
+
+  /** 夕方の代行など、受付の条件を付けないアクションの INSERT。 */
+  insertAction(gameId: number, day: number, a: NewAction): D1PreparedStatement {
+    return this.stmt(`INSERT INTO actions (${ACTION_COLUMNS.join(", ")}) VALUES (${ACTION_PLACEHOLDERS})`, ...actionValues(gameId, day, a));
+  }
+
+  recordConsumption(gameId: number, day: number, survivors: number): D1PreparedStatement {
+    return this.stmt("INSERT INTO consumptions (game_id, day, survivors) VALUES (?, ?, ?)", gameId, day, survivors);
+  }
+
+  /** 指定した参加者を脱落にする。 */
+  eliminatePlayers(gameId: number, userIds: readonly string[], day: number): D1PreparedStatement {
+    const placeholders = userIds.map(() => "?").join(", ");
+    return this.stmt(
+      `UPDATE players SET status = 'eliminated', eliminated_day = ? WHERE game_id = ? AND status = 'alive' AND user_id IN (${placeholders})`,
+      day,
+      gameId,
+      ...userIds,
+    );
+  }
+
+  /** 生存者全員を脱落にする（全滅、嵐で全員敗北）。 */
+  eliminateAllAlive(gameId: number, day: number): D1PreparedStatement {
+    return this.stmt("UPDATE players SET status = 'eliminated', eliminated_day = ? WHERE game_id = ? AND status = 'alive'", day, gameId);
+  }
+
+  /** 生存者全員を脱出にする。 */
+  escapeAllAlive(gameId: number): D1PreparedStatement {
+    return this.stmt("UPDATE players SET status = 'escaped' WHERE game_id = ? AND status = 'alive'", gameId);
+  }
+
+  /** ゲームを終わらせる。ended_on は処理を実行した日。同じ日の朝の処理が、新しいゲームを始めないために使う。 */
+  finishGame(gameId: number, outcome: GameOutcome, endedOn: string): D1PreparedStatement {
+    return this.stmt(
+      "UPDATE games SET status = 'finished', outcome = ?, ended_on = ? WHERE id = ? AND status = 'active'",
+      outcome,
+      endedOn,
+      gameId,
+    );
+  }
+
+  // ---- ハンドラーの書き込み ----
+
+  /**
+   * アクションの batch。参加者の登録とアクションを、
+   * どちらも phase = 'action' を条件にして1つの batch で書く。
+   */
+  async recordAction(gameId: number, day: number, action: NewAction, join: { displayName: string } | null): Promise<ActionResult> {
+    const open = "EXISTS (SELECT 1 FROM days WHERE game_id = ? AND day = ? AND phase = 'action')";
+    const statements: D1PreparedStatement[] = [];
+    if (join) {
+      statements.push(
+        this.stmt(
+          `INSERT OR IGNORE INTO players (game_id, user_id, display_name, joined_day, status)
+           SELECT ?, ?, ?, ?, 'alive' WHERE ${open}`,
+          gameId,
+          action.userId,
+          join.displayName,
+          day,
+          gameId,
+          day,
+        ),
+      );
+    }
+    statements.push(
+      this.stmt(
+        `INSERT INTO actions (${ACTION_COLUMNS.join(", ")}) SELECT ${ACTION_PLACEHOLDERS} WHERE ${open}`,
+        ...actionValues(gameId, day, action),
+        gameId,
+        day,
+      ),
+    );
+
+    let results: D1Result[];
+    try {
+      results = await this.batch(statements);
+    } catch (e) {
+      if (isDuplicateActionError(e)) return { status: "already_acted" };
+      throw e;
+    }
+    const actionResult = results[join ? 1 : 0]!;
+    if (actionResult.meta.changes === 0) return { status: "closed" };
+    return { status: "ok", joined: join !== null && results[0]!.meta.changes > 0 };
+  }
+
+  /** 投票の上書き保存。phase = 'vote' のときだけ書く。保存できたら true。 */
+  async upsertVote(gameId: number, day: number, voterId: string, targetId: string, at: string): Promise<boolean> {
+    const result = await this.run(
+      `INSERT INTO votes (game_id, day, voter_id, target_id, updated_at)
+       SELECT ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM days WHERE game_id = ? AND day = ? AND phase = 'vote')
+       ON CONFLICT (game_id, day, voter_id) DO UPDATE SET target_id = excluded.target_id, updated_at = excluded.updated_at`,
+      gameId,
+      day,
+      voterId,
+      targetId,
+      at,
+      gameId,
+      day,
+    );
+    return result.meta.changes > 0;
+  }
+
+  // ---- 投稿の ts ----
+
+  async setMorningTs(gameId: number, day: number, ts: string): Promise<void> {
+    await this.run("UPDATE days SET morning_ts = ? WHERE game_id = ? AND day = ?", ts, gameId, day);
+  }
+
+  async setEveningTs(gameId: number, day: number, ts: string): Promise<void> {
+    await this.run("UPDATE days SET evening_ts = ? WHERE game_id = ? AND day = ?", ts, gameId, day);
+  }
+
+  async setVoteResultTs(gameId: number, day: number, ts: string): Promise<void> {
+    await this.run("UPDATE days SET vote_result_ts = ? WHERE game_id = ? AND day = ?", ts, gameId, day);
+  }
+
+  async setResultTs(gameId: number, ts: string): Promise<void> {
+    await this.run("UPDATE games SET result_ts = ? WHERE id = ?", ts, gameId);
+  }
+}
